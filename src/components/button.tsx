@@ -25,6 +25,8 @@ type Props = {
   icon?: IconName;
   iconPosition?: 'start' | 'end';
   disabled?: boolean;
+  /** For a button that opens a menu: whether the menu is open, for screen readers. */
+  expanded?: boolean;
 };
 
 export function Button({
@@ -35,6 +37,7 @@ export function Button({
   icon,
   iconPosition = 'start',
   disabled,
+  expanded,
 }: Props) {
   const primary = variant === 'primary';
   const compact = size === 'compact';
@@ -46,6 +49,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
+      aria-expanded={expanded}
       disabled={disabled}
       onPress={onPress}
       // Compact buttons are drawn 40 points tall, as in the prototype. The extra touch area

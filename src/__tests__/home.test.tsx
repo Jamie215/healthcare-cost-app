@@ -24,7 +24,7 @@ async function renderHome(client: EmpowerClient) {
 describe('Home', () => {
   it('shows the empty state when there are no entries', async () => {
     await renderHome(createMockEmpowerClient());
-    expect(await screen.findByText(/No entries yet/)).toBeOnTheScreen();
+    expect(await screen.findByText(/You haven't added any costs yet/)).toBeOnTheScreen();
   });
 
   it('says when saved entries could not be shown', async () => {
@@ -45,7 +45,7 @@ describe('Home', () => {
     };
     await renderHome(client);
     expect(await screen.findByText('Could not reach EmPOWER')).toBeOnTheScreen();
-    expect(screen.queryByText(/No entries yet/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/You haven't added any costs yet/)).not.toBeOnTheScreen();
   });
 
   it('greets the participant by name', async () => {
@@ -53,10 +53,16 @@ describe('Home', () => {
     expect(await screen.findByText(/^Good (morning|afternoon|evening), Alex$/)).toBeOnTheScreen();
   });
 
-  it('opens Add a cost', async () => {
+  it('opens the Add a cost menu, then the visit types', async () => {
     await renderHome(createMockEmpowerClient());
-    await fireEvent.press(await screen.findByRole('button', { name: 'Add a cost' }));
-    expect(router.push).toHaveBeenCalledWith('/add-cost');
+    const add = await screen.findByRole('button', { name: 'Add a cost' });
+    expect(add).toBeCollapsed();
+    await fireEvent.press(add);
+    expect(add).toBeExpanded();
+    expect(screen.getByRole('button', { name: 'Medication (coming soon)' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Healthcare visit' }));
+    expect(router.push).toHaveBeenCalledWith('/visit');
+    expect(screen.queryByRole('button', { name: 'Healthcare visit' })).not.toBeOnTheScreen();
   });
 
   it('shows the questionnaire reminders, switched off until they are built', async () => {

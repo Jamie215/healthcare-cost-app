@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useParticipant } from '@/api/participant';
@@ -11,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { formatCents, thisMonthCents } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
-import { colors, space } from '@/theme/tokens';
+import { colors, radius, space } from '@/theme/tokens';
 
 const RECENT_COUNT = 5;
 
@@ -34,6 +35,8 @@ const QUESTIONNAIRES = [
 
 export default function Home() {
   const participant = useParticipant();
+  // "Add a cost" opens a short menu under it, like the prototype's expandable button.
+  const [menuOpen, setMenuOpen] = useState(false);
   const { visits, unreadable, loading, error } = useVisits();
   const now = new Date();
 
@@ -58,12 +61,28 @@ export default function Home() {
           </Text>
           <Text style={styles.small}>Track your healthcare visits and medications</Text>
         </View>
-        <Button
-          label="Add a cost"
-          icon="add"
-          size="compact"
-          onPress={() => router.push('/add-cost')}
-        />
+        <View>
+          <Button
+            label="Add a cost"
+            icon="add"
+            size="compact"
+            expanded={menuOpen}
+            onPress={() => setMenuOpen((open) => !open)}
+          />
+          {menuOpen ? (
+            <View style={styles.menu}>
+              <MenuItem
+                label="Healthcare visit"
+                onPress={() => {
+                  setMenuOpen(false);
+                  router.push('/visit');
+                }}
+              />
+              {/* TODO: the medication and refill flow from prototype/ (#medications). */}
+              <MenuItem label="Medication (coming soon)" disabled divider />
+            </View>
+          ) : null}
+        </View>
 
         {loading ? <ActivityIndicator color={colors.blue500} /> : null}
         {error ? <Text variant="error">{error}</Text> : null}
@@ -76,7 +95,10 @@ export default function Home() {
           </Text>
         ) : null}
         {!loading && !error && visits.length === 0 ? (
-          <Text variant="muted">No entries yet. Choose Add a cost to record a visit.</Text>
+          <Text variant="muted">
+            You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
+            listed here.
+          </Text>
         ) : null}
       </View>
 
@@ -118,6 +140,36 @@ export default function Home() {
   );
 }
 
+function MenuItem({
+  label,
+  onPress,
+  disabled,
+  divider,
+}: {
+  label: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  divider?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.menuItem,
+        divider && styles.menuDivider,
+        pressed && styles.menuPressed,
+      ]}
+    >
+      <Text variant="muted" style={disabled && styles.menuDisabled}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   cards: { gap: space[16] },
   section: { gap: space[12] },
@@ -131,4 +183,18 @@ const styles = StyleSheet.create({
   linkText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
   rows: { gap: space[8] },
+  menu: {
+    alignSelf: 'flex-start',
+    minWidth: 166,
+    marginTop: -1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.button,
+    overflow: 'hidden',
+  },
+  menuItem: { minHeight: 44, justifyContent: 'center', alignItems: 'center', padding: space[12] },
+  menuDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  menuPressed: { backgroundColor: colors.selectedTab },
+  menuDisabled: { opacity: 0.5 },
 });
