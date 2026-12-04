@@ -30,3 +30,31 @@ export function greeting(now = new Date()): string {
   if (hour < 18) return 'Good afternoon';
   return 'Good evening';
 }
+
+/*
+ * Typed dates. Participants type and see dates as MM/DD/YYYY, as on the prototype's forms;
+ * records keep YYYY-MM-DD (see ./visit), which sorts and compares as plain text.
+ */
+
+/**
+ * Formats what is typed into a date box: keeps the digits (at most 8) and adds the slashes, so
+ * a number keypad, which has no "/" key, is enough. "1103" → "11/03", "11032026" →
+ * "11/03/2026". A slash is only added after the next digit, so deleting one works naturally.
+ */
+export function formatDateTyping(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean);
+  return parts.join('/');
+}
+
+/** "11/03/2026" → "2026-11-03". Anything else, such as "11/3/2026", gives null. */
+export function typedToIso(typed: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(typed.trim());
+  return m ? `${m[3]}-${m[1]}-${m[2]}` : null;
+}
+
+/** "2026-11-03" → "11/03/2026". */
+export function isoToTyped(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  return `${month}/${day}/${year}`;
+}

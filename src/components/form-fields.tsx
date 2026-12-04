@@ -5,7 +5,13 @@ import {
   type FieldValues,
 } from 'react-hook-form';
 
-import { DecimalField, MoneyField, type DecimalFieldProps } from './decimal-field';
+import { DateField, type DateFieldProps } from './date-field';
+import {
+  DecimalField,
+  MoneyField,
+  type DecimalFieldProps,
+  type MoneyFieldProps,
+} from './decimal-field';
 import {
   Checkbox,
   Choice,
@@ -14,6 +20,7 @@ import {
   type QuestionStyle,
   type TextFieldProps,
 } from './fields';
+import { SelectField } from './select-field';
 
 /**
  * Form-aware versions of the shared fields. Each one connects itself to a React Hook Form
@@ -96,8 +103,7 @@ export function FormMoneyField<T extends FieldValues>({
   control,
   name,
   ...props
-}: Connection<T, Text> &
-  Omit<DecimalFieldProps, FormManaged | 'prefix' | 'suffix' | 'fixedDecimals'>) {
+}: Connection<T, Text> & Omit<MoneyFieldProps, FormManaged>) {
   const { ref, value, onChange, onBlur, error } = useFormField<T, Text>({ control, name });
   return (
     <MoneyField
@@ -129,6 +135,45 @@ export function FormChoice<T extends FieldValues, O extends string>({
       {...props}
       options={options}
       // An answer that is not one of the options (such as "" for unanswered) shows as none.
+      value={options.find((o) => o === value)}
+      onChange={onChange}
+      error={error}
+    />
+  );
+}
+
+export function FormDateField<T extends FieldValues>({
+  control,
+  name,
+  ...props
+}: Connection<T, Text> & Omit<DateFieldProps, FormManaged>) {
+  const { ref, value, onChange, onBlur, error } = useFormField<T, Text>({ control, name });
+  return (
+    <DateField
+      {...props}
+      ref={ref}
+      value={value ?? ''}
+      onChange={onChange}
+      onBlur={onBlur}
+      error={error}
+    />
+  );
+}
+
+/** A dropdown. Use it for longer lists, where buttons would fill the screen. */
+export function FormSelect<T extends FieldValues, O extends string>({
+  control,
+  name,
+  options,
+  ...props
+}: Connection<T, Text> &
+  QuestionStyle & { label: string; options: readonly O[]; placeholder?: string }) {
+  const { ref, value, onChange, error } = useFormField<T, Text>({ control, name });
+  return (
+    <SelectField
+      {...props}
+      ref={ref}
+      options={options}
       value={options.find((o) => o === value)}
       onChange={onChange}
       error={error}

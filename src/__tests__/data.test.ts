@@ -1,6 +1,7 @@
 import { ONTARIO_HOSPITALS } from '@/data/hospitals';
 import { MEDICATION_SUGGESTIONS } from '@/data/medications';
 import { searchHospitals, searchMedications } from '@/data/search';
+import { formatDateTyping, isoToTyped, typedToIso } from '@/domain/dates';
 import { formatCents, summarizeCosts, thisMonthCents, visitTotalCents } from '@/domain/costs';
 import type { Visit } from '@/domain/visit';
 
@@ -83,5 +84,23 @@ describe('thisMonthCents', () => {
       on('2025-12-15', 800),
     ];
     expect(thisMonthCents(visits, new Date(2026, 11, 4))).toBe(300);
+  });
+});
+
+describe('typed dates', () => {
+  it('adds the slashes and keeps at most eight digits', () => {
+    expect(formatDateTyping('1')).toBe('1');
+    expect(formatDateTyping('11')).toBe('11');
+    expect(formatDateTyping('110')).toBe('11/0');
+    // Deleting the slash after "11/" leaves "11", not "11/" again.
+    expect(formatDateTyping('11/')).toBe('11');
+    expect(formatDateTyping('11/03/20261')).toBe('11/03/2026');
+    expect(formatDateTyping('11-03-2026')).toBe('11/03/2026');
+  });
+
+  it('converts between MM/DD/YYYY and YYYY-MM-DD', () => {
+    expect(typedToIso('11/03/2026')).toBe('2026-11-03');
+    expect(typedToIso('11/3/2026')).toBeNull();
+    expect(isoToTyped('2026-11-03')).toBe('11/03/2026');
   });
 });

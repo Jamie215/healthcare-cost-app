@@ -31,6 +31,11 @@ export type QuestionStyle = {
   description?: string;
   /** Every question is required unless it says so; required ones get a red asterisk. */
   optional?: boolean;
+  /**
+   * Hides the label on screen, for boxes laid out in a row under one question (an expense's
+   * type and cost). Screen readers still read the label: every box keeps it as its name.
+   */
+  labelHidden?: boolean;
 };
 
 export function Question({
@@ -38,6 +43,7 @@ export function Question({
   number,
   description,
   optional,
+  labelHidden,
   error,
   hint,
   children,
@@ -49,21 +55,23 @@ export function Question({
   children: ReactNode;
 }) {
   return (
-    <View style={styles.question}>
-      <View style={styles.heading}>
-        <Text variant="label">
-          {number !== undefined ? `${number}. ` : ''}
-          {label}
-          {optional ? ' (optional)' : null}
-          {/* Screen readers skip the asterisk: a missing answer is announced as an error. */}
-          {optional ? null : (
-            <Text style={styles.required} aria-hidden>
-              {' *'}
-            </Text>
-          )}
-        </Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
-      </View>
+    <View style={[styles.question, labelHidden && styles.inRow]}>
+      {labelHidden ? null : (
+        <View style={styles.heading}>
+          <Text variant="label">
+            {number !== undefined ? `${number}. ` : ''}
+            {label}
+            {optional ? ' (optional)' : null}
+            {/* Screen readers skip the asterisk: a missing answer is announced as an error. */}
+            {optional ? null : (
+              <Text style={styles.required} aria-hidden>
+                {' *'}
+              </Text>
+            )}
+          </Text>
+          {description ? <Text style={styles.description}>{description}</Text> : null}
+        </View>
+      )}
       {children}
       {error ? (
         <Text variant="error" accessibilityRole="alert">
@@ -87,6 +95,8 @@ export type TextFieldProps = TextInputProps &
     prefix?: string;
     /** Shown after the text, such as "CAD". */
     suffix?: string;
+    /** Something to press at the end of the box, such as the date field's calendar button. */
+    trailing?: ReactNode;
     /** Reaches the text box, so a form can focus it (React 19 passes `ref` as a normal prop). */
     ref?: Ref<ComponentRef<typeof TextInput>>;
   };
@@ -96,10 +106,12 @@ export function TextField({
   number,
   description,
   optional,
+  labelHidden,
   error,
   hint,
   prefix,
   suffix,
+  trailing,
   onFocus,
   onBlur,
   ref,
@@ -107,7 +119,7 @@ export function TextField({
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   return (
-    <Question {...{ label, number, description, optional, error, hint }}>
+    <Question {...{ label, number, description, optional, labelHidden, error, hint }}>
       <View
         style={[styles.input, focused && styles.inputFocused, error ? styles.inputError : null]}
       >
@@ -128,6 +140,7 @@ export function TextField({
           {...input}
         />
         {suffix ? <Text variant="muted">{suffix}</Text> : null}
+        {trailing}
       </View>
     </Question>
   );
@@ -252,6 +265,7 @@ export function Checkbox({
 
 const styles = StyleSheet.create({
   question: { gap: space[12] },
+  inRow: { gap: space[4] },
   heading: { gap: space[8] },
   required: { color: colors.error },
   description: { fontSize: 12, lineHeight: 16 },

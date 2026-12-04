@@ -151,6 +151,16 @@ const ICONS = {
       },
     ],
   },
+  // The calendar is drawn by the prototype's code (app.js), not its artwork.
+  calendar: {
+    viewBox: '0 0 24 24',
+    shapes: [
+      {
+        d: 'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M7 2v6M17 2v6M7 13h1m3 0h1m3 0h1M7 17h1m3 0h1m3 0h1',
+        strokeWidth: 1.5,
+      },
+    ],
+  },
   delete: {
     viewBox: '346.25 511.25 19.5 19.5',
     shapes: [
