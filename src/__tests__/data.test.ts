@@ -175,4 +175,13 @@ describe('searchVisitTypes', () => {
   it('ignores capitals and accents', () => {
     expect(names('ÉMERGENCY')).toEqual(['Emergency Care']);
   });
+
+  it('finds types by everyday words', () => {
+    expect(names('GP')).toEqual(['Family Doctor']);
+    expect(names('er')).toContain('Emergency Care');
+    expect(names('physical therapy')).toEqual(['Physiotherapist']);
+    expect(names('dietitian')).toEqual(['Nutrition Clinic']);
+    expect(names('orthopaedic')).toEqual(['Surgeon']);
+    expect(names('PSW')).toEqual(['Home Care or Community Nurse (CCAC)']);
+  });
 });

@@ -57,6 +57,45 @@ export type VisitCategory = keyof typeof VISIT_CATEGORIES;
 
 export const VISIT_CATEGORY_KEYS = Object.keys(VISIT_CATEGORIES) as VisitCategory[];
 
+export type VisitTypeName = (typeof VISIT_CATEGORIES)[VisitCategory]['types'][number];
+
+/**
+ * DRAFT for the study team to review: everyday words participants might search with, so
+ * "GP" finds Family Doctor and "ER" finds Emergency Care. Words already in a type's name
+ * ("physio", "chiro") don't need listing. A typed word matches the start of any word here.
+ */
+export const VISIT_TYPE_ALIASES: Partial<Record<VisitTypeName, readonly string[]>> = {
+  'Emergency Care': ['ER', 'ED', 'emergency room', 'emergency department'],
+  Hospital: ['inpatient', 'admitted', 'hospital stay'],
+  Pharmacy: ['pharmacist', 'drugstore', 'prescription'],
+  'Family Doctor': ['GP', 'general practitioner', 'family physician', 'physician', 'Dr'],
+  'Walk-In Clinic': ['walkin', 'walk in'],
+  Allergist: ['allergy', 'immunologist'],
+  Cardiologist: ['heart', 'cardiology'],
+  'Ear, Nose & Throat (ENT) Specialist': ['otolaryngologist'],
+  Gastroenterologist: ['GI', 'stomach', 'bowel', 'digestive'],
+  Hematologist: ['haematologist', 'blood'],
+  Respirologist: ['lung', 'breathing', 'pulmonologist', 'respiratory'],
+  Surgeon: ['orthopaedic', 'orthopedic', 'surgery', 'operation'],
+  Chiropractor: ['chiropractic'],
+  'Massage Therapist': ['RMT'],
+  'Occupational Therapist': ['OT'],
+  Physiotherapist: ['PT', 'physical therapy', 'physical therapist'],
+  'Nutrition Clinic': ['dietitian', 'dietician', 'nutritionist', 'diet'],
+  'Sleep Disorder Clinic': ['sleep study', 'sleep apnea', 'CPAP'],
+  Herbalist: ['herbal', 'herbs'],
+  'Home Care or Community Nurse (CCAC)': [
+    'home care',
+    'PSW',
+    'personal support worker',
+    'visiting nurse',
+    'Ontario Health atHome',
+  ],
+  Naturopath: ['naturopathic', 'ND'],
+  Psychologist: ['psychotherapist', 'counselling', 'counsellor', 'mental health'],
+  'Social Worker': ['social work', 'MSW'],
+};
+
 export function isVisitCategory(value: unknown): value is VisitCategory {
   return typeof value === 'string' && value in VISIT_CATEGORIES;
 }

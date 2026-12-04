@@ -95,8 +95,10 @@ Carried over into the app so far:
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.
 - The list of visit types has its search box at the top, and the list narrows as the
-  participant types (by type or by group, such as "hospital"). The prototype put the box at the
-  bottom of the screen, where a phone's keyboard covers it and its results.
+  participant types (by type, by group such as "hospital", or by everyday words such as "GP"
+  or "ER"). The prototype put the box at the bottom of the screen, where a phone's keyboard
+  covers it and its results. The everyday words (`VISIT_TYPE_ALIASES` in
+  `src/data/visit-types.ts`) are a **draft** for the study team to review.
 - The healthcare-visit flow as in the prototype: "Add a cost", visit types grouped with
   search, then two pages (visit details, then expenses and assistance) and a "Visit saved"
   screen. Questions are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules
