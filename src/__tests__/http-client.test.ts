@@ -95,7 +95,7 @@ describe('checking EmPOWER replies', () => {
     reply({ ...record, id: undefined });
     const { id, createdAt, ...newVisit } = record;
     await expect(client().createVisit(newVisit as never)).rejects.toMatchObject({
-      message: expect.stringContaining('Check Recent entries before saving it again'),
+      message: expect.stringContaining('Check Recent Costs before saving it again'),
       details: ['id: Invalid input: expected string, received undefined'],
     });
   });

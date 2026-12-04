@@ -65,8 +65,8 @@ function checkList<S extends z.ZodType>(schema: S, reply: unknown, what: string)
  * EmPOWER's API documentation is available. Tokens should move to expo-secure-store
  * once the sign-in flow is known.
  *
- * Every reply is checked against the schemas in `src/domain/visit.ts` and `./types`
- * before the app uses it. If EmPOWER's format turns out to differ (other field names,
+ * Every reply is checked against the schemas in `src/domain/` (visit, medication and
+ * questionnaire) and `./types` before the app uses it. If EmPOWER's format turns out to differ (other field names,
  * null instead of a missing field), convert it here, in one place, before checking.
  */
 export function createHttpEmpowerClient(
@@ -147,7 +147,7 @@ export function createHttpEmpowerClient(
       return check(
         visitSchema,
         reply,
-        "Your visit was sent, but EmPOWER's reply wasn't understood. Check Recent entries " +
+        "Your visit was sent, but EmPOWER's reply wasn't understood. Check Recent Costs " +
           'before saving it again.',
       );
     },
