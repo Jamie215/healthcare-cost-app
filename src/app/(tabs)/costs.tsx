@@ -23,7 +23,7 @@ export default function Costs() {
       </Text>
 
       <Card accessibilityLabel="All costs" style={styles.total}>
-        <Text variant="muted">Related expenses recorded</Text>
+        <Text variant="muted">Costs recorded</Text>
         <Text style={styles.amount}>{formatCents(summary.totalExpenseCents)}</Text>
         <Text variant="muted">
           {summary.visitCount} {summary.visitCount === 1 ? 'visit' : 'visits'}

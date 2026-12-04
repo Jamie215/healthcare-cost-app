@@ -27,6 +27,17 @@ async function renderForm(
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
+/** Answers a pharmacy visit's first page (date, no tests) and turns to the second. */
+async function answerFirstPage() {
+  await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
+  await fireEvent.press(screen.getByText('No'));
+  await press('Next');
+}
+
+/** On the second page: Yes or No for the expenses question (0) or the assistance one (1). */
+const answer = async (label: 'Yes' | 'No', question: 0 | 1) =>
+  fireEvent.press((await screen.findAllByText(label))[question]!);
+
 describe('VisitForm', () => {
   it('stays on the first page until its questions are answered', async () => {
     const client = createMockEmpowerClient();
@@ -41,7 +52,66 @@ describe('VisitForm', () => {
     expect(screen.getByText('Hospital')).toBeOnTheScreen();
     expect(screen.getByText(/^1\. Date of visit/)).toBeOnTheScreen();
     expect(screen.getByText(/^2\. Name of hospital/)).toBeOnTheScreen();
-    expect(screen.getByText(/^3\. Who paid for this visit\?/)).toBeOnTheScreen();
+    expect(screen.getByText(/^3\. Reason for visit/)).toBeOnTheScreen();
+    expect(screen.getByText(/^4\. Were you admitted overnight\?/)).toBeOnTheScreen();
+    expect(screen.getByText(/^5\. Did you have any tests\/imaging done\?/)).toBeOnTheScreen();
+    expect(screen.getByText(/^6\. Did you take any time off/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Who paid|Type of cost/)).not.toBeOnTheScreen();
+  });
+
+  it('asks the questions of each visit type, as in the prototype', async () => {
+    await renderForm(createMockEmpowerClient(), {
+      category: 'specialist',
+      visitType: 'Orthopaedic Surgeon',
+    });
+    expect(screen.getByText(/^2\. Reason for visit/)).toBeOnTheScreen();
+    expect(
+      screen.getByRole('checkbox', { name: 'Visit was related to knee replacement' }),
+    ).not.toBeChecked();
+    expect(screen.getByText(/^3\. Location/)).toBeOnTheScreen();
+    expect(screen.getByText(/^4\. Were you referred/)).toBeOnTheScreen();
+  });
+
+  it('shows the hospital stay questions after Yes', async () => {
+    await renderForm(createMockEmpowerClient(), { category: 'hospital', visitType: 'Hospital' });
+    await fireEvent.press(screen.getAllByText('Yes')[0]!);
+    expect(screen.getByText(/^4a\. Admission date/)).toBeOnTheScreen();
+    expect(screen.getByText(/^4b\. Discharge date/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^4c\. Major surgery\/procedure if any \(optional\)/),
+    ).toBeOnTheScreen();
+  });
+
+  it('asks the cost of a specialty clinic visit and counts it in what is saved', async () => {
+    const client = createMockEmpowerClient();
+    const onSaved = await renderForm(client, {
+      category: 'clinic',
+      visitType: 'Sleep Disorder Clinic',
+    });
+    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
+    await fireEvent.changeText(screen.getByLabelText('Cost of visit'), '75');
+    await fireEvent.press(
+      screen.getByRole('checkbox', { name: 'Visit was related to knee replacement' }),
+    );
+    await fireEvent.press(screen.getByText('Out of pocket'));
+    await fireEvent.press(screen.getByText('No'));
+    await press('Next');
+    expect(await screen.findByText(/^5\. Did you incur any other expenses/)).toBeOnTheScreen();
+    await answer('No', 0);
+    await answer('Yes', 1);
+    expect(screen.getByText(/^6a\. Number of hours of assistance/)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Number of hours of assistance'), '2');
+    await fireEvent.changeText(screen.getByLabelText('Number of hours off paid employment'), '1.5');
+    await press('Save visit');
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [saved] = (await client.listVisits()).visits;
+    expect(saved).toMatchObject({
+      visitCostCents: 7500,
+      costCoverage: 'Out of pocket',
+      kneeRelated: true,
+      assistance: { hours: 2, workHours: 1.5 },
+    });
   });
 
   it('numbers follow-up questions with a letter, only after Yes', async () => {
@@ -65,13 +135,14 @@ describe('VisitForm', () => {
     const client = createMockEmpowerClient();
     const onSaved = await renderForm(client);
 
-    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
-    await fireEvent.press(screen.getByText('Out of pocket'));
-    await press('Next');
+    await answerFirstPage();
 
     expect(await screen.findByText(/^3\. Did you incur any other expenses/)).toBeOnTheScreen();
+    expect(screen.getByText(/^4\. Did you receive assistance/)).toBeOnTheScreen();
     expect(screen.queryByText('Add expense')).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Yes'));
+    await answer('Yes', 0);
+    expect(screen.getByText(/^3a\. Please specify, with approximate costs:/)).toBeOnTheScreen();
+    await answer('No', 1);
     await press('Add expense');
     await fireEvent.press(screen.getByText('Parking'));
     // A French-language keypad types a comma; it must still save as $12.50.
@@ -82,27 +153,22 @@ describe('VisitForm', () => {
     const [saved] = (await client.listVisits()).visits;
     expect(saved).toMatchObject({
       category: 'pharmacy',
-      costCoverage: 'Out of pocket',
       expenses: [{ type: 'Parking', amountCents: 1250 }],
     });
   });
 
   it('keeps answers when going back to the first page', async () => {
     await renderForm(createMockEmpowerClient());
-    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
-    await fireEvent.press(screen.getByText('Out of pocket'));
-    await press('Next');
+    await answerFirstPage();
     await press('Go back');
     expect(await screen.findByDisplayValue('2026-11-03')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Out of pocket' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'No' })).toBeChecked();
   });
 
   it('removes an expense row', async () => {
     await renderForm(createMockEmpowerClient());
-    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
-    await fireEvent.press(screen.getByText('Out of pocket'));
-    await press('Next');
-    await fireEvent.press(await screen.findByText('Yes'));
+    await answerFirstPage();
+    await answer('Yes', 0);
     await press('Add expense');
     await press('Remove expense 1');
     expect(screen.queryByLabelText('Expense 1 cost')).not.toBeOnTheScreen();
@@ -111,21 +177,19 @@ describe('VisitForm', () => {
   it('does not save with an unanswered expenses question', async () => {
     const client = createMockEmpowerClient();
     const onSaved = await renderForm(client);
-    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
-    await fireEvent.press(screen.getByText('Out of pocket'));
-    await press('Next');
+    await answerFirstPage();
     await press('Save visit');
-    expect(await screen.findByText('Choose Yes or No')).toBeOnTheScreen();
+    // Both the expenses and the assistance questions are unanswered.
+    expect(await screen.findAllByText('Choose Yes or No')).toHaveLength(2);
     expect(onSaved).not.toHaveBeenCalled();
     expect((await client.listVisits()).visits).toEqual([]);
   });
 
   it('asks for at least one expense after Yes', async () => {
     const onSaved = await renderForm(createMockEmpowerClient());
-    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
-    await fireEvent.press(screen.getByText('Out of pocket'));
-    await press('Next');
-    await fireEvent.press(await screen.findByText('Yes'));
+    await answerFirstPage();
+    await answer('Yes', 0);
+    await answer('No', 1);
     await press('Save visit');
     expect(await screen.findByText('Add at least one expense')).toBeOnTheScreen();
     expect(onSaved).not.toHaveBeenCalled();

@@ -1,7 +1,7 @@
 import { localToday, type Visit } from './visit';
 
 export type CostSummary = {
-  /** Related expenses, in whole cents. */
+  /** Costs of visits and related expenses, in whole cents. */
   totalExpenseCents: number;
   visitCount: number;
   hoursOffWork: number;
@@ -18,11 +18,15 @@ export const sumHundredths = (values: readonly number[]) =>
 
 const sum = (values: readonly number[]) => values.reduce((total, n) => total + n, 0);
 
-/** Total of one visit's related expenses, in cents. */
-export const visitTotalCents = (visit: Visit) => sum(visit.expenses.map((e) => e.amountCents));
+/**
+ * Total of one visit in cents: its cost of visit, when asked (specialty clinic and other), plus
+ * its related expenses, as the prototype adds them up.
+ */
+export const visitTotalCents = (visit: Visit) =>
+  (visit.visitCostCents ?? 0) + sum(visit.expenses.map((e) => e.amountCents));
 
 /**
- * Home cost summary. Like the prototype, this only adds up related expenses.
+ * Cost summary: costs of visits and related expenses, as the prototype adds them up.
  * Which categories and periods to show is still an open study decision (handoff 3.1).
  */
 export function summarizeCosts(visits: readonly Visit[]): CostSummary {
@@ -34,7 +38,7 @@ export function summarizeCosts(visits: readonly Visit[]): CostSummary {
 }
 
 /**
- * Related expenses of the visits dated in the current calendar month, in cents.
+ * Total of the visits dated in the current calendar month, in cents.
  * (The prototype's "Costs this Month" added up every entry, whatever its date.)
  */
 export function thisMonthCents(visits: readonly Visit[], now = new Date()): number {

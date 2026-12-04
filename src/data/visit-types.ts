@@ -61,13 +61,46 @@ export function isVisitCategory(value: unknown): value is VisitCategory {
   return typeof value === 'string' && value in VISIT_CATEGORIES;
 }
 
-/** Categories whose form asks whether the participant was referred for a test or procedure. */
-export const REFERRAL_CATEGORIES: readonly VisitCategory[] = ['primary', 'specialist'];
+/**
+ * The questions on the first page of the visit form, in order, for each category, as in the
+ * latest prototype (prototype/app.js `visitForm` and its screen artwork). "Date of visit" always
+ * comes first and isn't listed. The form numbers the questions in this order, and the rules in
+ * src/domain/visit.ts check the same list, so the two can't drift apart.
+ */
+export const VISIT_QUESTIONS = {
+  hospital: ['hospitalName', 'reason', 'overnight', 'tests', 'employment'],
+  pharmacy: ['tests'],
+  primary: ['reason', 'referral', 'employment'],
+  specialist: ['reason', 'location', 'referral', 'employment'],
+  rehab: ['reason', 'tests', 'employment'],
+  clinic: ['visitCost', 'costType', 'employment'],
+  other: ['visitCost', 'costType', 'employment'],
+} as const satisfies Record<VisitCategory, readonly string[]>;
 
-/** Pharmacy visits skip the time-off-paid-employment question. */
-export const EMPLOYMENT_QUESTION_CATEGORIES: readonly VisitCategory[] = VISIT_CATEGORY_KEYS.filter(
-  (c) => c !== 'pharmacy',
-);
+export type VisitQuestion = (typeof VISIT_QUESTIONS)[VisitCategory][number];
+
+/** Whether a category's form asks this question. */
+export const asks = (category: VisitCategory, question: VisitQuestion) =>
+  (VISIT_QUESTIONS[category] as readonly VisitQuestion[]).includes(question);
+
+/**
+ * Categories with the "Visit was related to knee replacement" checkbox, shown after the reason
+ * (or the cost of visit). The prototype marks these knee-replacement questions as placeholders
+ * for the study's own condition.
+ */
+export const KNEE_VISIT_CATEGORIES: readonly VisitCategory[] = [
+  'primary',
+  'specialist',
+  'rehab',
+  'clinic',
+  'other',
+];
+
+/** Hospital visits also ask whether the test or imaging was related to the knee replacement. */
+export const KNEE_TEST_CATEGORIES: readonly VisitCategory[] = ['hospital'];
+
+/** Where a specialist visit took place. */
+export const SPECIALIST_LOCATIONS = ['Private office', 'Hospital clinic'] as const;
 
 export const COST_COVERAGE = ['OHIP', 'Private insurance', 'Out of pocket'] as const;
 

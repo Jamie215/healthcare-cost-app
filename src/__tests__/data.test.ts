@@ -57,6 +57,8 @@ describe('summarizeCosts', () => {
 
   it('totals and formats cents', () => {
     expect(visitTotalCents(visit([10, 20]))).toBe(30);
+    // A specialty clinic visit's own cost counts too.
+    expect(visitTotalCents({ ...visit([10]), visitCostCents: 7500 })).toBe(7510);
     expect(formatCents(1250)).toBe('$12.50');
     expect(formatCents(30)).toBe('$0.30');
   });

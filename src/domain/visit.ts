@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
 import {
+  asks,
   COST_COVERAGE,
-  EMPLOYMENT_QUESTION_CATEGORIES,
   EXPENSE_TYPES,
-  REFERRAL_CATEGORIES,
+  KNEE_TEST_CATEGORIES,
+  KNEE_VISIT_CATEGORIES,
+  SPECIALIST_LOCATIONS,
   TESTS_AND_PROCEDURES,
   VISIT_CATEGORIES,
   VISIT_CATEGORY_KEYS,
@@ -85,6 +87,18 @@ export const visitFormSchema = z
     visitType: optionalText,
     date: optionalText,
     hospitalName: optionalText,
+    reason: optionalText,
+    // Unchecked means No; the prototype doesn't ask participants to confirm a No.
+    kneeRelated: z.boolean().default(false),
+    admitted: z.enum(['yes', 'no']).optional(),
+    admissionDate: optionalText,
+    dischargeDate: optionalText,
+    majorProcedure: optionalText,
+    location: z.enum(SPECIALIST_LOCATIONS).optional(),
+    testsDone: z.enum(['yes', 'no']).optional(),
+    testDone: optionalText,
+    testKneeRelated: z.boolean().default(false),
+    visitCost: optionalText,
     costCoverage: z.enum(COST_COVERAGE).optional(),
     timeOffWork: z.enum(['yes', 'no']).optional(),
     timeOffWorkHours: optionalText,
@@ -93,10 +107,15 @@ export const visitFormSchema = z
     appointmentDate: optionalText,
     hadExpenses: z.enum(['yes', 'no']).optional(),
     expenses: z.array(z.object({ type: z.string(), amount: z.string() })).default([]),
+    assisted: z.enum(['yes', 'no']).optional(),
+    assistanceHours: optionalText,
+    assistanceWorkHours: optionalText,
   })
   .superRefine((v, ctx) => {
-    /** Reports only the first problem for a field, so each question shows one message. */
-    /** Returns whether the value passed, so later checks can build on it. */
+    /**
+     * Reports only the first problem for a field, so each question shows one message.
+     * Returns whether the value passed, so later checks can build on it.
+     */
     const check = (schema: z.ZodType, value: unknown, path: (string | number)[]) => {
       const r = schema.safeParse(value);
       if (!r.success) ctx.addIssue({ code: 'custom', path, message: r.error.issues[0]!.message });
@@ -109,24 +128,52 @@ export const visitFormSchema = z
       'visitType',
     ]);
     const dateOk = check(visitDate, v.date ?? '', ['date']);
-    if (v.category === 'hospital') {
-      check(z.string().trim().min(1, 'Enter the name of the hospital'), v.hospitalName ?? '', [
-        'hospitalName',
-      ]);
-    }
-    check(oneOf(COST_COVERAGE, 'Select who paid for the visit'), v.costCoverage, ['costCoverage']);
+    const text = (message: string) => z.string().trim().min(1, message);
+    const hours = hundredths('Enter the hours', 'Enter hours like 2 or 1.5');
+    const c = v.category;
 
-    if (EMPLOYMENT_QUESTION_CATEGORIES.includes(v.category)) {
-      check(yesNo, v.timeOffWork, ['timeOffWork']);
-      if (v.timeOffWork === 'yes') {
-        check(
-          hundredths('Enter the hours', 'Enter hours like 2 or 1.5'),
-          v.timeOffWorkHours ?? '',
-          ['timeOffWorkHours'],
-        );
+    if (asks(c, 'hospitalName')) {
+      check(text('Enter the name of the hospital'), v.hospitalName ?? '', ['hospitalName']);
+    }
+    if (asks(c, 'reason'))
+      check(text('Enter the reason for the visit'), v.reason ?? '', ['reason']);
+
+    if (asks(c, 'overnight')) {
+      check(yesNo, v.admitted, ['admitted']);
+      if (v.admitted === 'yes') {
+        const inOk = check(isoDate, v.admissionDate ?? '', ['admissionDate']);
+        const outOk = check(isoDate, v.dischargeDate ?? '', ['dischargeDate']);
+        if (inOk && outOk && v.dischargeDate! < v.admissionDate!) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['dischargeDate'],
+            message: "The discharge date can't be before the admission date",
+          });
+        }
       }
     }
-    if (REFERRAL_CATEGORIES.includes(v.category)) {
+    if (asks(c, 'location')) {
+      check(oneOf(SPECIALIST_LOCATIONS, 'Choose where the visit was'), v.location, ['location']);
+    }
+    if (asks(c, 'tests')) {
+      check(yesNo, v.testsDone, ['testsDone']);
+      if (v.testsDone === 'yes') {
+        check(oneOf(TESTS_AND_PROCEDURES, 'Select the test or procedure'), v.testDone, [
+          'testDone',
+        ]);
+      }
+    }
+    if (asks(c, 'visitCost')) {
+      check(
+        hundredths('Enter the cost of the visit', 'Enter an amount like 75.00'),
+        v.visitCost ?? '',
+        ['visitCost'],
+      );
+    }
+    if (asks(c, 'costType')) {
+      check(oneOf(COST_COVERAGE, 'Select the type of cost'), v.costCoverage, ['costCoverage']);
+    }
+    if (asks(c, 'referral')) {
       check(yesNo, v.referred, ['referred']);
       if (v.referred === 'yes') {
         check(oneOf(TESTS_AND_PROCEDURES, 'Select the test or procedure'), v.referredFor, [
@@ -144,6 +191,10 @@ export const visitFormSchema = z
         }
       }
     }
+    if (asks(c, 'employment')) {
+      check(yesNo, v.timeOffWork, ['timeOffWork']);
+      if (v.timeOffWork === 'yes') check(hours, v.timeOffWorkHours ?? '', ['timeOffWorkHours']);
+    }
     check(yesNo, v.hadExpenses, ['hadExpenses']);
     if (v.hadExpenses === 'yes') {
       if (v.expenses.length === 0) {
@@ -153,6 +204,11 @@ export const visitFormSchema = z
         check(expenseRowSchema.shape.type, row.type, ['expenses', i, 'type']);
         check(expenseRowSchema.shape.amount, row.amount, ['expenses', i, 'amount']);
       });
+    }
+    check(yesNo, v.assisted, ['assisted']);
+    if (v.assisted === 'yes') {
+      check(hours, v.assistanceHours ?? '', ['assistanceHours']);
+      check(hours, v.assistanceWorkHours ?? '', ['assistanceWorkHours']);
     }
   });
 
@@ -184,10 +240,31 @@ export const newVisitSchema = z.object({
   visitType: z.string().min(1),
   date: isoDate,
   hospitalName: z.string().optional(),
-  costCoverage: z.enum(COST_COVERAGE),
+  reason: z.string().optional(),
+  /** "Visit was related to knee replacement" (a placeholder question from the prototype). */
+  kneeRelated: z.boolean().optional(),
+  /** Hospital visits with an overnight stay. */
+  hospitalStay: z
+    .object({
+      admissionDate: isoDate,
+      dischargeDate: isoDate,
+      majorProcedure: z.string().optional(),
+    })
+    .optional(),
+  location: z.enum(SPECIALIST_LOCATIONS).optional(),
+  /** A test or imaging done at the visit (not a referral for one). */
+  test: z.object({ test: z.string(), kneeRelated: z.boolean().optional() }).optional(),
+  /** The cost of the visit itself, asked for specialty clinic and other visits. */
+  visitCostCents: z.number().int().nonnegative().optional(),
+  /** Who paid for the visit (OHIP, private insurance, out of pocket). */
+  costCoverage: z.enum(COST_COVERAGE).optional(),
   timeOffWorkHours: z.number().nonnegative().optional(),
   referral: z.object({ test: z.string(), appointmentDate: isoDate }).optional(),
   expenses: z.array(expenseSchema),
+  /** Help from a relative or friend: their hours helping, and their hours off paid work. */
+  assistance: z
+    .object({ hours: z.number().nonnegative(), workHours: z.number().nonnegative() })
+    .optional(),
 });
 
 /** A saved visit, with the id and creation time the server assigns. */
@@ -216,26 +293,59 @@ export function emptyVisitForm(
       visitType && types.includes(visitType) ? visitType : types.length === 1 ? types[0] : '',
     date: '',
     hospitalName: '',
+    reason: '',
+    kneeRelated: false,
+    admissionDate: '',
+    dischargeDate: '',
+    majorProcedure: '',
+    testDone: '',
+    testKneeRelated: false,
+    visitCost: '',
     timeOffWorkHours: '',
     referredFor: '',
     appointmentDate: '',
     expenses: [],
+    assistanceHours: '',
+    assistanceWorkHours: '',
   };
 }
 
 /** Converts validated form values to the record we save. Hidden follow-ups are dropped. */
 export function toNewVisit(values: VisitFormValues): NewVisit {
   const v = visitFormSchema.parse(values);
+  const c = v.category;
+  /** Hours as typed ("1.5") to a number. Only called for answers the schema has checked. */
+  const hours = (text: string | undefined) => parseHundredths(text ?? '')! / 100;
+  const trimmed = (text: string | undefined) => text?.trim() || undefined;
   return {
-    category: v.category,
+    category: c,
     visitType: v.visitType!,
     date: v.date!,
-    hospitalName: v.category === 'hospital' ? v.hospitalName : undefined,
-    costCoverage: v.costCoverage!,
+    hospitalName: asks(c, 'hospitalName') ? trimmed(v.hospitalName) : undefined,
+    reason: asks(c, 'reason') ? trimmed(v.reason) : undefined,
+    kneeRelated: KNEE_VISIT_CATEGORIES.includes(c) ? v.kneeRelated : undefined,
+    hospitalStay:
+      asks(c, 'overnight') && v.admitted === 'yes'
+        ? {
+            admissionDate: v.admissionDate!,
+            dischargeDate: v.dischargeDate!,
+            majorProcedure: trimmed(v.majorProcedure),
+          }
+        : undefined,
+    location: asks(c, 'location') ? v.location : undefined,
+    test:
+      asks(c, 'tests') && v.testsDone === 'yes'
+        ? {
+            test: v.testDone!,
+            kneeRelated: KNEE_TEST_CATEGORIES.includes(c) ? v.testKneeRelated : undefined,
+          }
+        : undefined,
+    visitCostCents: asks(c, 'visitCost') ? parseHundredths(v.visitCost ?? '')! : undefined,
+    costCoverage: asks(c, 'costType') ? v.costCoverage : undefined,
     timeOffWorkHours:
-      v.timeOffWork === 'yes' ? parseHundredths(v.timeOffWorkHours ?? '')! / 100 : undefined,
+      asks(c, 'employment') && v.timeOffWork === 'yes' ? hours(v.timeOffWorkHours) : undefined,
     referral:
-      v.referred === 'yes'
+      asks(c, 'referral') && v.referred === 'yes'
         ? { test: v.referredFor ?? '', appointmentDate: v.appointmentDate ?? '' }
         : undefined,
     expenses:
@@ -245,5 +355,9 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
             return { type: row.type, amountCents: row.amount };
           })
         : [],
+    assistance:
+      v.assisted === 'yes'
+        ? { hours: hours(v.assistanceHours), workHours: hours(v.assistanceWorkHours) }
+        : undefined,
   };
 }

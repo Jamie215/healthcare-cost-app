@@ -78,7 +78,7 @@ hospital list.
 
 Carried over into the app so far:
 
-- Visit categories and types, cost coverage, tests/procedures and expense types
+- Visit categories and types, types of cost, tests/procedures and expense types
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
@@ -86,17 +86,32 @@ Carried over into the app so far:
   and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
   entries dated this month; the prototype added up every entry.
 - The healthcare-visit flow as in the prototype: "Add a cost" menu, visit types grouped with
-  search, then two pages (visit details, then expenses) and a "Visit saved" screen. Questions
-  are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules hold: questions
-  start unanswered, follow-ups appear only after Yes, all visible questions are required,
-  pharmacy skips the paid-employment question, and an empty cost is "not answered", never zero
+  search, then two pages (visit details, then expenses and assistance) and a "Visit saved"
+  screen. Questions are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules
+  hold: questions start unanswered, follow-ups appear only after Yes, all visible questions are
+  required unless marked "(optional)", and an empty cost is "not answered", never zero
+- Each visit type asks the prototype's questions, in its order (`VISIT_QUESTIONS` in
+  `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
+  expenses and help from a relative or friend.
+
+  | Visit type                      | First-page questions after the date                                                                 |
+  | ------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | Hospital or emergency care      | Name of hospital, reason, admitted overnight (dates, major procedure), tests/imaging, time off work |
+  | Pharmacy                        | Tests/imaging                                                                                       |
+  | Family doctor or walk-in clinic | Reason, referral for a test (which test, appointment date), time off work                           |
+  | Medical specialist              | Reason, location (private office or hospital clinic), referral, time off work                       |
+  | Rehabilitation                  | Reason, tests/imaging, time off work                                                                |
+  | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                 |
+
+  The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
+  for hospital visits). They are placeholders from the prototype: unticked is saved as "no".
+  The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
 
 ## Still to build
 
 From the prototype:
 
 - Medication and refill entry (with label photo preview)
-- The visit questions below, which the prototype asks and the app doesn't yet
 - Dropdowns for option lists (the app shows them as buttons for now)
 - The "Did you get any medications?" card on the Visit saved screen
 - Initial questionnaire and three-month check-in (their Home reminders are shown, with the
@@ -105,21 +120,6 @@ From the prototype:
 - A details screen for each entry, and the Costs and Account tabs beyond a simple list
 - Calendar date picker (dates are typed as YYYY-MM-DD for now)
 - Detected-visit confirmation flow
-
-Visit questions in the prototype (`prototype/app.js` `visitForm` and the screen artwork) that
-the app doesn't ask yet. Each one changes what is saved, so agree them with the study team first:
-
-| Question                                                                                                | Visit types in the prototype              |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Reason for visit                                                                                        | Hospital, primary care, specialist, rehab |
-| Were you admitted overnight? Then admission and discharge dates, and major surgery/procedure (optional) | Hospital                                  |
-| Did you have any tests/imaging done? Then which test, and where                                         | Hospital, pharmacy, rehab                 |
-| Cost of visit, with the type of cost (OHIP, private insurance, out of pocket)                           | Specialty clinic, other                   |
-| Assistance from a relative or friend, and hours of assistance                                           | All (second page)                         |
-| Knee-replacement checkboxes (placeholders)                                                              | Several                                   |
-
-The app asks "Who paid for this visit?" for every visit type; in the prototype, only specialty
-clinic and other visits ask the type of cost.
 
 Before study use (from the handoff document):
 

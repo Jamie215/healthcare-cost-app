@@ -7,18 +7,23 @@ import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { useVisits } from '@/api/visits';
 import {
   COST_COVERAGE,
-  EMPLOYMENT_QUESTION_CATEGORIES,
   EXPENSE_TYPES,
-  REFERRAL_CATEGORIES,
+  KNEE_TEST_CATEGORIES,
+  KNEE_VISIT_CATEGORIES,
+  SPECIALIST_LOCATIONS,
   TESTS_AND_PROCEDURES,
   VISIT_CATEGORIES,
+  VISIT_QUESTIONS,
   type VisitCategory,
+  type VisitQuestion,
 } from '@/data/visit-types';
 import { emptyVisitForm, toNewVisit, visitFormSchema, type VisitFormValues } from '@/domain/visit';
 import { colors, space } from '@/theme/tokens';
 
 import { Button } from './button';
+import { Question } from './fields';
 import {
+  FormCheckbox,
   FormChoice,
   FormDecimalField,
   FormMoneyField,
@@ -30,11 +35,20 @@ import { CATEGORY_ICONS, Icon } from './icon';
 import { Screen } from './screen';
 import { Text } from './text';
 
-/** Questions on the first page. "Next" checks only these before turning the page. */
+/** Answers on the first page. "Next" checks only these before turning the page. */
 const DETAILS: FieldPath<VisitFormValues>[] = [
   'visitType',
   'date',
   'hospitalName',
+  'reason',
+  'admitted',
+  'admissionDate',
+  'dischargeDate',
+  'majorProcedure',
+  'location',
+  'testsDone',
+  'testDone',
+  'visitCost',
   'costCoverage',
   'referred',
   'referredFor',
@@ -43,9 +57,12 @@ const DETAILS: FieldPath<VisitFormValues>[] = [
   'timeOffWorkHours',
 ];
 
+const KNEE_VISIT = 'Visit was related to knee replacement';
+
 /**
- * The healthcare-visit form, in two pages as in the prototype: the visit's details, then
- * its expenses. Answers are kept when going back and forth between the pages.
+ * The healthcare-visit form, in two pages as in the prototype: the visit's details, then its
+ * expenses and assistance. Which questions appear, and in what order, comes from
+ * VISIT_QUESTIONS. Answers are kept when going back and forth between the pages.
  */
 export function VisitForm({
   category,
@@ -65,9 +82,17 @@ export function VisitForm({
     defaultValues: emptyVisitForm(category, visitType),
   });
   const expenses = useFieldArray({ control, name: 'expenses' });
-  const [type, timeOffWork, referred, hadExpenses] = useWatch({
+  const [type, admitted, testsDone, referred, timeOffWork, hadExpenses, assisted] = useWatch({
     control,
-    name: ['visitType', 'timeOffWork', 'referred', 'hadExpenses'],
+    name: [
+      'visitType',
+      'admitted',
+      'testsDone',
+      'referred',
+      'timeOffWork',
+      'hadExpenses',
+      'assisted',
+    ],
   });
 
   // On page 2, Android's back button returns to page 1 instead of leaving the form.
@@ -94,112 +119,230 @@ export function VisitForm({
     }
   });
 
-  const types: readonly string[] = VISIT_CATEGORIES[category].types;
-  const askEmployment = EMPLOYMENT_QUESTION_CATEGORIES.includes(category);
-  const askReferral = REFERRAL_CATEGORIES.includes(category);
-  // Questions are numbered in the order they appear, and the numbers carry on to page 2.
-  // Worked out here, in order, rather than while drawing each question.
-  let n = 0;
-  const num = {
-    date: ++n,
-    hospital: category === 'hospital' ? ++n : 0,
-    coverage: ++n,
-    referral: askReferral ? ++n : 0,
-    employment: askEmployment ? ++n : 0,
-    expenses: ++n,
+  const questions: readonly VisitQuestion[] = VISIT_QUESTIONS[category];
+  const kneeVisit = KNEE_VISIT_CATEGORIES.includes(category);
+  // Date of visit is 1; the category's questions follow, and page 2 carries on the numbering.
+  const expensesNumber = questions.length + 2;
+  const assistanceNumber = questions.length + 3;
+
+  /** One question (and its follow-ups) by key. `n` is its number. */
+  const render = (q: VisitQuestion, n: number): ReactNode => {
+    switch (q) {
+      case 'hospitalName':
+        // HospitalField has its own suggestion list, so it uses Controller directly.
+        return (
+          <Controller
+            control={control}
+            name="hospitalName"
+            render={({ field, fieldState }) => (
+              <HospitalField
+                number={n}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+        );
+      case 'reason':
+        return (
+          <>
+            <FormTextField
+              control={control}
+              name="reason"
+              label="Reason for visit"
+              number={n}
+              placeholder={
+                category === 'primary' ? 'Enter reason for visit' : 'Type the reason here'
+              }
+            />
+            {kneeVisit ? (
+              <FormCheckbox control={control} name="kneeRelated" label={KNEE_VISIT} />
+            ) : null}
+          </>
+        );
+      case 'overnight':
+        return (
+          <>
+            <FormYesNo
+              control={control}
+              name="admitted"
+              label="Were you admitted overnight?"
+              number={n}
+            />
+            {admitted === 'yes' ? (
+              <FollowUps>
+                {/* TODO: the calendar picker. */}
+                <FormTextField
+                  control={control}
+                  name="admissionDate"
+                  label="Admission date"
+                  number={`${n}a`}
+                  placeholder="YYYY-MM-DD"
+                />
+                <FormTextField
+                  control={control}
+                  name="dischargeDate"
+                  label="Discharge date"
+                  number={`${n}b`}
+                  placeholder="YYYY-MM-DD"
+                />
+                <FormTextField
+                  control={control}
+                  name="majorProcedure"
+                  label="Major surgery/procedure if any"
+                  number={`${n}c`}
+                  optional
+                  placeholder="Type the surgery/procedure here"
+                />
+              </FollowUps>
+            ) : null}
+          </>
+        );
+      case 'location':
+        return (
+          <FormChoice
+            control={control}
+            name="location"
+            label="Location"
+            number={n}
+            options={SPECIALIST_LOCATIONS}
+            layout="halves"
+          />
+        );
+      case 'tests':
+        return (
+          <>
+            <FormYesNo
+              control={control}
+              name="testsDone"
+              label="Did you have any tests/imaging done?"
+              number={n}
+            />
+            {testsDone === 'yes' ? (
+              <FollowUps>
+                <FormChoice
+                  control={control}
+                  name="testDone"
+                  label="Tests/procedure done"
+                  number={`${n}a`}
+                  options={TESTS_AND_PROCEDURES}
+                />
+                {KNEE_TEST_CATEGORIES.includes(category) ? (
+                  <FormCheckbox
+                    control={control}
+                    name="testKneeRelated"
+                    label="Test/imaging was related to knee replacement"
+                  />
+                ) : null}
+              </FollowUps>
+            ) : null}
+          </>
+        );
+      case 'visitCost':
+        return (
+          <>
+            <FormMoneyField
+              control={control}
+              name="visitCost"
+              label="Cost of visit"
+              number={n}
+              placeholder="Enter cost"
+            />
+            {kneeVisit ? (
+              <FormCheckbox control={control} name="kneeRelated" label={KNEE_VISIT} />
+            ) : null}
+          </>
+        );
+      case 'costType':
+        return (
+          <FormChoice
+            control={control}
+            name="costCoverage"
+            label="Type of cost"
+            number={n}
+            options={COST_COVERAGE}
+          />
+        );
+      case 'referral':
+        return (
+          <>
+            <FormYesNo
+              control={control}
+              name="referred"
+              label="Were you referred for a test/procedure?"
+              number={n}
+            />
+            {referred === 'yes' ? (
+              <FollowUps>
+                <FormChoice
+                  control={control}
+                  name="referredFor"
+                  label="Test/procedure referred for"
+                  number={`${n}a`}
+                  options={TESTS_AND_PROCEDURES}
+                />
+                <FormTextField
+                  control={control}
+                  name="appointmentDate"
+                  label="Date of appointment"
+                  number={`${n}b`}
+                  placeholder="YYYY-MM-DD"
+                />
+              </FollowUps>
+            ) : null}
+          </>
+        );
+      case 'employment':
+        return (
+          <>
+            <FormYesNo
+              control={control}
+              name="timeOffWork"
+              label="Did you take any time off paid employment for this visit?"
+              number={n}
+            />
+            {timeOffWork === 'yes' ? (
+              <FollowUps>
+                <FormDecimalField
+                  control={control}
+                  name="timeOffWorkHours"
+                  label="Number of hours off paid employment"
+                  number={`${n}a`}
+                  placeholder="0"
+                  suffix="hour(s)"
+                />
+              </FollowUps>
+            ) : null}
+          </>
+        );
+    }
   };
 
   const details = (
     <>
       {type ? null : (
         // Only when the screen was opened without a valid type.
-        <FormChoice control={control} name="visitType" label="Type of visit" options={types} />
+        <FormChoice
+          control={control}
+          name="visitType"
+          label="Type of visit"
+          options={VISIT_CATEGORIES[category].types}
+        />
       )}
-
-      {/* TODO: replace with the shared calendar picker from the prototype. */}
+      {/* TODO: the calendar picker. */}
       <FormTextField
         control={control}
         name="date"
         label="Date of visit"
-        number={num.date}
+        number={1}
         placeholder="YYYY-MM-DD"
       />
-
-      {category === 'hospital' ? (
-        // HospitalField has its own suggestion list, so it uses Controller directly.
-        <Controller
-          control={control}
-          name="hospitalName"
-          render={({ field, fieldState }) => (
-            <HospitalField
-              number={num.hospital}
-              value={field.value ?? ''}
-              onChange={field.onChange}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
-      ) : null}
-
-      <FormChoice
-        control={control}
-        name="costCoverage"
-        label="Who paid for this visit?"
-        number={num.coverage}
-        options={COST_COVERAGE}
-      />
-
-      {askReferral ? (
-        <>
-          <FormYesNo
-            control={control}
-            name="referred"
-            label="Were you referred for a test/procedure?"
-            number={num.referral}
-          />
-          {referred === 'yes' ? (
-            <FollowUps>
-              <FormChoice
-                control={control}
-                name="referredFor"
-                label="Test/procedure referred for"
-                number={`${num.referral}a`}
-                options={TESTS_AND_PROCEDURES}
-              />
-              <FormTextField
-                control={control}
-                name="appointmentDate"
-                label="Date of appointment"
-                number={`${num.referral}b`}
-                placeholder="YYYY-MM-DD"
-              />
-            </FollowUps>
-          ) : null}
-        </>
-      ) : null}
-
-      {askEmployment ? (
-        <>
-          <FormYesNo
-            control={control}
-            name="timeOffWork"
-            label="Did you take any time off paid employment for this visit?"
-            number={num.employment}
-          />
-          {timeOffWork === 'yes' ? (
-            <FollowUps>
-              <FormDecimalField
-                control={control}
-                name="timeOffWorkHours"
-                label="Number of hours off paid employment"
-                number={`${num.employment}a`}
-                placeholder="0"
-                suffix="hour(s)"
-              />
-            </FollowUps>
-          ) : null}
-        </>
-      ) : null}
+      {questions.map((q, i) => (
+        <View key={q} style={styles.question}>
+          {render(q, i + 2)}
+        </View>
+      ))}
     </>
   );
 
@@ -213,11 +356,16 @@ export function VisitForm({
         name="hadExpenses"
         label="Did you incur any other expenses related to this visit?"
         description="This includes gasoline, walking aids, meals, accommodation, parking, etc"
-        number={num.expenses}
+        number={expensesNumber}
       />
       {hadExpenses === 'yes' ? (
         <FollowUps>
-          <View style={styles.expenseList}>
+          {/* Its error is about the list as a whole: "Add at least one expense". */}
+          <Question
+            label="Please specify, with approximate costs:"
+            number={`${expensesNumber}a`}
+            error={formState.errors.expenses?.message}
+          >
             {expenses.fields.map((row, i) => (
               <View key={row.id} style={styles.expenseRow}>
                 <View style={styles.expenseTitle}>
@@ -251,16 +399,39 @@ export function VisitForm({
               variant="secondary"
               onPress={() => expenses.append({ type: '', amount: '' })}
             />
-            {/* About the list as a whole: "Add at least one expense". */}
-            {formState.errors.expenses?.message ? (
-              <Text variant="error" accessibilityRole="alert">
-                {formState.errors.expenses.message}
-              </Text>
-            ) : null}
-          </View>
+          </Question>
         </FollowUps>
       ) : null}
-      {/* TODO: the prototype's Assistance questions (help from a relative or friend, hours). */}
+
+      <Text style={styles.section} accessibilityRole="header">
+        Assistance
+      </Text>
+      <FormYesNo
+        control={control}
+        name="assisted"
+        label="Did you receive assistance from a relative or a friend for this visit?"
+        number={assistanceNumber}
+      />
+      {assisted === 'yes' ? (
+        <FollowUps>
+          <FormDecimalField
+            control={control}
+            name="assistanceHours"
+            label="Number of hours of assistance"
+            number={`${assistanceNumber}a`}
+            placeholder="0"
+            suffix="hour(s)"
+          />
+          <FormDecimalField
+            control={control}
+            name="assistanceWorkHours"
+            label="Number of hours off paid employment"
+            number={`${assistanceNumber}b`}
+            placeholder="0"
+            suffix="hour(s)"
+          />
+        </FollowUps>
+      ) : null}
       {saveError ? <Text variant="error">{saveError}</Text> : null}
     </>
   );
@@ -326,6 +497,7 @@ function FollowUps({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  question: { gap: space[12] },
   footer: { width: '100%', gap: space[12] },
   summary: {
     gap: space[16],
@@ -345,7 +517,6 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderLeftColor: colors.blue300,
   },
-  expenseList: { gap: space[12] },
   expenseRow: {
     gap: space[12],
     paddingBottom: space[16],
