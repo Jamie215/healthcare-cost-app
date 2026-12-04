@@ -110,6 +110,7 @@ export const visitFormSchema = z
     admissionDate: optionalText,
     dischargeDate: optionalText,
     majorProcedure: optionalText,
+    dischargeTo: optionalText,
     location: z.enum(SPECIALIST_LOCATIONS).optional(),
     testsDone: z.enum(['yes', 'no']).optional(),
     testDone: optionalText,
@@ -166,6 +167,9 @@ export const visitFormSchema = z
             message: "The discharge date can't be before the admission date",
           });
         }
+        check(text('Enter where you went after the hospital'), v.dischargeTo ?? '', [
+          'dischargeTo',
+        ]);
       }
     }
     if (asks(c, 'location')) {
@@ -265,6 +269,11 @@ export const newVisitSchema = z.object({
       admissionDate: isoDate,
       dischargeDate: isoDate,
       majorProcedure: z.string().optional(),
+      /**
+       * Where the participant went next, such as another hospital or home. Optional here only
+       * so visits saved before this question was added can still be read.
+       */
+      dischargeTo: z.string().optional(),
     })
     .optional(),
   location: z.enum(SPECIALIST_LOCATIONS).optional(),
@@ -314,6 +323,7 @@ export function emptyVisitForm(
     admissionDate: '',
     dischargeDate: '',
     majorProcedure: '',
+    dischargeTo: '',
     testDone: '',
     testKneeRelated: false,
     visitCost: '',
@@ -346,6 +356,7 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
             admissionDate: iso(v.admissionDate),
             dischargeDate: iso(v.dischargeDate),
             majorProcedure: trimmed(v.majorProcedure),
+            dischargeTo: trimmed(v.dischargeTo),
           }
         : undefined,
     location: asks(c, 'location') ? v.location : undefined,

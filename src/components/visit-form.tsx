@@ -24,6 +24,7 @@ import {
   visitFormSchema,
   type VisitFormValues,
 } from '@/domain/visit';
+import { previousAnswers } from '@/domain/suggestions';
 import { colors, space } from '@/theme/tokens';
 
 import { Button } from './button';
@@ -53,6 +54,7 @@ const DETAILS: FieldPath<VisitFormValues>[] = [
   'admissionDate',
   'dischargeDate',
   'majorProcedure',
+  'dischargeTo',
   'location',
   'testsDone',
   'testDone',
@@ -82,7 +84,13 @@ export function VisitForm({
   visitType?: string;
   onSaved?: () => void;
 }) {
-  const { addVisit } = useVisits();
+  const { visits, addVisit } = useVisits();
+  // The participant's earlier answers, suggested first (the list is newest first).
+  const previousHospitals = previousAnswers(visits.map((v) => v.hospitalName));
+  const previousDischarges = previousAnswers([
+    ...visits.map((v) => v.hospitalStay?.dischargeTo),
+    ...previousHospitals,
+  ]);
   const [page, setPage] = useState<'details' | 'expenses'>('details');
   const [saveError, setSaveError] = useState<string | null>(null);
   const { control, handleSubmit, formState, trigger } = useForm<VisitFormValues>({
@@ -144,6 +152,9 @@ export function VisitForm({
             name="hospitalName"
             render={({ field, fieldState }) => (
               <HospitalField
+                label="Name of hospital"
+                placeholder="Type the name here"
+                previous={previousHospitals}
                 number={n}
                 value={field.value ?? ''}
                 onChange={field.onChange}
@@ -199,6 +210,21 @@ export function VisitForm({
                   number={`${n}c`}
                   optional
                   placeholder="Type the surgery/procedure here"
+                />
+                <Controller
+                  control={control}
+                  name="dischargeTo"
+                  render={({ field, fieldState }) => (
+                    <HospitalField
+                      label="Discharge to"
+                      placeholder="Type the hospital here"
+                      previous={previousDischarges}
+                      number={`${n}d`}
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      error={fieldState.error?.message}
+                    />
+                  )}
                 />
               </FollowUps>
             ) : null}

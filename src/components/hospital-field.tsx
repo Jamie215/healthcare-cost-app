@@ -1,23 +1,39 @@
 import { searchHospitals } from '@/data/search';
+import { withPreviousAnswers } from '@/domain/suggestions';
 
 import { SuggestionField } from './suggestion-field';
 
-const suggestHospitals = (typed: string) =>
-  searchHospitals(typed).map((h) => ({ value: h.name, detail: `${h.city}, ${h.province}` }));
-
-/** Hospital name with Ontario suggestions. Participants can still type an unlisted name. */
-export function HospitalField(props: {
+/**
+ * A hospital, with the 51 Ontario hospitals as suggestions and the participant's own earlier
+ * answers first. Participants can still type an unlisted place.
+ */
+export function HospitalField({
+  previous,
+  ...props
+}: {
+  label: string;
+  placeholder: string;
   number?: number | string;
   value: string;
   onChange: (value: string) => void;
+  /** Earlier answers to suggest first, newest first. */
+  previous: readonly string[];
   error?: string;
 }) {
   return (
     <SuggestionField
       {...props}
-      label="Name of hospital"
-      placeholder="Type the name here"
-      suggest={suggestHospitals}
+      suggest={(typed) =>
+        withPreviousAnswers(
+          typed,
+          previous,
+          searchHospitals(typed).map((h) => ({
+            value: h.name,
+            detail: `${h.city}, ${h.province}`,
+          })),
+        )
+      }
+      noMatchText="No suggestions found. You can enter the hospital name manually."
     />
   );
 }

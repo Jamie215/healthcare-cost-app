@@ -4,6 +4,7 @@ import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/
 import { VisitsProvider } from '@/api/visits';
 import { VisitForm } from '@/components/visit-form';
 import type { VisitCategory } from '@/data/visit-types';
+import type { Visit } from '@/domain/visit';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -85,6 +86,32 @@ describe('VisitForm', () => {
     expect(screen.getByText(/^4b\. Discharge date/)).toBeOnTheScreen();
     expect(
       screen.getByText(/^4c\. Major surgery\/procedure if any \(optional\)/),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/^4d\. Discharge to/)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Discharge to'), 'mount sinai');
+    expect(screen.getByRole('button', { name: /Mount Sinai Hospital/ })).toBeOnTheScreen();
+  });
+
+  it('suggests hospitals from earlier visits first', async () => {
+    // A fictional earlier visit.
+    const earlier: Visit = {
+      id: 'visit-1',
+      category: 'hospital',
+      visitType: 'Hospital',
+      date: '2026-10-01',
+      hospitalName: 'Toronto Western Hospital',
+      expenses: [],
+      createdAt: '2026-10-01T12:00:00.000Z',
+    };
+    await renderForm(createMockEmpowerClient({ visits: [earlier] }), {
+      category: 'hospital',
+      visitType: 'Hospital',
+    });
+    await fireEvent(screen.getByLabelText('Name of hospital'), 'focus');
+    expect(
+      await screen.findByRole('button', {
+        name: /Toronto Western Hospital.*You entered this before/,
+      }),
     ).toBeOnTheScreen();
   });
 

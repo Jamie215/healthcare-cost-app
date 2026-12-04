@@ -100,20 +100,23 @@ Carried over into the app so far:
   `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
   expenses and help from a relative or friend.
 
-  | Visit type                      | First-page questions after the date                                                                 |
-  | ------------------------------- | --------------------------------------------------------------------------------------------------- |
-  | Hospital or emergency care      | Name of hospital, reason, admitted overnight (dates, major procedure), tests/imaging, time off work |
-  | Pharmacy                        | Tests/imaging                                                                                       |
-  | Family doctor or walk-in clinic | Reason, referral for a test (which test, appointment date), time off work                           |
-  | Medical specialist              | Reason, location (private office or hospital clinic), referral, time off work                       |
-  | Rehabilitation                  | Reason, tests/imaging, time off work                                                                |
-  | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                 |
+  | Visit type                      | First-page questions after the date                                                                               |
+  | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+  | Hospital or emergency care      | Name of hospital, reason, admitted overnight (dates, major procedure, discharge to), tests/imaging, time off work |
+  | Pharmacy                        | Tests/imaging                                                                                                     |
+  | Family doctor or walk-in clinic | Reason, referral for a test (which test, appointment date), time off work                                         |
+  | Medical specialist              | Reason, location (private office or hospital clinic), referral, time off work                                     |
+  | Rehabilitation                  | Reason, tests/imaging, time off work                                                                              |
+  | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                               |
 
   Dates are typed as MM/DD/YYYY, as in the prototype (the slashes are added while typing), or
   picked from a calendar with the button at the end of the box. Days after today can't be
   picked for the visit date. Records still store dates as YYYY-MM-DD. Longer option lists
   (tests and procedures, type of cost, expense type) are dropdowns that open a list from the
   bottom of the screen; each expense's type and cost sit on one line.
+
+  "Name of hospital" and "Discharge to" suggest the 51 Ontario hospitals, with hospitals from
+  the participant's earlier visits first; any other place can be typed in.
 
   The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
   for hospital visits). They are placeholders from the prototype: unticked is saved as "no".

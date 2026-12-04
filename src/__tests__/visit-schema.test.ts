@@ -103,14 +103,19 @@ describe('visit form rules', () => {
         assisted: 'no',
         ...o,
       } as VisitFormValues);
-    expect(hospital({ admitted: 'yes' })).toEqual(['admissionDate', 'dischargeDate']);
-    expect(
-      hospital({ admitted: 'yes', admissionDate: '11/05/2026', dischargeDate: '11/03/2026' }),
-    ).toEqual(['dischargeDate']);
+    expect(hospital({ admitted: 'yes' })).toEqual([
+      'admissionDate',
+      'dischargeDate',
+      'dischargeTo',
+    ]);
+    const stay = { admitted: 'yes', dischargeTo: 'Home' } as const;
+    expect(hospital({ ...stay, admissionDate: '11/05/2026', dischargeDate: '11/03/2026' })).toEqual(
+      ['dischargeDate'],
+    );
     // The major surgery/procedure question is optional.
-    expect(
-      hospital({ admitted: 'yes', admissionDate: '11/02/2026', dischargeDate: '11/03/2026' }),
-    ).toEqual([]);
+    expect(hospital({ ...stay, admissionDate: '11/02/2026', dischargeDate: '11/03/2026' })).toEqual(
+      [],
+    );
     expect(hospital({ testsDone: 'yes' })).toEqual(['testDone']);
   });
 
