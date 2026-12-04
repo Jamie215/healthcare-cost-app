@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { Medication, NewMedication } from '@/domain/medication';
 import type { NewVisit, Visit } from '@/domain/visit';
 
 /**
@@ -19,6 +20,10 @@ export interface EmpowerClient {
   listVisits(): Promise<VisitList>;
   createVisit(visit: NewVisit): Promise<Visit>;
   deleteVisit(id: string): Promise<void>;
+
+  listMedications(): Promise<MedicationList>;
+  createMedication(medication: NewMedication): Promise<Medication>;
+  deleteMedication(id: string): Promise<void>;
 }
 
 /**
@@ -28,6 +33,12 @@ export interface EmpowerClient {
  */
 export type VisitList = {
   visits: Visit[];
+  unreadable: number;
+};
+
+/** The participant's medications, with unreadable records counted as for visits. */
+export type MedicationList = {
+  medications: Medication[];
   unreadable: number;
 };
 

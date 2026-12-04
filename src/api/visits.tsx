@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, type ReactNode } from 'react';
 
 import type { NewVisit, Visit } from '@/domain/visit';
 
-import { useEmpower, type VisitList } from './empower';
+import { useEmpower } from './empower';
+import { useRecordList } from './record-list';
 
 type VisitsState = {
   visits: Visit[];
@@ -19,21 +20,14 @@ const VisitsContext = createContext<VisitsState | null>(null);
 /** Loads the participant's visits from EmPOWER and keeps Home in sync after saving. */
 export function VisitsProvider({ children }: { children: ReactNode }) {
   const client = useEmpower();
-  const [list, setList] = useState<VisitList>({ visits: [], unreadable: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      setList(await client.listVisits());
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load your visits');
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(async () => {
+    const { visits, unreadable } = await client.listVisits();
+    return { records: visits, unreadable };
   }, [client]);
+  const { records, unreadable, loading, error, refresh } = useRecordList(
+    load,
+    'Could not load your visits',
+  );
 
   const addVisit = useCallback(
     async (visit: NewVisit) => {
@@ -44,37 +38,9 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
     [client, refresh],
   );
 
-  // Initial load. State is only set from the promise callbacks, after an unmount check.
-  useEffect(() => {
-    let active = true;
-    client
-      .listVisits()
-      .then((loaded) => {
-        if (!active) return;
-        setList(loaded);
-        setError(null);
-      })
-      .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : 'Could not load your visits');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [client]);
-
   return (
     <VisitsContext.Provider
-      value={{
-        visits: list.visits,
-        unreadable: list.unreadable,
-        loading,
-        error,
-        refresh,
-        addVisit,
-      }}
+      value={{ visits: records, unreadable, loading, error, refresh, addVisit }}
     >
       {children}
     </VisitsContext.Provider>

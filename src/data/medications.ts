@@ -26,3 +26,6 @@ export const MEDICATION_SUGGESTIONS: readonly string[] = [
   'Fentanyl',
   'Toradol',
 ];
+
+/** Units for a dose, as in the prototype's "Unit" dropdown. */
+export const DOSE_UNITS = ['mg', 'mcg', 'g', 'mL', 'units'] as const;

@@ -28,6 +28,23 @@ describe('mock EmPOWER client', () => {
     expect((await client.listVisits()).visits).toHaveLength(1);
   });
 
+  it('saves, lists and deletes medications', async () => {
+    const client = createMockEmpowerClient();
+    const saved = await client.createMedication({
+      name: 'Aspirin',
+      dose: 325,
+      doseUnit: 'mg',
+      pillsPerDose: 1,
+      dosesPerDay: 1,
+      takenDaily: true,
+      costTypes: ['OHIP'],
+      source: 'typed',
+    });
+    expect((await client.listMedications()).medications).toEqual([saved]);
+    await client.deleteMedication(saved.id);
+    expect((await client.listMedications()).medications).toEqual([]);
+  });
+
   it('rejects data calls when signed out', async () => {
     const client = createMockEmpowerClient({ signedIn: false });
     await expect(client.listVisits()).rejects.toBeInstanceOf(EmpowerError);

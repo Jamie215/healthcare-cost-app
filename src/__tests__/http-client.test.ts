@@ -100,6 +100,24 @@ describe('checking EmPOWER replies', () => {
     });
   });
 
+  it('reads medications the same way, skipping unreadable ones', async () => {
+    const medication = {
+      id: 'medication-1',
+      name: 'Aspirin',
+      dose: 325,
+      doseUnit: 'mg',
+      pillsPerDose: 1,
+      dosesPerDay: 1,
+      takenDaily: true,
+      costTypes: ['OHIP'],
+      source: 'typed',
+      createdAt: '2026-12-01T12:00:00.000Z',
+    };
+    reply([medication, { ...medication, id: 'medication-2', doseUnit: 'spoonfuls' }]);
+    expect(await client().listMedications()).toEqual({ medications: [medication], unreadable: 1 });
+    expect(requestedUrl()).toBe('https://example.org/medications');
+  });
+
   it('checks the sign-in reply', async () => {
     reply({ participant: { id: 'p-1', displayName: 'Demo' } }); // no access token
     await expect(client().signIn({ username: 'demo', password: 'demo' })).rejects.toMatchObject({
