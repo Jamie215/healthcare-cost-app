@@ -9,6 +9,8 @@ import {
   type TextStyle,
 } from 'react-native';
 
+import Svg, { Path } from 'react-native-svg';
+
 import { colors, radius, space } from '@/theme/tokens';
 
 import { Text } from './text';
@@ -138,19 +140,30 @@ type ChoiceProps<T extends string> = QuestionStyle & {
   onChange: (value: T) => void;
   error?: string;
   getLabel?: (option: T) => string;
+  /**
+   * "wrap" lays options out like words in a line; "halves" puts two options side by side,
+   * as the prototype does for Yes/No and Private office/Hospital clinic.
+   */
+  layout?: 'wrap' | 'halves';
 };
 
-/** Single-choice list, for short option lists. */
+/** Single-choice question. Nothing is chosen at first: the participant has to answer. */
 export function Choice<T extends string>({
   options,
   value,
   onChange,
   getLabel = (o) => o,
+  layout = 'wrap',
   ...question
 }: ChoiceProps<T>) {
+  const halves = layout === 'halves';
   return (
     <Question {...question}>
-      <View style={styles.choices} role="radiogroup" aria-label={question.label}>
+      <View
+        style={halves ? styles.segments : styles.choices}
+        role="radiogroup"
+        aria-label={question.label}
+      >
         {options.map((o) => {
           const selected = o === value;
           return (
@@ -161,9 +174,14 @@ export function Choice<T extends string>({
               // in the browser too (accessibilityState.selected is not passed on there).
               aria-checked={selected}
               onPress={() => onChange(o)}
-              style={[styles.chip, selected && styles.chipSelected]}
+              style={[halves ? styles.segment : styles.chip, selected && styles.chipSelected]}
             >
-              <Text style={selected ? styles.chipTextSelected : undefined}>{getLabel(o)}</Text>
+              <Text
+                variant={halves ? 'button' : 'body'}
+                style={selected ? styles.chipTextSelected : undefined}
+              >
+                {getLabel(o)}
+              </Text>
             </Pressable>
           );
         })}
@@ -172,43 +190,63 @@ export function Choice<T extends string>({
   );
 }
 
-type YesNoAnswer = 'yes' | 'no';
+const YES_NO = ['yes', 'no'] as const;
+
+/** Yes/No as two halves side by side, as in the prototype. */
+export function YesNo(
+  props: QuestionStyle & {
+    label: string;
+    value: 'yes' | 'no' | undefined;
+    onChange: (value: 'yes' | 'no') => void;
+    error?: string;
+  },
+) {
+  return (
+    <Choice
+      {...props}
+      options={YES_NO}
+      layout="halves"
+      getLabel={(o) => (o === 'yes' ? 'Yes' : 'No')}
+    />
+  );
+}
 
 /**
- * Yes/No as two halves side by side, as in the prototype. Neither is chosen at first:
- * the participant has to answer.
+ * A box to tick, such as "Visit was related to knee replacement". Unticked means No, as in
+ * the prototype, so it has no required mark.
  */
-export function YesNo({
+export function Checkbox({
+  label,
   value,
   onChange,
-  ...question
-}: QuestionStyle & {
+}: {
   label: string;
-  value: YesNoAnswer | undefined;
-  onChange: (value: YesNoAnswer) => void;
-  error?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
 }) {
   return (
-    <Question {...question}>
-      <View style={styles.segments} role="radiogroup" aria-label={question.label}>
-        {(['yes', 'no'] as const).map((o) => {
-          const selected = o === value;
-          return (
-            <Pressable
-              key={o}
-              role="radio"
-              aria-checked={selected}
-              onPress={() => onChange(o)}
-              style={[styles.segment, selected && styles.chipSelected]}
-            >
-              <Text variant="button" style={selected ? styles.chipTextSelected : undefined}>
-                {o === 'yes' ? 'Yes' : 'No'}
-              </Text>
-            </Pressable>
-          );
-        })}
+    <Pressable
+      role="checkbox"
+      aria-checked={value}
+      onPress={() => onChange(!value)}
+      style={styles.checkRow}
+    >
+      <View style={[styles.checkBox, value && styles.checkBoxOn]}>
+        {value ? (
+          <Svg width={12} height={12} viewBox="0 0 12 12" accessible={false}>
+            <Path
+              d="M2 6.5l2.5 2.5L10 3.5"
+              stroke={colors.surface}
+              strokeWidth={2}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+        ) : null}
       </View>
-    </Question>
+      <Text style={styles.checkLabel}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -251,6 +289,19 @@ const styles = StyleSheet.create({
   // The prototype fills a chosen answer with its lighter blue.
   chipSelected: { borderColor: colors.blue300, backgroundColor: colors.blue300 },
   segments: { flexDirection: 'row' },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },
+  checkBox: {
+    width: 18,
+    height: 18,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: colors.muted,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBoxOn: { backgroundColor: colors.blue300, borderColor: colors.blue300 },
+  checkLabel: { flex: 1 },
   segment: {
     flex: 1,
     minHeight: 44,

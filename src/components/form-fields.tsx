@@ -6,7 +6,14 @@ import {
 } from 'react-hook-form';
 
 import { DecimalField, MoneyField, type DecimalFieldProps } from './decimal-field';
-import { Choice, TextField, YesNo, type QuestionStyle, type TextFieldProps } from './fields';
+import {
+  Checkbox,
+  Choice,
+  TextField,
+  YesNo,
+  type QuestionStyle,
+  type TextFieldProps,
+} from './fields';
 
 /**
  * Form-aware versions of the shared fields. Each one connects itself to a React Hook Form
@@ -114,6 +121,7 @@ export function FormChoice<T extends FieldValues, O extends string>({
     label: string;
     options: readonly O[];
     getLabel?: (option: O) => string;
+    layout?: 'wrap' | 'halves';
   }) {
   const { value, onChange, error } = useFormField<T, Text>({ control, name });
   return (
@@ -137,4 +145,13 @@ export function FormYesNo<T extends FieldValues>({
 }: Connection<T, YesNoAnswer> & QuestionStyle & { label: string }) {
   const { value, onChange, error } = useFormField<T, YesNoAnswer>({ control, name });
   return <YesNo {...props} value={value} onChange={onChange} error={error} />;
+}
+
+export function FormCheckbox<T extends FieldValues>({
+  control,
+  name,
+  label,
+}: Connection<T, boolean | undefined> & { label: string }) {
+  const { value, onChange } = useFormField<T, boolean | undefined>({ control, name });
+  return <Checkbox label={label} value={value ?? false} onChange={onChange} />;
 }
