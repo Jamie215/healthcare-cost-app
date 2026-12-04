@@ -9,7 +9,7 @@ import { Text } from './text';
  * Icons are cut tight to their shape, so the plus and chevron need smaller sizes than
  * the others to look like the prototype's.
  */
-const ICON_SIZES: Partial<Record<IconName, number>> = { add: 12, chevron: 14 };
+const ICON_SIZES: Partial<Record<IconName, number>> = { add: 12, chevron: 14, camera: 17 };
 
 type Props = {
   label: string;

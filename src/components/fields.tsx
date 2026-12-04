@@ -121,7 +121,14 @@ export function TextField({
   return (
     <Question {...{ label, number, description, optional, labelHidden, error, hint }}>
       <View
-        style={[styles.input, focused && styles.inputFocused, error ? styles.inputError : null]}
+        style={[
+          styles.input,
+          focused && styles.inputFocused,
+          error ? styles.inputError : null,
+          // A question that doesn't apply right now, such as "How many days?" when the
+          // medication is taken daily.
+          input.editable === false && styles.inputDisabled,
+        ]}
       >
         {prefix ? <Text variant="muted">{prefix}</Text> : null}
         <TextInput
@@ -283,6 +290,7 @@ const styles = StyleSheet.create({
   // Active border from the prototype's Input component (#005586).
   inputFocused: { borderColor: colors.blue500 },
   inputError: { borderColor: colors.error },
+  inputDisabled: { opacity: 0.5 },
   textInput: {
     flex: 1,
     minHeight: 41,

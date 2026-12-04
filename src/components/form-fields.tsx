@@ -20,7 +20,8 @@ import {
   type QuestionStyle,
   type TextFieldProps,
 } from './fields';
-import { SelectField } from './select-field';
+import { MultiSelectField, SelectField } from './select-field';
+import { SuggestionField, type Suggestion } from './suggestion-field';
 
 /**
  * Form-aware versions of the shared fields. Each one connects itself to a React Hook Form
@@ -181,6 +182,53 @@ export function FormSelect<T extends FieldValues, O extends string>({
   );
 }
 
+/** Several options can be ticked; the answer is a list, empty until something is ticked. */
+export function FormMultiSelect<T extends FieldValues, O extends string>({
+  control,
+  name,
+  options,
+  ...props
+}: Connection<T, string[] | undefined> &
+  QuestionStyle & { label: string; options: readonly O[]; placeholder?: string }) {
+  const { ref, value, onChange, error } = useFormField<T, string[] | undefined>({
+    control,
+    name,
+  });
+  return (
+    <MultiSelectField
+      {...props}
+      ref={ref}
+      options={options}
+      value={options.filter((o) => value?.includes(o))}
+      onChange={onChange}
+      error={error}
+    />
+  );
+}
+
+export function FormSuggestionField<T extends FieldValues>({
+  control,
+  name,
+  ...props
+}: Connection<T, Text> &
+  QuestionStyle & {
+    label: string;
+    suggest: (typed: string) => readonly Suggestion[];
+    placeholder?: string;
+  }) {
+  const { ref, value, onChange, onBlur, error } = useFormField<T, Text>({ control, name });
+  return (
+    <SuggestionField
+      {...props}
+      ref={ref}
+      value={value ?? ''}
+      onChange={onChange}
+      onBlur={onBlur}
+      error={error}
+    />
+  );
+}
+
 type YesNoAnswer = 'yes' | 'no' | undefined;
 
 export function FormYesNo<T extends FieldValues>({
@@ -196,7 +244,21 @@ export function FormCheckbox<T extends FieldValues>({
   control,
   name,
   label,
-}: Connection<T, boolean | undefined> & { label: string }) {
+  onChange: onToggle,
+}: Connection<T, boolean | undefined> & {
+  label: string;
+  /** Called after the answer changes, for a question that depends on it. */
+  onChange?: (value: boolean) => void;
+}) {
   const { value, onChange } = useFormField<T, boolean | undefined>({ control, name });
-  return <Checkbox label={label} value={value ?? false} onChange={onChange} />;
+  return (
+    <Checkbox
+      label={label}
+      value={value ?? false}
+      onChange={(next) => {
+        onChange(next);
+        onToggle?.(next);
+      }}
+    />
+  );
 }
