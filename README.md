@@ -36,10 +36,17 @@ To add a package, use `npx expo install <package>` so its version matches the Ex
 ```
 src/
   app/            Screens (Expo Router: every file is a route)
-  components/     Shared UI: fields, buttons, screen layout, visit form
+    (tabs)/       Home, Costs and Account, with the bottom tab bar
+    visit/        Recording a healthcare visit
+    medications/  Adding medications, refills and label photos
+    intake/       The intake questionnaire (2 steps)
+    checkin/      The 3-month check-in questionnaire (5 steps)
+  components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
     visits.tsx    Loads and saves the participant's visits
+    medications.tsx  Loads and saves the participant's medications
+    questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   theme/          Design tokens from the prototype
@@ -77,23 +84,112 @@ hospital list.
 
 Carried over into the app so far:
 
-- Visit categories and types, cost coverage, tests/procedures and expense types
+- Visit categories and types, types of cost, tests/procedures and expense types
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
-- Questionnaire option lists (employment, income)
-- Colour, spacing and radius tokens, and the Inter font
-- Home cost summary and recent entries, and the healthcare-visit flow with the prototype's rules:
-  questions start unanswered, follow-ups appear only after Yes, all visible questions are
-  required, pharmacy skips the paid-employment question, and an empty cost is "not answered",
-  never zero
+- Questionnaire option lists (employment, income, caregiving, assistance, living status)
+- Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
+- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Costs this Month
+  and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
+  entries dated this month; the prototype added up every entry.
+- "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
+  Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
+  phones. The prototype opens a list under the button, as websites on a computer do.
+- The list of visit types has its search box at the top, and the list narrows as the
+  participant types (by type, by group such as "hospital", or by everyday words such as "GP"
+  or "ER"). The prototype put the box at the bottom of the screen, where a phone's keyboard
+  covers it and its results. The everyday words (`VISIT_TYPE_ALIASES` in
+  `src/data/visit-types.ts`) are a **draft** for the study team to review.
+- The healthcare-visit flow as in the prototype: "Add a cost", visit types grouped with
+  search, then two pages (visit details, then expenses and assistance) and a "Visit saved"
+  screen. Questions are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules
+  hold: questions start unanswered, follow-ups appear only after Yes, all visible questions are
+  required unless marked "(optional)", and an empty cost is "not answered", never zero
+- Each visit type asks the prototype's questions, in its order (`VISIT_QUESTIONS` in
+  `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
+  expenses and help from a relative or friend.
+
+  | Visit type                      | First-page questions after the date                                                                               |
+  | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+  | Hospital or emergency care      | Name of hospital, reason, admitted overnight (dates, major procedure, discharge to), tests/imaging, time off work |
+  | Pharmacy                        | Tests/imaging                                                                                                     |
+  | Family doctor or walk-in clinic | Reason, referral for a test (which test, appointment date), time off work                                         |
+  | Medical specialist              | Reason, location (private office or hospital clinic), referral, time off work                                     |
+  | Rehabilitation                  | Reason, tests/imaging, time off work                                                                              |
+  | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                               |
+
+  Dates are typed as MM/DD/YYYY, as in the prototype (the slashes are added while typing), or
+  picked from a calendar with the button at the end of the box. Days after today can't be
+  picked for the visit date. Records still store dates as YYYY-MM-DD. Longer option lists
+  (tests and procedures, type of cost, expense type) are dropdowns that open a list from the
+  bottom of the screen; each expense's type and cost sit on one line.
+
+  "Name of hospital" and "Discharge to" suggest the 51 Ontario hospitals, with hospitals from
+  the participant's earlier visits first; any other place can be typed in.
+
+  The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
+  for hospital visits). They are placeholders from the prototype: unticked is saved as "no".
+  The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
+
+- Medications as in the prototype: "Add a cost" → Medication opens "Add medications", with
+  "Upload medication label" and "Add medication" (New medication or Refill), and the list of
+  medications already logged. The form asks the name (with the 25 suggestions, and medications
+  already logged first), dose and unit, pills per dose, doses per day, how many days (not asked
+  when "Taken daily" is ticked), start and end dates (optional), and the type of cost (select
+  all that apply). The out-of-pocket cost is asked only after "Out of pocket"; it is what
+  counts in the totals, and is counted on the start date, or the day it was entered when there
+  is none. A refill starts from an earlier entry's details. "Visit saved" suggests logging
+  medications.
+- Label photos: the participant takes or chooses a photo of the label, then types its details
+  with the photo shown above the form; its "Medication Name" has the same suggestions. The app
+  doesn't read the label by itself. The photo stays on the phone and is forgotten when the
+  medication screens close; nothing is uploaded.
+
+  Where the app differs from the prototype, and why:
+
+  - No "Save & Continue" on "Add medications": each medication is saved as soon as its form is
+    done, so there is nothing left to save.
+  - "Review information" asks the same questions as "Add a new medication" (the prototype's
+    review screen had an older, single-choice type of cost).
+  - Doses take up to two decimals (0.25 mg); a smaller dose can use a smaller unit (125 mcg).
+
+- Questionnaires as in the prototype. Home shows a reminder for each one that is due; its
+  button reads "Continue questionnaire" once it has been started. Each step shows "Step 1 out
+  of 5" with a progress bar, Next (Finish on the last step) and Go back, which always goes to
+  the step before, even after continuing from Home. On the first step it reads "Return Home".
+  The ✕ asks "Exit questionnaire?" first. Leaving by any of these keeps what was typed. The same rules as visits hold: nothing is answered at first,
+  follow-ups appear only after the answer that opens them, every visible question is required,
+  and answers to questions that were hidden again are not saved.
+
+  - **Intake** (`src/app/intake/`): employment status and household income, then "What
+    medications are you currently taking?". Medications added there are ordinary medications,
+    saved through the same forms as "Add a cost"; the form's button reads "Save medication" and
+    goes back to the list. Finish sends the answers and shows "Intake questions completed".
+  - **3-month check-in** (`src/app/checkin/`): (1) employment changes, time off paid work and
+    household income; (2) time off homemaking and volunteering; (3) caregiving; (4) help from a
+    relative or friend, with the hours for each activity ticked; (5) changes in living status,
+    with funding and monthly charge for hired assistance. "Time off" questions take whole days
+    and hours (up to two decimals), or "None".
+
+  Where the app differs from the prototype, and why:
+
+  - The check-in's first step has "Return Home", like the intake's; the prototype had no
+    second button there.
+  - The check-in comes back: Home asks again `CHECKIN_INTERVAL_DAYS` (90) days after the last
+    one. This number is a **placeholder** until the study team sets the schedule; the prototype
+    only hid the reminder once done. The intake is asked once.
+  - Answers on an unfinished questionnaire are kept in the app's memory only, as in the
+    prototype: closing the app loses them. Whether to keep them on the phone or in EmPOWER is
+    still to decide.
+  - Until EmPOWER says which questionnaires are done, Home shows no reminders, so nobody is
+    asked to answer one twice. A saved questionnaire the app can't read is left out, so Home
+    may then ask for it again.
 
 ## Still to build
 
 From the prototype:
 
-- Medication and refill entry (with label photo preview)
-- Assistance-hours questions on the expenses step
-- Initial questionnaire and three-month check-in, with Home reminder cards
-- Calendar date picker (dates are typed as YYYY-MM-DD for now)
+- Home's "possible healthcare visits detected" and "appointment today" reminders
+- A details screen for each entry, and the Costs and Account tabs beyond a simple list
 - Detected-visit confirmation flow
 
 Before study use (from the handoff document):

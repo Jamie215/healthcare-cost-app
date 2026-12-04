@@ -4,11 +4,12 @@ const base = (overrides: Partial<VisitFormValues> = {}): VisitFormValues =>
   ({
     ...emptyVisitForm('primary'),
     visitType: 'Family Doctor',
-    date: '2026-11-02',
-    costCoverage: 'OHIP',
+    date: '11/02/2026',
+    reason: 'Knee check-up',
     timeOffWork: 'no',
     referred: 'no',
     hadExpenses: 'no',
+    assisted: 'no',
     ...overrides,
   }) as VisitFormValues;
 
@@ -25,12 +26,24 @@ describe('visit form rules', () => {
   it('requires every visible question', () => {
     const paths = errorPaths(emptyVisitForm('primary') as VisitFormValues);
     expect(paths).toEqual(
-      expect.arrayContaining(['date', 'costCoverage', 'hadExpenses', 'timeOffWork', 'referred']),
+      expect.arrayContaining([
+        'date',
+        'reason',
+        'referred',
+        'timeOffWork',
+        'hadExpenses',
+        'assisted',
+      ]),
     );
+    // Primary care doesn't ask the type of cost; that's for clinic and other visits.
+    expect(paths).not.toContain('costCoverage');
   });
 
   it('only requires follow-ups after Yes', () => {
     expect(errorPaths(base({ timeOffWork: 'yes' }))).toContain('timeOffWorkHours');
+    expect(errorPaths(base({ assisted: 'yes' }))).toEqual(
+      expect.arrayContaining(['assistanceHours', 'assistanceWorkHours']),
+    );
     expect(errorPaths(base({ referred: 'yes' }))).toEqual(
       expect.arrayContaining(['referredFor', 'appointmentDate']),
     );
@@ -40,9 +53,10 @@ describe('visit form rules', () => {
   it('does not ask pharmacy visits about paid employment', () => {
     const pharmacy = {
       ...emptyVisitForm('pharmacy'),
-      date: '2026-11-02',
-      costCoverage: 'Out of pocket',
+      date: '11/02/2026',
+      testsDone: 'no',
       hadExpenses: 'no',
+      assisted: 'no',
     } as VisitFormValues;
     expect(errorPaths(pharmacy)).toEqual([]);
   });
@@ -51,12 +65,58 @@ describe('visit form rules', () => {
     const hospital = {
       ...emptyVisitForm('hospital'),
       visitType: 'Hospital',
-      date: '2026-11-02',
-      costCoverage: 'OHIP',
+      date: '11/02/2026',
+      reason: 'Fall',
+      admitted: 'no',
+      testsDone: 'no',
       timeOffWork: 'no',
       hadExpenses: 'no',
+      assisted: 'no',
     } as VisitFormValues;
-    expect(errorPaths(hospital)).toContain('hospitalName');
+    expect(errorPaths(hospital)).toEqual(['hospitalName']);
+  });
+
+  it('asks each visit type only its own questions', () => {
+    const hospital = errorPaths(emptyVisitForm('hospital', 'Hospital') as VisitFormValues);
+    expect(hospital).toEqual(
+      expect.arrayContaining(['hospitalName', 'reason', 'admitted', 'testsDone', 'timeOffWork']),
+    );
+    expect(hospital).not.toContain('referred');
+    const specialist = errorPaths(emptyVisitForm('specialist') as VisitFormValues);
+    expect(specialist).toEqual(expect.arrayContaining(['reason', 'location', 'referred']));
+    const clinic = errorPaths(emptyVisitForm('clinic') as VisitFormValues);
+    expect(clinic).toEqual(expect.arrayContaining(['visitCost', 'costCoverage', 'timeOffWork']));
+    expect(clinic).not.toContain('reason');
+  });
+
+  it('checks hospital stay dates and the test after Yes', () => {
+    const hospital = (o: Partial<VisitFormValues>) =>
+      errorPaths({
+        ...emptyVisitForm('hospital', 'Hospital'),
+        date: '11/02/2026',
+        hospitalName: 'Example Hospital',
+        reason: 'Fall',
+        admitted: 'no',
+        testsDone: 'no',
+        timeOffWork: 'no',
+        hadExpenses: 'no',
+        assisted: 'no',
+        ...o,
+      } as VisitFormValues);
+    expect(hospital({ admitted: 'yes' })).toEqual([
+      'admissionDate',
+      'dischargeDate',
+      'dischargeTo',
+    ]);
+    const stay = { admitted: 'yes', dischargeTo: 'Home' } as const;
+    expect(hospital({ ...stay, admissionDate: '11/05/2026', dischargeDate: '11/03/2026' })).toEqual(
+      ['dischargeDate'],
+    );
+    // The major surgery/procedure question is optional.
+    expect(hospital({ ...stay, admissionDate: '11/02/2026', dischargeDate: '11/03/2026' })).toEqual(
+      [],
+    );
+    expect(hospital({ testsDone: 'yes' })).toEqual(['testDone']);
   });
 
   it('treats an empty cost as unanswered, not zero', () => {
@@ -67,11 +127,11 @@ describe('visit form rules', () => {
   });
 
   it('rejects dates that are not on the calendar', () => {
-    for (const date of ['2026-02-30', '2026-02-31', '2026-04-31', '2026-13-01', '2026-00-10']) {
+    for (const date of ['02/30/2026', '02/31/2026', '04/31/2026', '13/01/2026', '00/10/2026']) {
       expect(errorPaths(base({ date }))).toContain('date');
     }
-    expect(errorPaths(base({ date: '2024-02-29' }))).toEqual([]); // leap year
-    expect(errorPaths(base({ date: '2025-02-29' }))).toContain('date');
+    expect(errorPaths(base({ date: '02/29/2024' }))).toEqual([]); // leap year
+    expect(errorPaths(base({ date: '02/29/2025' }))).toContain('date');
   });
 
   it('accepts amounts with up to two decimal places', () => {
@@ -113,6 +173,28 @@ describe('visit form rules', () => {
     );
     expect(saved.timeOffWorkHours).toBeUndefined();
     expect(saved.expenses).toEqual([]);
+  });
+
+  it('saves the cost of a clinic visit in cents, with the type of cost', () => {
+    const saved = toNewVisit({
+      ...emptyVisitForm('clinic', 'Sleep Disorder Clinic'),
+      date: '11/02/2026',
+      visitCost: '75',
+      costCoverage: 'Out of pocket',
+      kneeRelated: true,
+      timeOffWork: 'no',
+      hadExpenses: 'no',
+      assisted: 'yes',
+      assistanceHours: '2',
+      assistanceWorkHours: '0',
+    } as VisitFormValues);
+    expect(saved).toMatchObject({
+      visitCostCents: 7500,
+      costCoverage: 'Out of pocket',
+      kneeRelated: true,
+      assistance: { hours: 2, workHours: 0 },
+    });
+    expect(saved.reason).toBeUndefined();
   });
 
   it('saves expense amounts as whole cents', () => {

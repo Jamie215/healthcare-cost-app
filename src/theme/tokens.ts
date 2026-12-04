@@ -13,10 +13,13 @@ export const colors = {
   muted: '#535353', // placeholder and secondary text
   error: '#880000',
   success: '#008839',
+  divider: '#eaeaea', // line above the tab bar
+  selectedTab: 'rgba(0, 85, 134, 0.1)', // blue500 at 10%, behind the selected tab
+  iconCircle: '#e6f3fa', // circle behind the icons in Recent Costs
 } as const;
 
-export const space = { 4: 4, 8: 8, 12: 12, 16: 16, 24: 24, 32: 32 } as const;
+export const space = { 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32 } as const;
 
-export const radius = { button: 5, input: 10, numberInput: 4, card: 10 } as const;
+export const radius = { button: 5, input: 10, numberInput: 4, card: 10, noticeCard: 12 } as const;
 
 export const fontSize = { body: 14, label: 14, title: 20, heading: 24, amount: 28 } as const;

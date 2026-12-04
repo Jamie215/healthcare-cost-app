@@ -26,3 +26,22 @@ export const MEDICATION_SUGGESTIONS: readonly string[] = [
   'Fentanyl',
   'Toradol',
 ];
+
+/** Units for a dose, as in the prototype's "Unit" dropdown. */
+export const DOSE_UNITS = ['mg', 'mcg', 'g', 'mL', 'units'] as const;
+
+/** The choices under "Add medication", on "Add medications" and in the intake. */
+export const ADD_MEDICATION_CHOICES = [
+  {
+    label: 'New medication',
+    description: 'Type in a medication',
+    icon: 'add',
+    path: '/medications/new',
+  },
+  {
+    label: 'Refill',
+    description: "Start from a medication you've logged before",
+    icon: 'medication',
+    path: '/medications/refill',
+  },
+] as const;

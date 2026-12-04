@@ -56,8 +56,13 @@ export function DecimalField({
   );
 }
 
+export type MoneyFieldProps = Omit<DecimalFieldProps, 'prefix' | 'suffix' | 'fixedDecimals'> & {
+  /** Leaves out "CAD" where the box is narrow, such as beside an expense type. */
+  hideCurrency?: boolean;
+};
+
 /** Dollar amount: "$" before, "CAD" after, two decimals, and a check on large amounts. */
-export function MoneyField(props: Omit<DecimalFieldProps, 'prefix' | 'suffix' | 'fixedDecimals'>) {
+export function MoneyField({ hideCurrency, ...props }: MoneyFieldProps) {
   return (
     <DecimalField
       placeholder="0.00"
@@ -65,7 +70,7 @@ export function MoneyField(props: Omit<DecimalFieldProps, 'prefix' | 'suffix' | 
       largeHint={`That's over ${formatCents(LARGE_AMOUNT_CENTS)}. Please check the amount.`}
       {...props}
       prefix="$"
-      suffix="CAD"
+      suffix={hideCurrency ? undefined : 'CAD'}
       fixedDecimals
     />
   );

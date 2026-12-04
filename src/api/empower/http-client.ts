@@ -1,11 +1,18 @@
 import type { z } from 'zod';
 
-import { visitSchema, type NewVisit, type Visit } from '@/domain/visit';
+import { medicationSchema, type Medication, type NewMedication } from '@/domain/medication';
+import {
+  questionnaireSchema,
+  type NewQuestionnaire,
+  type Questionnaire,
+} from '@/domain/questionnaire';
+import { visitSchema, type NewVisit } from '@/domain/visit';
 
 import {
   EmpowerError,
   sessionSchema,
   type EmpowerClient,
+  type MedicationList,
   type Session,
   type SignInCredentials,
   type VisitList,
@@ -32,12 +39,34 @@ function check<S extends z.ZodType>(schema: S, data: unknown, message = UNREADAB
 }
 
 /**
+ * Checks each record of a list on its own, so one unreadable record does not hide the others.
+ * Unreadable ones are counted, and described for developers (fields only, never values).
+ */
+function checkList<S extends z.ZodType>(schema: S, reply: unknown, what: string) {
+  if (!Array.isArray(reply)) {
+    throw new EmpowerError(UNREADABLE_REPLY, undefined, ['(whole reply): expected a list']);
+  }
+  const records: z.output<S>[] = [];
+  let unreadable = 0;
+  for (const record of reply) {
+    const r = schema.safeParse(record);
+    if (r.success) {
+      records.push(r.data as z.output<S>);
+    } else {
+      unreadable++;
+      if (__DEV__) console.warn(`Skipped an unreadable ${what}:`, describeIssues(r.error));
+    }
+  }
+  return { records, unreadable };
+}
+
+/**
  * Skeleton for the real EmPOWER client. Endpoint paths below are placeholders until
  * EmPOWER's API documentation is available. Tokens should move to expo-secure-store
  * once the sign-in flow is known.
  *
- * Every reply is checked against the schemas in `src/domain/visit.ts` and `./types`
- * before the app uses it. If EmPOWER's format turns out to differ (other field names,
+ * Every reply is checked against the schemas in `src/domain/` (visit, medication and
+ * questionnaire) and `./types` before the app uses it. If EmPOWER's format turns out to differ (other field names,
  * null instead of a missing field), convert it here, in one place, before checking.
  */
 export function createHttpEmpowerClient(
@@ -108,23 +137,8 @@ export function createHttpEmpowerClient(
       session = null;
     },
     async listVisits(): Promise<VisitList> {
-      const reply = await send('/visits');
-      if (!Array.isArray(reply)) {
-        throw new EmpowerError(UNREADABLE_REPLY, undefined, ['(whole reply): expected a list']);
-      }
-      // Check each record on its own: one unreadable record should not hide the others.
-      const visits: Visit[] = [];
-      let unreadable = 0;
-      for (const record of reply) {
-        const r = visitSchema.safeParse(record);
-        if (r.success) {
-          visits.push(r.data);
-        } else {
-          unreadable++;
-          if (__DEV__) console.warn('Skipped an unreadable visit:', describeIssues(r.error));
-        }
-      }
-      return { visits, unreadable };
+      const { records, unreadable } = checkList(visitSchema, await send('/visits'), 'visit');
+      return { visits: records, unreadable };
     },
     async createVisit(visit: NewVisit) {
       const reply = await send('/visits', { method: 'POST', body: JSON.stringify(visit) });
@@ -133,12 +147,48 @@ export function createHttpEmpowerClient(
       return check(
         visitSchema,
         reply,
-        "Your visit was sent, but EmPOWER's reply wasn't understood. Check Recent entries " +
+        "Your visit was sent, but EmPOWER's reply wasn't understood. Check Recent Costs " +
           'before saving it again.',
       );
     },
     async deleteVisit(id: string) {
       await send(`/visits/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    async listMedications(): Promise<MedicationList> {
+      const reply = await send('/medications');
+      const { records, unreadable } = checkList(medicationSchema, reply, 'medication');
+      return { medications: records, unreadable };
+    },
+    async createMedication(medication: NewMedication): Promise<Medication> {
+      const reply = await send('/medications', {
+        method: 'POST',
+        body: JSON.stringify(medication),
+      });
+      return check(
+        medicationSchema,
+        reply,
+        "Your medication was sent, but EmPOWER's reply wasn't understood. Check your " +
+          'medications before saving it again.',
+      );
+    },
+    async deleteMedication(id: string) {
+      await send(`/medications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    async listQuestionnaires(): Promise<Questionnaire[]> {
+      const reply = await send('/questionnaires');
+      return checkList(questionnaireSchema, reply, 'questionnaire').records;
+    },
+    async submitQuestionnaire(questionnaire: NewQuestionnaire): Promise<Questionnaire> {
+      const reply = await send('/questionnaires', {
+        method: 'POST',
+        body: JSON.stringify(questionnaire),
+      });
+      return check(
+        questionnaireSchema,
+        reply,
+        "Your answers were sent, but EmPOWER's reply wasn't understood. Please let the study " +
+          'team know before answering again.',
+      );
     },
   };
 }

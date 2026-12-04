@@ -61,15 +61,19 @@ describe('toNewVisit', () => {
     const values = {
       ...emptyVisitForm('primary'),
       visitType: 'Family Doctor',
-      date: '2026-11-02',
-      costCoverage: 'OHIP',
+      date: '11/02/2026',
+      reason: 'Knee check-up',
+      kneeRelated: true,
       timeOffWork: 'yes',
       timeOffWorkHours: '1,5',
       referred: 'yes',
       referredFor: 'X-ray',
-      appointmentDate: '2026-11-10',
+      appointmentDate: '11/10/2026',
       hadExpenses: 'yes',
       expenses: [{ type: 'Parking', amount: '12,5' }],
+      assisted: 'yes',
+      assistanceHours: '3',
+      assistanceWorkHours: '1.5',
     } as VisitFormValues;
     expect(newVisitSchema.safeParse(toNewVisit(values)).success).toBe(true);
   });
