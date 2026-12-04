@@ -147,6 +147,18 @@ describe('MedicationForm', () => {
     await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith('/intake/medications'));
   });
 
+  it('suggests medications already logged first, on both name questions', async () => {
+    const client = createMockEmpowerClient({ medications: [ASPIRIN] });
+    await renderForm(client, 'label');
+    await fireEvent(screen.getByLabelText('Medication Name'), 'focus');
+    expect(await screen.findByText('You entered this before')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Medication Name'), 'advil');
+    await press('Ibuprofen (Advil)');
+    expect(screen.getByLabelText('Medication Name')).toHaveDisplayValue('Ibuprofen (Advil)');
+    await fireEvent.changeText(screen.getByLabelText('Medication Name'), 'Zz');
+    expect(screen.getByText(/No suggestions found/)).toBeOnTheScreen();
+  });
+
   it('says so when there is nothing to refill yet', async () => {
     await renderForm(createMockEmpowerClient(), 'refill');
     expect(await screen.findByText(/You haven't logged any medications yet/)).toBeOnTheScreen();

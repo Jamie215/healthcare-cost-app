@@ -16,6 +16,7 @@ import {
   toNewMedication,
   type MedicationFormValues,
 } from '@/domain/medication';
+import { previousAnswers, withPreviousAnswers } from '@/domain/suggestions';
 import { colors, radius, space } from '@/theme/tokens';
 
 import { Button } from './button';
@@ -28,17 +29,13 @@ import {
   FormMultiSelect,
   FormSelect,
   FormSuggestionField,
-  FormTextField,
 } from './form-fields';
 import { useLabelPhoto } from './label-photo';
 import { Screen } from './screen';
 import { SelectField } from './select-field';
 import { Text } from './text';
 
-const suggestMedications = (typed: string) =>
-  searchMedications(typed)
-    .slice(0, 6)
-    .map((value) => ({ value }));
+const NO_MEDICATION_MATCH = 'No suggestions found. You can enter the medication name manually.';
 
 /**
  * The prototype's three medication forms, which ask the same questions:
@@ -80,7 +77,14 @@ export function MedicationForm({
   const outOfPocket = costTypes?.includes('Out of pocket') ?? false;
 
   // One choice per medication name, from the most recent entry (the list is newest first).
-  const previousNames = [...new Set(medications.map((m) => m.name))];
+  const previousNames = previousAnswers(medications.map((m) => m.name));
+  // Medications already logged come first: refills and repeat entries are common.
+  const suggestMedications = (typed: string) =>
+    withPreviousAnswers(
+      typed,
+      previousNames,
+      typed.trim() ? searchMedications(typed).map((value) => ({ value })) : [],
+    );
 
   const save = handleSubmit(async (values) => {
     try {
@@ -123,12 +127,14 @@ export function MedicationForm({
         ) : null}
       </>
     ) : mode === 'label' ? (
-      <FormTextField
+      <FormSuggestionField
         control={control}
         name="name"
         label="Medication Name"
         number={1}
         placeholder="Enter medication name"
+        suggest={suggestMedications}
+        noMatchText={NO_MEDICATION_MATCH}
       />
     ) : (
       <FormSuggestionField
@@ -138,6 +144,7 @@ export function MedicationForm({
         number={1}
         placeholder="Type the medication name here"
         suggest={suggestMedications}
+        noMatchText={NO_MEDICATION_MATCH}
       />
     );
 

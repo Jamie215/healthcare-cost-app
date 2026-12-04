@@ -121,15 +121,17 @@ Carried over into the app so far:
 
 - Medications as in the prototype: "Add a cost" → Medication opens "Add medications", with
   "Upload medication label" and "Add medication" (New medication or Refill), and the list of
-  medications already logged. The form asks the name (with the 25 suggestions), dose and unit,
-  pills per dose, doses per day, how many days (not asked when "Taken daily" is ticked), start
-  and end dates (optional), and the type of cost (select all that apply). The out-of-pocket
-  cost is asked only after "Out of pocket"; it is what counts in the totals, and is counted on
-  the start date, or the day it was entered when there is none. A refill starts from an
-  earlier entry's details. "Visit saved" suggests logging medications.
+  medications already logged. The form asks the name (with the 25 suggestions, and medications
+  already logged first), dose and unit, pills per dose, doses per day, how many days (not asked
+  when "Taken daily" is ticked), start and end dates (optional), and the type of cost (select
+  all that apply). The out-of-pocket cost is asked only after "Out of pocket"; it is what
+  counts in the totals, and is counted on the start date, or the day it was entered when there
+  is none. A refill starts from an earlier entry's details. "Visit saved" suggests logging
+  medications.
 - Label photos: the participant takes or chooses a photo of the label, then types its details
-  with the photo shown above the form. The app doesn't read the label by itself. The photo
-  stays on the phone and is forgotten when the medication screens close; nothing is uploaded.
+  with the photo shown above the form; its "Medication Name" has the same suggestions. The app
+  doesn't read the label by itself. The photo stays on the phone and is forgotten when the
+  medication screens close; nothing is uploaded.
 
   Where the app differs from the prototype, and why:
 
