@@ -1,17 +1,20 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import type { Suggestion } from '@/domain/suggestions';
 import { colors, radius, space } from '@/theme/tokens';
 
 import { TextField, type QuestionStyle } from './fields';
 import { Icon } from './icon';
 import { Text } from './text';
 
-export type Suggestion = { value: string; detail?: string };
+export type { Suggestion };
 
 /**
  * A text box that suggests answers as you type, such as Ontario hospitals or common
- * medications, as in the prototype. Participants can still type something not on the list.
+ * medications, as in the prototype. Participants can still type something not on the list,
+ * and are told so when nothing matches. Entering the box shows suggestions straight away when
+ * `suggest('')` has any, such as the participant's own earlier answers.
  */
 export function SuggestionField({
   label,
@@ -20,6 +23,7 @@ export function SuggestionField({
   onBlur,
   suggest,
   placeholder,
+  noMatchText,
   error,
   ref,
   ...question
@@ -31,11 +35,15 @@ export function SuggestionField({
   /** The suggestions for what has been typed so far. */
   suggest: (typed: string) => readonly Suggestion[];
   placeholder?: string;
+  /** Said when nothing matches, such as "No suggestions found. You can enter … manually." */
+  noMatchText?: string;
   error?: string;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const [open, setOpen] = useState(false);
-  const matches = open && value.trim() ? suggest(value) : [];
+  const matches = open ? suggest(value) : [];
+  // Two characters, as the prototype, so the note doesn't flash up after the first letter.
+  const noMatch = open && noMatchText && matches.length === 0 && value.trim().length >= 2;
   return (
     <View>
       <TextField
@@ -49,6 +57,7 @@ export function SuggestionField({
           onChange(t);
           setOpen(true);
         }}
+        onFocus={() => setOpen(true)}
         // Wait a moment, so a tap on a suggestion lands before the list closes.
         onBlur={() => {
           setTimeout(() => setOpen(false), 150);
@@ -74,6 +83,11 @@ export function SuggestionField({
           ))}
         </View>
       ) : null}
+      {noMatch ? (
+        <Text variant="muted" style={styles.note} accessibilityLiveRegion="polite">
+          {noMatchText}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -89,4 +103,5 @@ const styles = StyleSheet.create({
   },
   item: { padding: space[12], borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
   pressed: { backgroundColor: colors.selectedTab },
+  note: { marginTop: space[4], fontSize: 12, lineHeight: 16 },
 });

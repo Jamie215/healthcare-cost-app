@@ -217,6 +217,7 @@ export function FormSuggestionField<T extends FieldValues>({
     label: string;
     suggest: (typed: string) => readonly Suggestion[];
     placeholder?: string;
+    noMatchText?: string;
   }) {
   const { ref, value, onChange, onBlur, error } = useFormField<T, Text>({ control, name });
   return (
