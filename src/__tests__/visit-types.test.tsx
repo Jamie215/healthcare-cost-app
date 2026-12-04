@@ -35,22 +35,37 @@ describe('Visit types', () => {
     });
   });
 
-  it('finds a type by search', async () => {
+  it('narrows the list as the participant types, with no search button', async () => {
     await render(<VisitTypes />);
     await fireEvent.changeText(screen.getByLabelText('Search type of healthcare visit'), 'physio');
-    // The list and the search result both show it; the result comes last.
-    const matches = screen.getAllByRole('button', { name: 'Physiotherapist' });
-    expect(matches).toHaveLength(2);
-    await fireEvent.press(matches[1]!);
+    expect(screen.getByRole('button', { name: 'Physiotherapist' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Emergency Care' })).not.toBeOnTheScreen();
+    // Only the matching category's heading stays.
+    expect(screen.getByRole('header', { name: 'Rehabilitation & Therapy' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Hospital' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Physiotherapist' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',
       params: { category: 'rehab', type: 'Physiotherapist' },
     });
   });
 
-  it('says when nothing matches', async () => {
+  it('finds every type in a category by its heading', async () => {
+    await render(<VisitTypes />);
+    await fireEvent.changeText(
+      screen.getByLabelText('Search type of healthcare visit'),
+      'hospital',
+    );
+    expect(screen.getByRole('button', { name: 'Emergency Care' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Hospital' })).toBeOnTheScreen();
+  });
+
+  it('says when nothing matches, and clears the search', async () => {
     await render(<VisitTypes />);
     await fireEvent.changeText(screen.getByLabelText('Search type of healthcare visit'), 'zzz');
-    expect(screen.getByText('No matching visits')).toBeOnTheScreen();
+    expect(screen.getByText(/No matching visits/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByRole('button', { name: 'Emergency Care' })).toBeOnTheScreen();
+    expect(screen.queryByText(/No matching visits/)).not.toBeOnTheScreen();
   });
 });

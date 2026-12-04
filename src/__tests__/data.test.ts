@@ -1,6 +1,6 @@
 import { ONTARIO_HOSPITALS } from '@/data/hospitals';
 import { MEDICATION_SUGGESTIONS } from '@/data/medications';
-import { searchHospitals, searchMedications } from '@/data/search';
+import { searchHospitals, searchMedications, searchVisitTypes } from '@/data/search';
 import { formatDateTyping, isoToTyped, typedToIso } from '@/domain/dates';
 import {
   costEntries,
@@ -144,5 +144,35 @@ describe('typed dates', () => {
     expect(typedToIso('11/03/2026')).toBe('2026-11-03');
     expect(typedToIso('11/3/2026')).toBeNull();
     expect(isoToTyped('2026-11-03')).toBe('11/03/2026');
+  });
+});
+
+describe('searchVisitTypes', () => {
+  const names = (q: string) => searchVisitTypes(q).flatMap((g) => g.types);
+
+  it('lists every type, by group, when nothing is typed', () => {
+    expect(searchVisitTypes('')).toHaveLength(7);
+  });
+
+  it('matches part of a type name', () => {
+    expect(names('ther')).toEqual([
+      'Massage Therapist',
+      'Occupational Therapist',
+      'Physiotherapist',
+    ]);
+  });
+
+  it('lists a whole group from five letters of its heading', () => {
+    expect(names('rehab')).toEqual([
+      'Chiropractor',
+      'Massage Therapist',
+      'Occupational Therapist',
+      'Physiotherapist',
+    ]);
+    expect(names('hospital')).toEqual(['Emergency Care', 'Hospital']);
+  });
+
+  it('ignores capitals and accents', () => {
+    expect(names('ÉMERGENCY')).toEqual(['Emergency Care']);
   });
 });

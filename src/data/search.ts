@@ -1,5 +1,6 @@
 import { ONTARIO_HOSPITALS, type Hospital } from './hospitals';
 import { MEDICATION_SUGGESTIONS } from './medications';
+import { VISIT_CATEGORIES, VISIT_CATEGORY_KEYS } from './visit-types';
 
 export const normalize = (s: string) =>
   s
@@ -48,4 +49,34 @@ export function searchMedications(query: string): string[] {
   return MEDICATION_INDEX.filter((m) => terms.every((t) => m.key.includes(t)))
     .sort((a, b) => order({ key: a.key, label: a.name }, { key: b.key, label: b.name }))
     .map((m) => m.name);
+}
+
+/** Every visit type, prepared once for searching, with its group's heading words. */
+const VISIT_TYPE_INDEX = VISIT_CATEGORY_KEYS.map((category) => ({
+  category,
+  headingWords: normalize(VISIT_CATEGORIES[category].heading).split(' '),
+  types: VISIT_CATEGORIES[category].types.map((type) => ({ type, key: normalize(type) })),
+}));
+
+/** A group heading counts only from this many letters, so "ther" doesn't match "Other". */
+const HEADING_MIN_LETTERS = 5;
+
+/**
+ * The visit types to show for what has been typed, by group. Every word typed must appear in
+ * the type's name, or start a word of its group's heading once five letters are typed, so
+ * "physio" finds Physiotherapist and "hospital" or "rehab" lists the whole group. Groups with
+ * no match are left out; nothing typed lists them all.
+ */
+export function searchVisitTypes(query: string) {
+  const terms = normalize(query).split(' ').filter(Boolean);
+  return VISIT_TYPE_INDEX.map(({ category, headingWords, types }) => {
+    const inHeading = (term: string) =>
+      term.length >= HEADING_MIN_LETTERS && headingWords.some((w) => w.startsWith(term));
+    return {
+      category,
+      types: types
+        .filter((t) => terms.every((term) => t.key.includes(term) || inHeading(term)))
+        .map((t) => t.type),
+    };
+  }).filter((g) => g.types.length > 0);
 }

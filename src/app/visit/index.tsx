@@ -5,57 +5,55 @@ import { Platform, Pressable, StyleSheet, TextInput, View, type TextStyle } from
 import { CATEGORY_ICONS, Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { VISIT_CATEGORIES, VISIT_CATEGORY_KEYS, type VisitCategory } from '@/data/visit-types';
+import { searchVisitTypes } from '@/data/search';
+import { VISIT_CATEGORIES, type VisitCategory } from '@/data/visit-types';
 import { colors, radius, space } from '@/theme/tokens';
 
 const open = (category: VisitCategory, type: string) =>
   router.push({ pathname: '/visit/[category]', params: { category, type } });
 
-/** Every visit type, with its category, for searching. */
-const ALL_TYPES = VISIT_CATEGORY_KEYS.flatMap((category) =>
-  VISIT_CATEGORIES[category].types.map((type) => ({ category, type })),
-);
-
-/** The participant picks the type of visit, grouped by category, or searches for it. */
+/**
+ * The participant picks the type of visit, grouped by category. The search box sits at the
+ * top and the list below narrows as they type, the usual pattern on phones. The prototype put
+ * the box at the bottom, where a phone's keyboard covers it and its results.
+ */
 export default function VisitTypes() {
   const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  const matches = q ? ALL_TYPES.filter((t) => t.type.toLowerCase().includes(q)) : [];
+  const groups = searchVisitTypes(query);
 
   return (
-    <Screen
-      header={{ title: 'Record a healthcare visit', leading: 'back' }}
-      footer={
-        <View style={styles.searchArea}>
-          {q ? (
-            <View style={styles.results} accessibilityLiveRegion="polite">
-              {matches.length === 0 ? (
-                <Text variant="muted" style={styles.noMatch}>
-                  No matching visits
-                </Text>
-              ) : (
-                matches.map((m) => (
-                  <Row key={m.type} label={m.type} onPress={() => open(m.category, m.type)} />
-                ))
-              )}
-            </View>
-          ) : null}
-          <View style={styles.search}>
-            <Icon name="search" size={16} color={colors.muted} />
-            <TextInput
-              accessibilityLabel="Search type of healthcare visit"
-              placeholder="Type of healthcare visit"
-              placeholderTextColor={colors.muted}
-              value={query}
-              onChangeText={setQuery}
-              style={[styles.searchInput, webNoOutline]}
-            />
-          </View>
-        </View>
-      }
-    >
+    <Screen header={{ title: 'Record a healthcare visit', leading: 'back' }}>
       <Text>Select the type of visit</Text>
-      {VISIT_CATEGORY_KEYS.map((category) => (
+      <View style={styles.search}>
+        <Icon name="search" size={16} color={colors.muted} />
+        <TextInput
+          accessibilityLabel="Search type of healthcare visit"
+          placeholder="Search type of healthcare visit"
+          placeholderTextColor={colors.muted}
+          value={query}
+          onChangeText={setQuery}
+          autoCorrect={false}
+          returnKeyType="search"
+          style={[styles.searchInput, webNoOutline]}
+        />
+        {query ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            hitSlop={12}
+            onPress={() => setQuery('')}
+            style={({ pressed }) => pressed && styles.pressedIcon}
+          >
+            <Icon name="close" size={12} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+      {groups.length === 0 ? (
+        <Text variant="muted" style={styles.noMatch} accessibilityLiveRegion="polite">
+          No matching visits. Try another word, or clear the search to see every type.
+        </Text>
+      ) : null}
+      {groups.map(({ category, types }) => (
         <View key={category} style={styles.group}>
           <View style={styles.groupHeading}>
             <Icon name={CATEGORY_ICONS[category]} size={16} color={colors.text} />
@@ -64,7 +62,7 @@ export default function VisitTypes() {
             </Text>
           </View>
           <View style={styles.list}>
-            {VISIT_CATEGORIES[category].types.map((type, i) => (
+            {types.map((type, i) => (
               <Row key={type} label={type} divider={i > 0} onPress={() => open(category, type)} />
             ))}
           </View>
@@ -109,20 +107,11 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   rowText: { flex: 1 },
   pressed: { backgroundColor: colors.selectedTab },
-  searchArea: { width: '100%', gap: space[8] },
-  results: {
-    maxHeight: 280,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.button,
-  },
-  noMatch: { padding: space[12], textAlign: 'center' },
+  noMatch: { textAlign: 'center' },
+  pressedIcon: { opacity: 0.6 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 13,
     minHeight: 43,
     paddingHorizontal: space[16],
