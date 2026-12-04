@@ -26,7 +26,6 @@ type NotificationCardProps = {
   description: string;
   actionLabel: string;
   onPress: () => void;
-  disabled?: boolean;
 };
 
 /**
@@ -38,7 +37,6 @@ export function NotificationCard({
   description,
   actionLabel,
   onPress,
-  disabled,
 }: NotificationCardProps) {
   return (
     <View style={[styles.card, styles.notice]}>
@@ -53,7 +51,6 @@ export function NotificationCard({
         size="compact"
         icon="chevron"
         iconPosition="end"
-        disabled={disabled}
       />
     </View>
   );

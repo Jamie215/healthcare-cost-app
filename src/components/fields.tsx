@@ -18,7 +18,9 @@ import { Text } from './text';
 // The wrapper shows focus, so drop the browser's own focus outline on web. CSS needs
 // outline-style: none here (outlineWidth: 0 alone leaves it), but React Native's types only
 // list the native values (solid, dotted, dashed), hence the cast.
-const webNoOutline = Platform.select({ web: { outlineStyle: 'none' } as unknown as TextStyle });
+export const webNoOutline = Platform.select({
+  web: { outlineStyle: 'none' } as unknown as TextStyle,
+});
 
 /** How a question is shown on a form: its number, a note under it, and whether it's optional. */
 export type QuestionStyle = {

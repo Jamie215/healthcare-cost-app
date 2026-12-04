@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { webNoOutline } from '@/components/fields';
 import { CATEGORY_ICONS, Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -94,8 +95,6 @@ function Row({
     </Pressable>
   );
 }
-
-const webNoOutline = Platform.select({ web: { outlineStyle: 'none' } as unknown as TextStyle });
 
 const styles = StyleSheet.create({
   group: { gap: space[12] },
