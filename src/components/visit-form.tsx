@@ -45,28 +45,22 @@ import { CATEGORY_ICONS, Icon } from './icon';
 import { Screen } from './screen';
 import { Text } from './text';
 
-/** Answers on the first page. "Next" checks only these before turning the page. */
-const DETAILS: FieldPath<VisitFormValues>[] = [
-  'visitType',
-  'date',
-  'hospitalName',
-  'reason',
-  'admitted',
-  'admissionDate',
-  'dischargeDate',
-  'majorProcedure',
-  'dischargeTo',
-  'location',
-  'testsDone',
-  'testDone',
-  'visitCost',
-  'costCoverage',
-  'referred',
-  'referredFor',
-  'appointmentDate',
-  'timeOffWork',
-  'timeOffWorkHours',
+/** Answers on the second page: other expenses and assistance. */
+const EXPENSES_PAGE: readonly string[] = [
+  'hadExpenses',
+  'expenses',
+  'assisted',
+  'assistanceHours',
+  'assistanceWorkHours',
 ];
+
+/**
+ * Answers on the first page: every other field, so a new question is checked without being
+ * listed here. "Next" checks only these before turning the page.
+ */
+const DETAILS = Object.keys(visitFormSchema.shape).filter(
+  (name) => !EXPENSES_PAGE.includes(name),
+) as FieldPath<VisitFormValues>[];
 
 const KNEE_VISIT = 'Visit was related to knee replacement';
 
