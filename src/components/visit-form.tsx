@@ -27,7 +27,7 @@ import {
 import { colors, space } from '@/theme/tokens';
 
 import { Button } from './button';
-import { Question } from './fields';
+import { FollowUps, Question } from './fields';
 import {
   FormCheckbox,
   FormChoice,
@@ -504,9 +504,6 @@ function VisitTypeSummary({
 }
 
 /** Questions that appear after a Yes: indented, with a blue line beside them. */
-function FollowUps({ children }: { children: ReactNode }) {
-  return <View style={styles.followUps}>{children}</View>;
-}
 
 const styles = StyleSheet.create({
   question: { gap: space[12] },
@@ -523,12 +520,6 @@ const styles = StyleSheet.create({
   changeText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
   section: { fontFamily: 'Inter-600', fontSize: 16, lineHeight: 20 },
-  followUps: {
-    gap: space[24],
-    paddingLeft: 14,
-    borderLeftWidth: 2,
-    borderLeftColor: colors.blue300,
-  },
   expenseRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   expenseType: { flex: 2 },
   expenseCost: { flex: 1, minWidth: 95 },

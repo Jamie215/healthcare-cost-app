@@ -4,6 +4,7 @@ import {
   type FieldPathByValue,
   type FieldValues,
 } from 'react-hook-form';
+import { View } from 'react-native';
 
 import { DateField, type DateFieldProps } from './date-field';
 import {
@@ -15,6 +16,7 @@ import {
 import {
   Checkbox,
   Choice,
+  Question,
   TextField,
   YesNo,
   type QuestionStyle,
@@ -128,7 +130,7 @@ export function FormChoice<T extends FieldValues, O extends string>({
     label: string;
     options: readonly O[];
     getLabel?: (option: O) => string;
-    layout?: 'wrap' | 'halves';
+    layout?: 'wrap' | 'halves' | 'list';
   }) {
   const { value, onChange, error } = useFormField<T, Text>({ control, name });
   return (
@@ -260,5 +262,34 @@ export function FormCheckbox<T extends FieldValues>({
         onToggle?.(next);
       }}
     />
+  );
+}
+
+/**
+ * Checkboxes for a question where several answers can be ticked, shown in place rather than in
+ * a dropdown, such as the check-in's sources of funding. The answer is a list in the options'
+ * order, empty until something is ticked.
+ */
+export function FormCheckboxGroup<T extends FieldValues, O extends string>({
+  control,
+  name,
+  options,
+  ...question
+}: Connection<T, string[] | undefined> & QuestionStyle & { label: string; options: readonly O[] }) {
+  const { value, onChange, error } = useFormField<T, string[] | undefined>({ control, name });
+  const ticked = value ?? [];
+  return (
+    <Question {...question} error={error}>
+      <View role="group" aria-label={question.label}>
+        {options.map((o) => (
+          <Checkbox
+            key={o}
+            label={o}
+            value={ticked.includes(o)}
+            onChange={(on) => onChange(options.filter((x) => (x === o ? on : ticked.includes(x))))}
+          />
+        ))}
+      </View>
+    </Question>
   );
 }

@@ -15,6 +15,8 @@ type Header = {
    * as on the prototype's forms. Leave it out for no control.
    */
   leading?: 'back' | 'close';
+  /** Replaces what the leading control does, such as asking before leaving a questionnaire. */
+  onLeading?: () => void;
 };
 
 type Props = {
@@ -57,7 +59,7 @@ export function Screen({ children, footer, header, inTabs, page }: Props) {
   );
 }
 
-function ScreenHeader({ title, leading }: Header) {
+function ScreenHeader({ title, leading, onLeading }: Header) {
   const back = leading === 'back';
   return (
     <View style={styles.header}>
@@ -67,7 +69,7 @@ function ScreenHeader({ title, leading }: Header) {
             accessibilityRole="button"
             accessibilityLabel={back ? 'Go back' : 'Close'}
             hitSlop={8}
-            onPress={() => (back ? router.back() : router.dismissTo('/'))}
+            onPress={onLeading ?? (() => (back ? router.back() : router.dismissTo('/')))}
             style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
           >
             <Icon name={back ? 'back' : 'close'} size={back ? 16 : 14} color={colors.text} />

@@ -19,7 +19,7 @@ import {
 import { colors, radius, space } from '@/theme/tokens';
 
 import { Button } from './button';
-import { Question } from './fields';
+import { FollowUps, Question } from './fields';
 import {
   FormCheckbox,
   FormDateField,
@@ -269,7 +269,7 @@ export function MedicationForm({
             options={COST_COVERAGE}
           />
           {outOfPocket ? (
-            <View style={styles.followUps}>
+            <FollowUps>
               <FormMoneyField
                 control={control}
                 name="outOfPocket"
@@ -277,7 +277,7 @@ export function MedicationForm({
                 number="7a"
                 placeholder="Enter out-of-pocket cost"
               />
-            </View>
+            </FollowUps>
           ) : null}
           {saveError ? <Text variant="error">{saveError}</Text> : null}
         </>
@@ -303,6 +303,4 @@ const styles = StyleSheet.create({
   dash: { lineHeight: 43 },
   days: { gap: space[4] },
   section: { fontFamily: 'Inter-600', fontSize: 16, lineHeight: 20, marginTop: space[8] },
-  // The prototype's follow-up rail: a blue line on the left.
-  followUps: { borderLeftWidth: 2, borderLeftColor: colors.blue300, paddingLeft: 14 },
 });

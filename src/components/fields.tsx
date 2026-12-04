@@ -162,9 +162,10 @@ type ChoiceProps<T extends string> = QuestionStyle & {
   getLabel?: (option: T) => string;
   /**
    * "wrap" lays options out like words in a line; "halves" puts two options side by side,
-   * as the prototype does for Yes/No and Private office/Hospital clinic.
+   * as the prototype does for Yes/No and Private office/Hospital clinic; "list" stacks
+   * round radio buttons, as the questionnaires do for longer answers.
    */
-  layout?: 'wrap' | 'halves';
+  layout?: 'wrap' | 'halves' | 'list';
 };
 
 /** Single-choice question. Nothing is chosen at first: the participant has to answer. */
@@ -177,6 +178,31 @@ export function Choice<T extends string>({
   ...question
 }: ChoiceProps<T>) {
   const halves = layout === 'halves';
+  if (layout === 'list') {
+    return (
+      <Question {...question}>
+        <View role="radiogroup" aria-label={question.label}>
+          {options.map((o) => {
+            const selected = o === value;
+            return (
+              <Pressable
+                key={o}
+                role="radio"
+                aria-checked={selected}
+                onPress={() => onChange(o)}
+                style={styles.radioRow}
+              >
+                <View style={[styles.radio, selected && styles.radioOn]}>
+                  {selected ? <View style={styles.radioDot} /> : null}
+                </View>
+                <Text style={styles.checkLabel}>{getLabel(o)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Question>
+    );
+  }
   return (
     <Question {...question}>
       <View
@@ -239,15 +265,19 @@ export function Checkbox({
   label,
   value,
   onChange,
+  accessibleName,
 }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
+  /** What a screen reader says instead of `label`, when the label alone would be ambiguous. */
+  accessibleName?: string;
 }) {
   return (
     <Pressable
       role="checkbox"
       aria-checked={value}
+      aria-label={accessibleName}
       onPress={() => onChange(!value)}
       style={styles.checkRow}
     >
@@ -270,7 +300,31 @@ export function Checkbox({
   );
 }
 
+/** Follow-up questions, indented under a blue line, as in the prototype ("3a", "3b"). */
+export function FollowUps({ children }: { children: ReactNode }) {
+  return <View style={styles.followUps}>{children}</View>;
+}
+
 const styles = StyleSheet.create({
+  followUps: {
+    gap: space[24],
+    paddingLeft: 14,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.blue300,
+  },
+  radioRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: colors.muted,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOn: { borderColor: colors.blue300 },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.blue300 },
   question: { gap: space[12] },
   inRow: { gap: space[4] },
   heading: { gap: space[8] },
