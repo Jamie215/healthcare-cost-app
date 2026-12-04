@@ -4,7 +4,10 @@ import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/
 import { VisitsProvider } from '@/api/visits';
 import { VisitForm } from '@/components/visit-form';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), dismissTo: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), dismissTo: jest.fn() },
+  useIsFocused: () => true,
+}));
 
 async function renderForm(client: EmpowerClient, onSaved = jest.fn()) {
   await render(

@@ -2,9 +2,12 @@ import { render, screen } from '@testing-library/react-native';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { VisitsProvider } from '@/api/visits';
-import Home from '@/app/index';
+import Home from '@/app/(tabs)/index';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
+}));
 
 async function renderHome(client: EmpowerClient) {
   await render(
