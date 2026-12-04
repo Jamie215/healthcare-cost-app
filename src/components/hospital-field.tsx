@@ -12,7 +12,9 @@ export function HospitalField({
   value,
   onChange,
   error,
+  number,
 }: {
+  number?: number | string;
   value: string;
   onChange: (value: string) => void;
   error?: string;
@@ -23,7 +25,8 @@ export function HospitalField({
     <View>
       <TextField
         label="Name of hospital"
-        placeholder="Search by name or city"
+        number={number}
+        placeholder="Type the name here"
         value={value}
         error={error}
         onChangeText={(t) => {

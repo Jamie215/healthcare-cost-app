@@ -6,7 +6,7 @@ import {
 } from 'react-hook-form';
 
 import { DecimalField, MoneyField, type DecimalFieldProps } from './decimal-field';
-import { Choice, TextField, YesNo, type TextFieldProps } from './fields';
+import { Choice, TextField, YesNo, type QuestionStyle, type TextFieldProps } from './fields';
 
 /**
  * Form-aware versions of the shared fields. Each one connects itself to a React Hook Form
@@ -107,24 +107,23 @@ export function FormMoneyField<T extends FieldValues>({
 export function FormChoice<T extends FieldValues, O extends string>({
   control,
   name,
-  label,
   options,
-  getLabel,
-}: Connection<T, Text> & {
-  label: string;
-  options: readonly O[];
-  getLabel?: (option: O) => string;
-}) {
+  ...props
+}: Connection<T, Text> &
+  QuestionStyle & {
+    label: string;
+    options: readonly O[];
+    getLabel?: (option: O) => string;
+  }) {
   const { value, onChange, error } = useFormField<T, Text>({ control, name });
   return (
     <Choice
-      label={label}
+      {...props}
       options={options}
       // An answer that is not one of the options (such as "" for unanswered) shows as none.
       value={options.find((o) => o === value)}
       onChange={onChange}
       error={error}
-      getLabel={getLabel}
     />
   );
 }
@@ -134,8 +133,8 @@ type YesNoAnswer = 'yes' | 'no' | undefined;
 export function FormYesNo<T extends FieldValues>({
   control,
   name,
-  label,
-}: Connection<T, YesNoAnswer> & { label: string }) {
+  ...props
+}: Connection<T, YesNoAnswer> & QuestionStyle & { label: string }) {
   const { value, onChange, error } = useFormField<T, YesNoAnswer>({ control, name });
-  return <YesNo label={label} value={value} onChange={onChange} error={error} />;
+  return <YesNo {...props} value={value} onChange={onChange} error={error} />;
 }
