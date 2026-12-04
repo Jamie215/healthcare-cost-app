@@ -6,11 +6,11 @@ import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { useVisits } from '@/api/visits';
+import { ActionSheet } from '@/components/action-sheet';
 import { Button } from '@/components/button';
 import { Card, NotificationCard } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Icon } from '@/components/icon';
-import { Menu } from '@/components/menu';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { costEntries, formatCents, thisMonthCents } from '@/domain/costs';
@@ -40,7 +40,7 @@ const QUESTIONNAIRES = [
 
 export default function Home() {
   const participant = useParticipant();
-  // "Add a cost" opens a short menu under it, like the prototype's expandable button.
+  // "Add a cost" asks which kind, in a sheet from the bottom of the screen.
   const [menuOpen, setMenuOpen] = useState(false);
   const visits = useVisits();
   const medications = useMedications();
@@ -90,33 +90,26 @@ export default function Home() {
           <Text style={styles.small}>Track your healthcare visits and medications</Text>
         </View>
         <View>
-          <Button
-            label="Add a cost"
-            icon="add"
-            size="compact"
-            expanded={menuOpen}
-            onPress={() => setMenuOpen((open) => !open)}
+          <Button label="Add a cost" icon="add" size="compact" onPress={() => setMenuOpen(true)} />
+          <ActionSheet
+            visible={menuOpen}
+            title="Add a cost"
+            onClose={() => setMenuOpen(false)}
+            choices={[
+              {
+                label: 'Healthcare visit',
+                description: 'Hospital, doctor, specialist, pharmacy or other visit',
+                icon: 'hospital',
+                onPress: () => router.push('/visit'),
+              },
+              {
+                label: 'Medication',
+                description: 'Typed in, or from a photo of the label',
+                icon: 'medication',
+                onPress: () => router.push('/medications'),
+              },
+            ]}
           />
-          {menuOpen ? (
-            <Menu
-              choices={[
-                {
-                  label: 'Healthcare visit',
-                  onPress: () => {
-                    setMenuOpen(false);
-                    router.push('/visit');
-                  },
-                },
-                {
-                  label: 'Medication',
-                  onPress: () => {
-                    setMenuOpen(false);
-                    router.push('/medications');
-                  },
-                },
-              ]}
-            />
-          ) : null}
         </View>
 
         {loading ? <ActivityIndicator color={colors.blue500} /> : null}

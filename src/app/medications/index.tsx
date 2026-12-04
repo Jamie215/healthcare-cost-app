@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useMedications } from '@/api/medications';
+import { ADD_MEDICATION_CHOICES } from '@/data/medications';
+import { ActionSheet } from '@/components/action-sheet';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { MedicationCard } from '@/components/medication-card';
-import { Menu } from '@/components/menu';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { colors, space } from '@/theme/tokens';
@@ -21,10 +22,6 @@ import { colors, space } from '@/theme/tokens';
 export default function Medications() {
   const { medications, unreadable, loading, error } = useMedications();
   const [menuOpen, setMenuOpen] = useState(false);
-  const go = (path: '/medications/new' | '/medications/refill') => {
-    setMenuOpen(false);
-    router.push(path);
-  };
 
   return (
     <Screen header={{ title: 'Add medications', leading: 'close' }}>
@@ -42,21 +39,16 @@ export default function Medications() {
           -- OR --
         </Text>
         <View>
-          <Button
-            label="Add medication"
-            icon="add"
-            expanded={menuOpen}
-            onPress={() => setMenuOpen((open) => !open)}
+          <Button label="Add medication" icon="add" onPress={() => setMenuOpen(true)} />
+          <ActionSheet
+            visible={menuOpen}
+            title="Add medication"
+            onClose={() => setMenuOpen(false)}
+            choices={ADD_MEDICATION_CHOICES.map((c) => ({
+              ...c,
+              onPress: () => router.push(c.path),
+            }))}
           />
-          {menuOpen ? (
-            <Menu
-              align="stretch"
-              choices={[
-                { label: 'New medication', onPress: () => go('/medications/new') },
-                { label: 'Refill', onPress: () => go('/medications/refill') },
-              ]}
-            />
-          ) : null}
         </View>
       </View>
 

@@ -91,7 +91,10 @@ Carried over into the app so far:
 - Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Costs this Month
   and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
   entries dated this month; the prototype added up every entry.
-- The healthcare-visit flow as in the prototype: "Add a cost" menu, visit types grouped with
+- "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
+  Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
+  phones. The prototype opens a list under the button, as websites on a computer do.
+- The healthcare-visit flow as in the prototype: "Add a cost", visit types grouped with
   search, then two pages (visit details, then expenses and assistance) and a "Visit saved"
   screen. Questions are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules
   hold: questions start unanswered, follow-ups appear only after Yes, all visible questions are

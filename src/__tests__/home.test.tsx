@@ -60,18 +60,25 @@ describe('Home', () => {
     expect(await screen.findByText(/^Good (morning|afternoon|evening), Alex$/)).toBeOnTheScreen();
   });
 
-  it('opens the Add a cost menu, then the visit types or medications', async () => {
+  it('asks which kind of cost in a sheet, then opens the visit types or medications', async () => {
     await renderHome(createMockEmpowerClient());
     const add = await screen.findByRole('button', { name: 'Add a cost' });
-    expect(add).toBeCollapsed();
     await fireEvent.press(add);
-    expect(add).toBeExpanded();
+    expect(screen.getByRole('header', { name: 'Add a cost' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Healthcare visit' }));
     expect(router.push).toHaveBeenCalledWith('/visit');
+    // Choosing closes the sheet, so it isn't left over the next screen.
+    expect(screen.queryByRole('header', { name: 'Add a cost' })).not.toBeOnTheScreen();
     await fireEvent.press(add);
     await fireEvent.press(screen.getByRole('button', { name: 'Medication' }));
     expect(router.push).toHaveBeenCalledWith('/medications');
-    expect(screen.queryByRole('button', { name: 'Healthcare visit' })).not.toBeOnTheScreen();
+  });
+
+  it('closes the Add a cost sheet without choosing', async () => {
+    await renderHome(createMockEmpowerClient());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a cost' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('header', { name: 'Add a cost' })).not.toBeOnTheScreen();
   });
 
   it('starts each questionnaire that is due', async () => {

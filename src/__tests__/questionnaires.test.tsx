@@ -121,6 +121,13 @@ describe('Intake questionnaire', () => {
     ]);
   });
 
+  it('offers a new medication or a refill in a sheet', async () => {
+    await renderFlow(createMockEmpowerClient(), '/intake/medications');
+    await press('Add medication');
+    expect(screen.getByRole('button', { name: 'New medication' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Refill' })).toBeOnTheScreen();
+  });
+
   it('asks before leaving with the close button', async () => {
     const r = await renderFlow(createMockEmpowerClient(), '/intake');
     await press('Close');

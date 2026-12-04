@@ -4,10 +4,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { useMedications } from '@/api/medications';
 import { useQuestionnaires } from '@/api/questionnaires';
+import { ActionSheet } from '@/components/action-sheet';
 import { Button } from '@/components/button';
 import { MedicationCard } from '@/components/medication-card';
-import { Menu } from '@/components/menu';
 import { QuestionnaireStep } from '@/components/questionnaire';
+import { ADD_MEDICATION_CHOICES } from '@/data/medications';
 import { Text } from '@/components/text';
 import { toIntakeAnswers, type IntakeEmploymentForm } from '@/domain/questionnaire';
 import { space } from '@/theme/tokens';
@@ -69,33 +70,16 @@ export default function IntakeMedications() {
           -- OR --
         </Text>
         <View>
-          <Button
-            label="Add medication"
-            icon="add"
-            expanded={menuOpen}
-            onPress={() => setMenuOpen((open) => !open)}
+          <Button label="Add medication" icon="add" onPress={() => setMenuOpen(true)} />
+          <ActionSheet
+            visible={menuOpen}
+            title="Add medication"
+            onClose={() => setMenuOpen(false)}
+            choices={ADD_MEDICATION_CHOICES.map((c) => ({
+              ...c,
+              onPress: () => router.push({ pathname: c.path, params: FROM_INTAKE }),
+            }))}
           />
-          {menuOpen ? (
-            <Menu
-              align="stretch"
-              choices={[
-                {
-                  label: 'New medication',
-                  onPress: () => {
-                    setMenuOpen(false);
-                    router.push({ pathname: '/medications/new', params: FROM_INTAKE });
-                  },
-                },
-                {
-                  label: 'Refill',
-                  onPress: () => {
-                    setMenuOpen(false);
-                    router.push({ pathname: '/medications/refill', params: FROM_INTAKE });
-                  },
-                },
-              ]}
-            />
-          ) : null}
         </View>
       </View>
       <View style={styles.list}>
