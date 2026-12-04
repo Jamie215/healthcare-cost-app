@@ -200,12 +200,20 @@ export type Expense = z.infer<typeof expenseSchema>;
 export type NewVisit = z.infer<typeof newVisitSchema>;
 export type Visit = z.infer<typeof visitSchema>;
 
-/** Blank form. Questions start unanswered (no Yes/No preselected), as in the prototype. */
-export function emptyVisitForm(category: VisitCategory): Partial<VisitFormValues> {
-  const types = VISIT_CATEGORIES[category].types;
+/**
+ * Blank form for a visit type chosen from the list. Questions start unanswered (no Yes/No
+ * preselected), as in the prototype. A type that doesn't belong to the category is left
+ * blank, so the form asks for it instead of saving a wrong one.
+ */
+export function emptyVisitForm(
+  category: VisitCategory,
+  visitType?: string,
+): Partial<VisitFormValues> {
+  const types: readonly string[] = VISIT_CATEGORIES[category].types;
   return {
     category,
-    visitType: types.length === 1 ? types[0] : '',
+    visitType:
+      visitType && types.includes(visitType) ? visitType : types.length === 1 ? types[0] : '',
     date: '',
     hospitalName: '',
     timeOffWorkHours: '',

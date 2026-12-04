@@ -1,16 +1,25 @@
-// Visit categories and types, ported from the prototype (prototype/app.js `types`).
+// Visit categories and types, ported from the prototype (prototype/app.js `types`), in the
+// prototype's order. `heading` is the group title on its visit-type list.
 
 export const VISIT_CATEGORIES = {
   hospital: {
     label: 'Hospital or emergency care',
+    heading: 'Hospital',
     types: ['Emergency Care', 'Hospital'],
+  },
+  pharmacy: {
+    label: 'Pharmacy',
+    heading: 'Pharmacy',
+    types: ['Pharmacy'],
   },
   primary: {
     label: 'Family doctor or walk-in clinic',
+    heading: 'Primary Care',
     types: ['Family Doctor', 'Walk-In Clinic'],
   },
   specialist: {
     label: 'Medical specialist',
+    heading: 'Medical Specialists',
     types: [
       'Allergist',
       'Cardiologist',
@@ -23,18 +32,17 @@ export const VISIT_CATEGORIES = {
   },
   rehab: {
     label: 'Rehabilitation',
+    heading: 'Rehabilitation & Therapy',
     types: ['Chiropractor', 'Massage Therapist', 'Occupational Therapist', 'Physiotherapist'],
   },
   clinic: {
     label: 'Specialty clinic',
+    heading: 'Specialty Clinics',
     types: ['Nutrition Clinic', 'Pain Management Clinic', 'Sleep Disorder Clinic'],
-  },
-  pharmacy: {
-    label: 'Pharmacy',
-    types: ['Pharmacy'],
   },
   other: {
     label: 'Other',
+    heading: 'Other',
     types: [
       'Herbalist',
       'Home Care or Community Nurse (CCAC)',
@@ -43,7 +51,7 @@ export const VISIT_CATEGORIES = {
       'Social Worker',
     ],
   },
-} as const satisfies Record<string, { label: string; types: readonly string[] }>;
+} as const satisfies Record<string, { label: string; heading: string; types: readonly string[] }>;
 
 export type VisitCategory = keyof typeof VISIT_CATEGORIES;
 

@@ -39,7 +39,8 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(tabs)" options={{ title: 'Home' }} />
           <Stack.Screen name="visit/index" options={{ title: 'Record a healthcare visit' }} />
-          <Stack.Screen name="visit/[category]" options={{ title: 'Visit details' }} />
+          <Stack.Screen name="visit/[category]" options={{ title: 'Healthcare visit details' }} />
+          <Stack.Screen name="visit/saved" options={{ title: 'Visit saved' }} />
         </Stack>
       </VisitsProvider>
     </EmpowerProvider>
