@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
+import { MedicationsProvider } from '@/api/medications';
 import { VisitsProvider } from '@/api/visits';
 import Home from '@/app/(tabs)/index';
 import { localToday, type Visit } from '@/domain/visit';
@@ -15,7 +16,9 @@ async function renderHome(client: EmpowerClient) {
   await render(
     <EmpowerProvider client={client}>
       <VisitsProvider>
-        <Home />
+        <MedicationsProvider>
+          <Home />
+        </MedicationsProvider>
       </VisitsProvider>
     </EmpowerProvider>,
   );
@@ -53,15 +56,17 @@ describe('Home', () => {
     expect(await screen.findByText(/^Good (morning|afternoon|evening), Alex$/)).toBeOnTheScreen();
   });
 
-  it('opens the Add a cost menu, then the visit types', async () => {
+  it('opens the Add a cost menu, then the visit types or medications', async () => {
     await renderHome(createMockEmpowerClient());
     const add = await screen.findByRole('button', { name: 'Add a cost' });
     expect(add).toBeCollapsed();
     await fireEvent.press(add);
     expect(add).toBeExpanded();
-    expect(screen.getByRole('button', { name: 'Medication (coming soon)' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Healthcare visit' }));
     expect(router.push).toHaveBeenCalledWith('/visit');
+    await fireEvent.press(add);
+    await fireEvent.press(screen.getByRole('button', { name: 'Medication' }));
+    expect(router.push).toHaveBeenCalledWith('/medications');
     expect(screen.queryByRole('button', { name: 'Healthcare visit' })).not.toBeOnTheScreen();
   });
 

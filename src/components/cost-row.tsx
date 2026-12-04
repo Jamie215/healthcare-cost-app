@@ -1,23 +1,26 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatCents, visitTotalCents } from '@/domain/costs';
+import { formatCents, type CostEntry } from '@/domain/costs';
 import { formatLongDate } from '@/domain/dates';
-import type { Visit } from '@/domain/visit';
 import { colors, radius, space } from '@/theme/tokens';
 
 import { CATEGORY_ICONS, Icon } from './icon';
 import { Text } from './text';
 
 /** One entry in "Recent Costs": icon, name, date and amount. */
-export function CostRow({ visit }: { visit: Visit }) {
-  const name = visit.hospitalName ?? visit.visitType;
-  const date = formatLongDate(visit.date);
-  const amount = formatCents(visitTotalCents(visit));
+export function CostRow({ entry }: { entry: CostEntry }) {
+  const name = entry.title;
+  const date = formatLongDate(entry.date);
+  const amount = formatCents(entry.cents);
   return (
     // Read as one sentence by screen readers, instead of three separate pieces.
     <View style={styles.row} accessible accessibilityLabel={`${name}, ${date}, ${amount}`}>
       <View style={styles.iconCircle}>
-        <Icon name={CATEGORY_ICONS[visit.category]} size={20} />
+        {/* Medications use the pharmacy's pill icon. */}
+        <Icon
+          name={entry.kind === 'medication' ? 'pharmacy' : CATEGORY_ICONS[entry.kind]}
+          size={20}
+        />
       </View>
       <View style={styles.text}>
         <Text>{name}</Text>

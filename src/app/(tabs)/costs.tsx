@@ -1,11 +1,12 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { useMedications } from '@/api/medications';
 import { useVisits } from '@/api/visits';
 import { Card } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { formatCents, summarizeCosts } from '@/domain/costs';
+import { costEntries, formatCents, summarizeCosts } from '@/domain/costs';
 import { colors, space } from '@/theme/tokens';
 
 /**
@@ -13,8 +14,12 @@ import { colors, space } from '@/theme/tokens';
  * view of costs over time waits on the study's choice of categories and periods (handoff 4.1).
  */
 export default function Costs() {
-  const { visits, loading, error } = useVisits();
-  const summary = summarizeCosts(visits);
+  const visits = useVisits();
+  const medications = useMedications();
+  const summary = summarizeCosts(visits.visits, medications.medications);
+  const entries = costEntries(visits.visits, medications.medications);
+  const loading = visits.loading || medications.loading;
+  const error = visits.error ?? medications.error;
 
   return (
     <Screen inTabs>
@@ -26,19 +31,20 @@ export default function Costs() {
         <Text variant="muted">Costs recorded</Text>
         <Text style={styles.amount}>{formatCents(summary.totalExpenseCents)}</Text>
         <Text variant="muted">
-          {summary.visitCount} {summary.visitCount === 1 ? 'visit' : 'visits'}
+          {summary.visitCount} {summary.visitCount === 1 ? 'visit' : 'visits'} ·{' '}
+          {summary.medicationCount} {summary.medicationCount === 1 ? 'medication' : 'medications'}
           {summary.hoursOffWork > 0 ? ` · ${summary.hoursOffWork} hours off paid work` : ''}
         </Text>
       </Card>
 
       {loading ? <ActivityIndicator color={colors.blue500} /> : null}
       {error ? <Text variant="error">{error}</Text> : null}
-      {!loading && !error && visits.length === 0 ? (
+      {!loading && !error && entries.length === 0 ? (
         <Text variant="muted">No entries yet.</Text>
       ) : null}
       <View style={styles.rows}>
-        {visits.map((v) => (
-          <CostRow key={v.id} visit={v} />
+        {entries.map((e) => (
+          <CostRow key={e.id} entry={e} />
         ))}
       </View>
     </Screen>

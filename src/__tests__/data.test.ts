@@ -2,7 +2,14 @@ import { ONTARIO_HOSPITALS } from '@/data/hospitals';
 import { MEDICATION_SUGGESTIONS } from '@/data/medications';
 import { searchHospitals, searchMedications } from '@/data/search';
 import { formatDateTyping, isoToTyped, typedToIso } from '@/domain/dates';
-import { formatCents, summarizeCosts, thisMonthCents, visitTotalCents } from '@/domain/costs';
+import {
+  costEntries,
+  formatCents,
+  summarizeCosts,
+  thisMonthCents,
+  visitTotalCents,
+} from '@/domain/costs';
+import type { Medication } from '@/domain/medication';
 import type { Visit } from '@/domain/visit';
 
 describe('ported prototype data', () => {
@@ -47,6 +54,7 @@ describe('summarizeCosts', () => {
     expect(summarizeCosts([visit([1250, 400]), visit([], 3)])).toEqual({
       totalExpenseCents: 1650,
       visitCount: 2,
+      medicationCount: 0,
       hoursOffWork: 3,
     });
   });
@@ -83,7 +91,41 @@ describe('thisMonthCents', () => {
       on('2026-11-30', 400),
       on('2025-12-15', 800),
     ];
-    expect(thisMonthCents(visits, new Date(2026, 11, 4))).toBe(300);
+    expect(thisMonthCents(costEntries(visits, []), new Date(2026, 11, 4))).toBe(300);
+  });
+
+  it('counts a medication on its start date, or else the day it was entered', () => {
+    const medication = (o: Partial<Medication>): Medication => ({
+      id: String(Math.random()),
+      name: 'Aspirin',
+      dose: 325,
+      doseUnit: 'mg',
+      pillsPerDose: 1,
+      dosesPerDay: 1,
+      takenDaily: true,
+      costTypes: ['Out of pocket'],
+      outOfPocketCents: 1000,
+      source: 'typed',
+      createdAt: '2026-12-02T15:00:00.000Z',
+      ...o,
+    });
+    const entries = costEntries(
+      [on('2026-12-01', 100)],
+      [
+        medication({}),
+        medication({ startDate: '2026-11-20' }),
+        medication({ costTypes: ['OHIP'], outOfPocketCents: undefined }),
+      ],
+    );
+    expect(entries.map((e) => e.date)).toEqual([
+      '2026-12-02',
+      '2026-12-02',
+      '2026-12-01',
+      '2026-11-20',
+    ]);
+    expect(entries[0]).toMatchObject({ kind: 'medication', title: 'Aspirin 325 mg' });
+    // The OHIP-covered one costs the participant nothing.
+    expect(thisMonthCents(entries, new Date(2026, 11, 4))).toBe(1100);
   });
 });
 

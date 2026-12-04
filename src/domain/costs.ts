@@ -1,10 +1,25 @@
+import type { VisitCategory } from '@/data/visit-types';
+
+import { medicationTitle, type Medication } from './medication';
 import { localToday, type Visit } from './visit';
 
 export type CostSummary = {
-  /** Costs of visits and related expenses, in whole cents. */
+  /** Costs of visits, their related expenses and medications, in whole cents. */
   totalExpenseCents: number;
   visitCount: number;
+  medicationCount: number;
   hoursOffWork: number;
+};
+
+/** One line in a list of costs: a visit or a medication, with its date and total. */
+export type CostEntry = {
+  id: string;
+  /** The visit's category, for its icon, or "medication". */
+  kind: VisitCategory | 'medication';
+  title: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  cents: number;
 };
 
 /**
@@ -25,25 +40,61 @@ const sum = (values: readonly number[]) => values.reduce((total, n) => total + n
 export const visitTotalCents = (visit: Visit) =>
   (visit.visitCostCents ?? 0) + sum(visit.expenses.map((e) => e.amountCents));
 
+/** What the participant paid for a medication themselves, in cents (0 when covered). */
+export const medicationCents = (m: Medication) => m.outOfPocketCents ?? 0;
+
 /**
- * Cost summary: costs of visits and related expenses, as the prototype adds them up.
- * Which categories and periods to show is still an open study decision (handoff 3.1).
+ * The day a medication counts on: its start date, or else the day it was entered (in the
+ * phone's time zone, as for visits).
  */
-export function summarizeCosts(visits: readonly Visit[]): CostSummary {
+export const medicationDate = (m: Medication) => m.startDate ?? localToday(new Date(m.createdAt));
+
+/** Visits and medications as one list, newest first, for Recent Costs and the Costs tab. */
+export function costEntries(
+  visits: readonly Visit[],
+  medications: readonly Medication[],
+): CostEntry[] {
+  return [
+    ...visits.map((v) => ({
+      id: v.id,
+      kind: v.category,
+      title: v.hospitalName ?? v.visitType,
+      date: v.date,
+      cents: visitTotalCents(v),
+    })),
+    ...medications.map((m) => ({
+      id: m.id,
+      kind: 'medication' as const,
+      title: medicationTitle(m),
+      date: medicationDate(m),
+      cents: medicationCents(m),
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/**
+ * Cost summary: costs of visits, related expenses and medications, as the prototype adds
+ * them up. Which categories and periods to show is still an open study decision (handoff 3.1).
+ */
+export function summarizeCosts(
+  visits: readonly Visit[],
+  medications: readonly Medication[] = [],
+): CostSummary {
   return {
-    totalExpenseCents: sum(visits.map(visitTotalCents)),
+    totalExpenseCents: sum(visits.map(visitTotalCents)) + sum(medications.map(medicationCents)),
     visitCount: visits.length,
+    medicationCount: medications.length,
     hoursOffWork: sumHundredths(visits.map((v) => v.timeOffWorkHours ?? 0)),
   };
 }
 
 /**
- * Total of the visits dated in the current calendar month, in cents.
+ * Total of the entries dated in the current calendar month, in cents.
  * (The prototype's "Costs this Month" added up every entry, whatever its date.)
  */
-export function thisMonthCents(visits: readonly Visit[], now = new Date()): number {
+export function thisMonthCents(entries: readonly CostEntry[], now = new Date()): number {
   const month = localToday(now).slice(0, 7); // "2026-12"
-  return sum(visits.filter((v) => v.date.startsWith(month)).map(visitTotalCents));
+  return sum(entries.filter((e) => e.date.startsWith(month)).map((e) => e.cents));
 }
 
 const currency = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });

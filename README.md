@@ -37,10 +37,13 @@ To add a package, use `npx expo install <package>` so its version matches the Ex
 src/
   app/            Screens (Expo Router: every file is a route)
     (tabs)/       Home, Costs and Account, with the bottom tab bar
-  components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, visit form
+    visit/        Recording a healthcare visit
+    medications/  Adding medications, refills and label photos
+  components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
     visits.tsx    Loads and saves the participant's visits
+    medications.tsx  Loads and saves the participant's medications
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   theme/          Design tokens from the prototype
@@ -113,12 +116,30 @@ Carried over into the app so far:
   for hospital visits). They are placeholders from the prototype: unticked is saved as "no".
   The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
 
+- Medications as in the prototype: "Add a cost" → Medication opens "Add medications", with
+  "Upload medication label" and "Add medication" (New medication or Refill), and the list of
+  medications already logged. The form asks the name (with the 25 suggestions), dose and unit,
+  pills per dose, doses per day, how many days (not asked when "Taken daily" is ticked), start
+  and end dates (optional), and the type of cost (select all that apply). The out-of-pocket
+  cost is asked only after "Out of pocket"; it is what counts in the totals, and is counted on
+  the start date, or the day it was entered when there is none. A refill starts from an
+  earlier entry's details. "Visit saved" suggests logging medications.
+- Label photos: the participant takes or chooses a photo of the label, then types its details
+  with the photo shown above the form. The app doesn't read the label by itself. The photo
+  stays on the phone and is forgotten when the medication screens close; nothing is uploaded.
+
+  Where the app differs from the prototype, and why:
+
+  - No "Save & Continue" on "Add medications": each medication is saved as soon as its form is
+    done, so there is nothing left to save.
+  - "Review information" asks the same questions as "Add a new medication" (the prototype's
+    review screen had an older, single-choice type of cost).
+  - Doses take up to two decimals (0.25 mg); a smaller dose can use a smaller unit (125 mcg).
+
 ## Still to build
 
 From the prototype:
 
-- Medication and refill entry (with label photo preview)
-- The "Did you get any medications?" card on the Visit saved screen
 - Initial questionnaire and three-month check-in (their Home reminders are shown, with the
   buttons switched off)
 - Home's "possible healthcare visits detected" and "appointment today" reminders

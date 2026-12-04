@@ -2,17 +2,19 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useVisits } from '@/api/visits';
 import { Button } from '@/components/button';
 import { Card, NotificationCard } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Icon } from '@/components/icon';
+import { Menu } from '@/components/menu';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { formatCents, thisMonthCents } from '@/domain/costs';
+import { costEntries, formatCents, thisMonthCents } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 
 const RECENT_COUNT = 5;
 
@@ -37,7 +39,12 @@ export default function Home() {
   const participant = useParticipant();
   // "Add a cost" opens a short menu under it, like the prototype's expandable button.
   const [menuOpen, setMenuOpen] = useState(false);
-  const { visits, unreadable, loading, error } = useVisits();
+  const visits = useVisits();
+  const medications = useMedications();
+  const entries = costEntries(visits.visits, medications.medications);
+  const unreadable = visits.unreadable + medications.unreadable;
+  const loading = visits.loading || medications.loading;
+  const error = visits.error ?? medications.error;
   const now = new Date();
 
   return (
@@ -70,17 +77,24 @@ export default function Home() {
             onPress={() => setMenuOpen((open) => !open)}
           />
           {menuOpen ? (
-            <View style={styles.menu}>
-              <MenuItem
-                label="Healthcare visit"
-                onPress={() => {
-                  setMenuOpen(false);
-                  router.push('/visit');
-                }}
-              />
-              {/* TODO: the medication and refill flow from prototype/ (#medications). */}
-              <MenuItem label="Medication (coming soon)" disabled divider />
-            </View>
+            <Menu
+              choices={[
+                {
+                  label: 'Healthcare visit',
+                  onPress: () => {
+                    setMenuOpen(false);
+                    router.push('/visit');
+                  },
+                },
+                {
+                  label: 'Medication',
+                  onPress: () => {
+                    setMenuOpen(false);
+                    router.push('/medications');
+                  },
+                },
+              ]}
+            />
           ) : null}
         </View>
 
@@ -94,7 +108,7 @@ export default function Home() {
             Please let the study team know.
           </Text>
         ) : null}
-        {!loading && !error && visits.length === 0 ? (
+        {!loading && !error && entries.length === 0 ? (
           <Text variant="muted">
             You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
             listed here.
@@ -102,12 +116,12 @@ export default function Home() {
         ) : null}
       </View>
 
-      {visits.length > 0 ? (
+      {entries.length > 0 ? (
         <>
           <Card accessibilityLabel="Costs this month" style={styles.monthCard}>
             <View style={styles.monthText}>
               <Text style={styles.small}>Costs this Month</Text>
-              <Text style={styles.amount}>{formatCents(thisMonthCents(visits, now))}</Text>
+              <Text style={styles.amount}>{formatCents(thisMonthCents(entries, now))}</Text>
               <Text variant="muted" style={styles.small}>
                 {monthRangeLabel(now)}
               </Text>
@@ -129,44 +143,14 @@ export default function Home() {
               Recent Costs
             </Text>
             <View style={styles.rows}>
-              {visits.slice(0, RECENT_COUNT).map((v) => (
-                <CostRow key={v.id} visit={v} />
+              {entries.slice(0, RECENT_COUNT).map((e) => (
+                <CostRow key={e.id} entry={e} />
               ))}
             </View>
           </View>
         </>
       ) : null}
     </Screen>
-  );
-}
-
-function MenuItem({
-  label,
-  onPress,
-  disabled,
-  divider,
-}: {
-  label: string;
-  onPress?: () => void;
-  disabled?: boolean;
-  divider?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.menuItem,
-        divider && styles.menuDivider,
-        pressed && styles.menuPressed,
-      ]}
-    >
-      <Text variant="muted" style={disabled && styles.menuDisabled}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -183,18 +167,4 @@ const styles = StyleSheet.create({
   linkText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
   rows: { gap: space[8] },
-  menu: {
-    alignSelf: 'flex-start',
-    minWidth: 166,
-    marginTop: -1,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.button,
-    overflow: 'hidden',
-  },
-  menuItem: { minHeight: 44, justifyContent: 'center', alignItems: 'center', padding: space[12] },
-  menuDivider: { borderTopWidth: 1, borderTopColor: colors.border },
-  menuPressed: { backgroundColor: colors.selectedTab },
-  menuDisabled: { opacity: 0.5 },
 });
