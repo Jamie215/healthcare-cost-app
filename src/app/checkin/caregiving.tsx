@@ -30,10 +30,8 @@ export default function CheckinCaregiving() {
         keep();
         router.push('/checkin/assistance');
       })}
-      onBack={() => {
-        keep();
-        router.back();
-      }}
+      back="/checkin/homemaking"
+      keep={keep}
     >
       <FormChoice
         control={control}

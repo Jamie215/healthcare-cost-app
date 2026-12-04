@@ -69,10 +69,8 @@ export default function CheckinLiving() {
       heading="Assistive living"
       nextLabel="Finish"
       onNext={finish}
-      onBack={() => {
-        keep();
-        router.back();
-      }}
+      back="/checkin/assistance"
+      keep={keep}
       busy={busy}
     >
       <FormYesNo

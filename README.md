@@ -141,8 +141,9 @@ Carried over into the app so far:
 
 - Questionnaires as in the prototype. Home shows a reminder for each one that is due; its
   button reads "Continue questionnaire" once it has been started. Each step shows "Step 1 out
-  of 5" with a progress bar, Next (Finish on the last step) and Go back. The ✕ asks "Exit
-  questionnaire?" first. The same rules as visits hold: nothing is answered at first,
+  of 5" with a progress bar, Next (Finish on the last step) and Go back, which always goes to
+  the step before, even after continuing from Home. On the first step it reads "Return Home".
+  The ✕ asks "Exit questionnaire?" first. Leaving by any of these keeps what was typed. The same rules as visits hold: nothing is answered at first,
   follow-ups appear only after the answer that opens them, every visible question is required,
   and answers to questions that were hidden again are not saved.
 
@@ -158,6 +159,8 @@ Carried over into the app so far:
 
   Where the app differs from the prototype, and why:
 
+  - The check-in's first step has "Return Home", like the intake's; the prototype had no
+    second button there.
   - The check-in comes back: Home asks again `CHECKIN_INTERVAL_DAYS` (90) days after the last
     one. This number is a **placeholder** until the study team sets the schedule; the prototype
     only hid the reminder once done. The intake is asked once.

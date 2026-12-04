@@ -28,10 +28,8 @@ export default function CheckinHomemaking() {
         keep();
         router.push('/checkin/caregiving');
       })}
-      onBack={() => {
-        keep();
-        router.back();
-      }}
+      back="/checkin"
+      keep={keep}
     >
       <FormTimeOff
         control={control}

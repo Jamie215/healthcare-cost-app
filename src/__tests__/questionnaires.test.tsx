@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { Text } from 'react-native';
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
@@ -147,8 +148,9 @@ describe('3-month check-in', () => {
   it('checks time off: days and hours, or None', async () => {
     await renderFlow(createMockEmpowerClient(), '/checkin');
     expect(screen.getByText('Step 1 out of 5')).toBeOnTheScreen();
-    // The first step has no "Go back", as in the prototype.
+    // The first step has no step before it.
     expect(screen.queryByRole('button', { name: 'Go back' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Return Home' })).toBeOnTheScreen();
     await type(`${TIME_OFF_WORK}: days`, '1.5');
     await press('Next');
     expect(await screen.findByText('Enter a whole number of days')).toBeOnTheScreen();
@@ -255,5 +257,29 @@ describe('3-month check-in', () => {
     // Unasked questions are left out, not saved as blanks.
     expect(saved?.kind === 'checkin' && saved.answers.employment.status).toBeUndefined();
     expect(saved?.kind === 'checkin' && saved.answers.living.assistedLivingType).toBeUndefined();
+  });
+
+  it('goes back step by step after "Continue questionnaire", then home', async () => {
+    const r = await renderFlow(createMockEmpowerClient(), '/');
+    // As Home's "Continue questionnaire" does: straight to the step, with Home below it.
+    await act(() => router.push('/checkin/caregiving'));
+    await waitFor(() => expect(r.getPathname()).toBe('/checkin/caregiving'));
+    await press('Go back');
+    await waitFor(() => expect(r.getPathname()).toBe('/checkin/homemaking'));
+    await press('Go back');
+    await waitFor(() => expect(r.getPathname()).toBe('/checkin'));
+    await press('Return Home');
+    await waitFor(() => expect(r.getPathname()).toBe('/'));
+  });
+
+  it('keeps what was typed on the step when leaving with the close button', async () => {
+    const r = await renderFlow(createMockEmpowerClient(), '/checkin');
+    await type(`${TIME_OFF_WORK}: days`, '3');
+    await press('Close');
+    await press('Yes, exit');
+    await waitFor(() => expect(r.getPathname()).toBe('/'));
+    await act(() => router.push('/checkin'));
+    await waitFor(() => expect(r.getPathname()).toBe('/checkin'));
+    expect(screen.getByLabelText(`${TIME_OFF_WORK}: days`)).toHaveDisplayValue('3');
   });
 });

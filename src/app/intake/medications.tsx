@@ -55,7 +55,7 @@ export default function IntakeMedications() {
       intro="Add a medication manually or upload a photo of the medication label."
       nextLabel="Finish"
       onNext={finish}
-      onBack={() => router.back()}
+      back="/intake"
       busy={busy}
     >
       <View style={styles.actions}>

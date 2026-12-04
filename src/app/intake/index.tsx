@@ -28,10 +28,7 @@ export default function IntakeEmployment() {
         keep();
         router.push('/intake/medications');
       })}
-      onBack={() => {
-        keep();
-        router.back();
-      }}
+      keep={keep}
     >
       <FormYesNo
         control={control}

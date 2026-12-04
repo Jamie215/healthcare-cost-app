@@ -42,10 +42,8 @@ export default function CheckinAssistance() {
         keep();
         router.push('/checkin/living');
       })}
-      onBack={() => {
-        keep();
-        router.back();
-      }}
+      back="/checkin/caregiving"
+      keep={keep}
     >
       <FormYesNo
         control={control}

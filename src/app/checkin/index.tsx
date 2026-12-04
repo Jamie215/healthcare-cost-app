@@ -42,6 +42,7 @@ export default function CheckinEmployment() {
         keep();
         router.push('/checkin/homemaking');
       })}
+      keep={keep}
     >
       <FormYesNo
         control={control}

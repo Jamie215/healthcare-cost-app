@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -33,6 +33,10 @@ const TITLES: Record<QuestionnaireKind, string> = {
  * One step of a questionnaire, as in the prototype: the title, "Step 1 out of 5" with a
  * progress bar, the step's heading, its questions, and Next (or Finish) and Go back at the
  * bottom. Leaving with ✕ asks first; the answers so far are kept, and Home offers to continue.
+ *
+ * Go back goes to the step named in `back`, not to whatever screen came before: after
+ * "Continue questionnaire" on Home, the screen before is Home. The first step has no step
+ * before it, so its button is "Return Home".
  */
 export function QuestionnaireStep({
   kind,
@@ -43,7 +47,8 @@ export function QuestionnaireStep({
   intro,
   nextLabel = 'Next',
   onNext,
-  onBack,
+  back,
+  keep = () => {},
   busy,
   children,
 }: {
@@ -57,8 +62,10 @@ export function QuestionnaireStep({
   intro?: string;
   nextLabel?: string;
   onNext: () => void;
-  /** Leave out on a first step that has no "Go back" in the prototype. */
-  onBack?: () => void;
+  /** The step before this one; leave out on the first step. */
+  back?: Href;
+  /** Stores this step's answers as typed, before leaving it by any button. */
+  keep?: () => void;
   busy?: boolean;
   children: ReactNode;
 }) {
@@ -72,7 +79,16 @@ export function QuestionnaireStep({
       footer={
         <View style={styles.footer}>
           <Button label={nextLabel} onPress={onNext} disabled={busy} />
-          {onBack ? <Button label="Go back" variant="secondary" onPress={onBack} /> : null}
+          <Button
+            label={back ? 'Go back' : 'Return Home'}
+            variant="secondary"
+            onPress={() => {
+              keep();
+              // Back to that step if it is open below this one, or else opens it in this
+              // one's place, so the step before is reached either way.
+              router.dismissTo(back ?? '/');
+            }}
+          />
         </View>
       }
     >
@@ -114,6 +130,7 @@ export function QuestionnaireStep({
           variant="secondary"
           onPress={() => {
             setConfirmExit(false);
+            keep();
             router.dismissTo('/');
           }}
         />
