@@ -1,32 +1,70 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { useParticipant } from '@/api/participant';
 import { useVisits } from '@/api/visits';
 import { Button } from '@/components/button';
+import { Card, NotificationCard } from '@/components/card';
+import { CostRow } from '@/components/cost-row';
+import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { formatCents, summarizeCosts, visitTotalCents } from '@/domain/costs';
-import { colors, fontSize, radius, space } from '@/theme/tokens';
+import { formatCents, thisMonthCents } from '@/domain/costs';
+import { greeting, monthRangeLabel } from '@/domain/dates';
+import { colors, space } from '@/theme/tokens';
+
+const RECENT_COUNT = 5;
+
+/**
+ * The questionnaires aren't built yet. Their reminders are shown, as in the prototype, so
+ * reviewers see the layout, but their buttons are off until the screens exist.
+ */
+const QUESTIONNAIRES = [
+  {
+    title: 'Complete your intake questions',
+    description: 'Please answer a few questions about your lifestyle and healthcare needs.',
+    actionLabel: 'Start questionnaire',
+  },
+  {
+    title: '3-Month Check-in',
+    description: 'Tell us about any changes to your living status.',
+    actionLabel: 'Start check-in',
+  },
+];
 
 export default function Home() {
+  const participant = useParticipant();
   const { visits, unreadable, loading, error } = useVisits();
-  const summary = summarizeCosts(visits);
+  const now = new Date();
 
   return (
-    <Screen footer={<Button label="Add a cost" onPress={() => router.push('/add-cost')} />}>
-      <Text variant="heading">Your Healthcare Costs</Text>
+    <Screen inTabs>
+      <Text variant="title" accessibilityRole="header">
+        {greeting(now)}
+        {participant ? `, ${participant.displayName}` : ''}
+      </Text>
 
-      <View style={styles.card} accessibilityLabel="Cost summary">
-        <Text variant="muted">Related expenses recorded</Text>
-        <Text style={styles.amount}>{formatCents(summary.totalExpenseCents)}</Text>
-        <Text variant="muted">
-          {summary.visitCount} {summary.visitCount === 1 ? 'visit' : 'visits'}
-          {summary.hoursOffWork > 0 ? ` · ${summary.hoursOffWork} hours off paid work` : ''}
-        </Text>
+      <View style={styles.cards}>
+        {QUESTIONNAIRES.map((q) => (
+          <NotificationCard key={q.title} {...q} onPress={() => {}} disabled />
+        ))}
+        <Text variant="muted">Questionnaires aren&apos;t available in this version yet.</Text>
       </View>
 
       <View style={styles.section}>
-        <Text variant="title">Recent entries</Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            Your Healthcare Costs
+          </Text>
+          <Text style={styles.small}>Track your healthcare visits and medications</Text>
+        </View>
+        <Button
+          label="Add a cost"
+          icon="add"
+          size="compact"
+          onPress={() => router.push('/add-cost')}
+        />
+
         {loading ? <ActivityIndicator color={colors.blue500} /> : null}
         {error ? <Text variant="error">{error}</Text> : null}
         {unreadable > 0 ? (
@@ -40,36 +78,57 @@ export default function Home() {
         {!loading && !error && visits.length === 0 ? (
           <Text variant="muted">No entries yet. Choose Add a cost to record a visit.</Text>
         ) : null}
-        {visits.slice(0, 5).map((v) => (
-          <View key={v.id} style={styles.entry}>
-            <Text variant="label">{v.hospitalName ?? v.visitType}</Text>
-            <Text variant="muted">
-              {v.date} · {formatCents(visitTotalCents(v))}
-            </Text>
-          </View>
-        ))}
       </View>
+
+      {visits.length > 0 ? (
+        <>
+          <Card accessibilityLabel="Costs this month" style={styles.monthCard}>
+            <View style={styles.monthText}>
+              <Text style={styles.small}>Costs this Month</Text>
+              <Text style={styles.amount}>{formatCents(thisMonthCents(visits, now))}</Text>
+              <Text variant="muted" style={styles.small}>
+                {monthRangeLabel(now)}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="View details of your costs"
+              hitSlop={12}
+              onPress={() => router.push('/costs')}
+              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+            >
+              <Text style={[styles.small, styles.linkText]}>View details</Text>
+              <Icon name="chevron" size={10} />
+            </Pressable>
+          </Card>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Recent Costs
+            </Text>
+            <View style={styles.rows}>
+              {visits.slice(0, RECENT_COUNT).map((v) => (
+                <CostRow key={v.id} visit={v} />
+              ))}
+            </View>
+          </View>
+        </>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
-    padding: space[24],
-    gap: space[8],
-  },
-  amount: { fontFamily: 'Inter-700', fontSize: fontSize.amount, color: colors.blue500 },
+  cards: { gap: space[16] },
   section: { gap: space[12] },
-  entry: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
-    padding: space[16],
-    gap: space[4],
-  },
+  sectionHeader: { gap: space[8] },
+  sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
+  small: { fontSize: 12, lineHeight: 16 },
+  monthCard: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  monthText: { flex: 1, gap: space[4] },
+  amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },
+  linkText: { color: colors.blue500 },
+  pressed: { opacity: 0.6 },
+  rows: { gap: space[8] },
 });

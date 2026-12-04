@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { VisitsProvider } from '@/api/visits';
 import Home from '@/app/(tabs)/index';
+import { localToday, type Visit } from '@/domain/visit';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
@@ -44,5 +46,54 @@ describe('Home', () => {
     await renderHome(client);
     expect(await screen.findByText('Could not reach EmPOWER')).toBeOnTheScreen();
     expect(screen.queryByText(/No entries yet/)).not.toBeOnTheScreen();
+  });
+
+  it('greets the participant by name', async () => {
+    await renderHome(createMockEmpowerClient());
+    expect(await screen.findByText(/^Good (morning|afternoon|evening), Alex$/)).toBeOnTheScreen();
+  });
+
+  it('opens Add a cost', async () => {
+    await renderHome(createMockEmpowerClient());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a cost' }));
+    expect(router.push).toHaveBeenCalledWith('/add-cost');
+  });
+
+  it('shows the questionnaire reminders, switched off until they are built', async () => {
+    await renderHome(createMockEmpowerClient());
+    expect(await screen.findByRole('button', { name: 'Start questionnaire' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start check-in' })).toBeDisabled();
+  });
+});
+
+describe('Home with entries', () => {
+  // Fictional entries: one this month, one long ago.
+  const visit = (id: string, date: string, amountCents: number): Visit => ({
+    id,
+    category: 'pharmacy',
+    visitType: 'Pharmacy',
+    date,
+    costCoverage: 'Out of pocket',
+    expenses: [{ type: 'Parking', amountCents }],
+    createdAt: '',
+  });
+  const visits = [visit('1', localToday(), 1850), visit('2', '2020-01-15', 1200)];
+
+  it('adds up only this month in Costs this Month', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    const card = await screen.findByLabelText('Costs this month');
+    expect(card).toHaveTextContent(/\$18\.50/);
+    expect(card).not.toHaveTextContent(/\$30\.50/);
+  });
+
+  it('lists recent costs with a readable date', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    expect(await screen.findByLabelText('Pharmacy, January 15, 2020, $12.00')).toBeOnTheScreen();
+  });
+
+  it('opens the Costs tab from View details', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    await fireEvent.press(await screen.findByRole('link', { name: 'View details of your costs' }));
+    expect(router.push).toHaveBeenCalledWith('/costs');
   });
 });

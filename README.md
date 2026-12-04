@@ -36,7 +36,8 @@ To add a package, use `npx expo install <package>` so its version matches the Ex
 ```
 src/
   app/            Screens (Expo Router: every file is a route)
-  components/     Shared UI: fields, buttons, screen layout, visit form
+    (tabs)/       Home, Costs and Account, with the bottom tab bar
+  components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, visit form
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
     visits.tsx    Loads and saves the participant's visits
@@ -80,8 +81,11 @@ Carried over into the app so far:
 - Visit categories and types, cost coverage, tests/procedures and expense types
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income)
-- Colour, spacing and radius tokens, and the Inter font
-- Home cost summary and recent entries, and the healthcare-visit flow with the prototype's rules:
+- Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
+- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Costs this Month
+  and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
+  entries dated this month; the prototype added up every entry.
+- The healthcare-visit flow with the prototype's rules:
   questions start unanswered, follow-ups appear only after Yes, all visible questions are
   required, pharmacy skips the paid-employment question, and an empty cost is "not answered",
   never zero
@@ -92,7 +96,10 @@ From the prototype:
 
 - Medication and refill entry (with label photo preview)
 - Assistance-hours questions on the expenses step
-- Initial questionnaire and three-month check-in, with Home reminder cards
+- Initial questionnaire and three-month check-in (their Home reminders are shown, with the
+  buttons switched off)
+- Home's "possible healthcare visits detected" and "appointment today" reminders
+- A details screen for each entry, and the Costs and Account tabs beyond a simple list
 - Calendar date picker (dates are typed as YYYY-MM-DD for now)
 - Detected-visit confirmation flow
 

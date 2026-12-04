@@ -2,8 +2,9 @@ import type { NewVisit, Visit } from '@/domain/visit';
 
 import { EmpowerError, type EmpowerClient, type Session, type SignInCredentials } from './types';
 
+// A fictional participant. Alex is the name the prototype's Home greets.
 const DEMO_SESSION: Session = {
-  participant: { id: 'demo-participant', displayName: 'Demo participant' },
+  participant: { id: 'demo-participant', displayName: 'Alex' },
   accessToken: 'mock-token',
 };
 
