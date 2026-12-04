@@ -1,4 +1,5 @@
 import type { Medication, NewMedication } from '@/domain/medication';
+import type { NewQuestionnaire, Questionnaire } from '@/domain/questionnaire';
 import type { NewVisit, Visit } from '@/domain/visit';
 
 import { EmpowerError, type EmpowerClient, type Session, type SignInCredentials } from './types';
@@ -14,6 +15,7 @@ type Options = {
   signedIn?: boolean;
   visits?: Visit[];
   medications?: Medication[];
+  questionnaires?: Questionnaire[];
   /** Artificial delay in ms, to exercise loading states. */
   latency?: number;
 };
@@ -26,7 +28,8 @@ export function createMockEmpowerClient(options: Options = {}): EmpowerClient {
   let session: Session | null = options.signedIn === false ? null : DEMO_SESSION;
   let visits: Visit[] = [...(options.visits ?? [])];
   let medications: Medication[] = [...(options.medications ?? [])];
-  let nextId = visits.length + medications.length + 1;
+  let questionnaires: Questionnaire[] = [...(options.questionnaires ?? [])];
+  let nextId = visits.length + medications.length + questionnaires.length + 1;
   const wait = () =>
     options.latency ? new Promise((r) => setTimeout(r, options.latency)) : Promise.resolve();
 
@@ -98,6 +101,22 @@ export function createMockEmpowerClient(options: Options = {}): EmpowerClient {
       await wait();
       requireSession();
       medications = medications.filter((m) => m.id !== id);
+    },
+    async listQuestionnaires() {
+      await wait();
+      requireSession();
+      return [...questionnaires];
+    },
+    async submitQuestionnaire(questionnaire: NewQuestionnaire) {
+      await wait();
+      requireSession();
+      const saved: Questionnaire = {
+        ...questionnaire,
+        id: `questionnaire-${nextId++}`,
+        submittedAt: new Date().toISOString(),
+      };
+      questionnaires = [...questionnaires, saved];
+      return saved;
     },
   };
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Medication, NewMedication } from '@/domain/medication';
+import type { NewQuestionnaire, Questionnaire } from '@/domain/questionnaire';
 import type { NewVisit, Visit } from '@/domain/visit';
 
 /**
@@ -24,6 +25,10 @@ export interface EmpowerClient {
   listMedications(): Promise<MedicationList>;
   createMedication(medication: NewMedication): Promise<Medication>;
   deleteMedication(id: string): Promise<void>;
+
+  /** Finished questionnaires (intake and check-ins), so Home knows which are still due. */
+  listQuestionnaires(): Promise<Questionnaire[]>;
+  submitQuestionnaire(questionnaire: NewQuestionnaire): Promise<Questionnaire>;
 }
 
 /**

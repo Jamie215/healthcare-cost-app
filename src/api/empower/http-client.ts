@@ -1,6 +1,11 @@
 import type { z } from 'zod';
 
 import { medicationSchema, type Medication, type NewMedication } from '@/domain/medication';
+import {
+  questionnaireSchema,
+  type NewQuestionnaire,
+  type Questionnaire,
+} from '@/domain/questionnaire';
 import { visitSchema, type NewVisit } from '@/domain/visit';
 
 import {
@@ -168,6 +173,22 @@ export function createHttpEmpowerClient(
     },
     async deleteMedication(id: string) {
       await send(`/medications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    async listQuestionnaires(): Promise<Questionnaire[]> {
+      const reply = await send('/questionnaires');
+      return checkList(questionnaireSchema, reply, 'questionnaire').records;
+    },
+    async submitQuestionnaire(questionnaire: NewQuestionnaire): Promise<Questionnaire> {
+      const reply = await send('/questionnaires', {
+        method: 'POST',
+        body: JSON.stringify(questionnaire),
+      });
+      return check(
+        questionnaireSchema,
+        reply,
+        "Your answers were sent, but EmPOWER's reply wasn't understood. Please let the study " +
+          'team know before answering again.',
+      );
     },
   };
 }

@@ -118,6 +118,32 @@ describe('checking EmPOWER replies', () => {
     expect(requestedUrl()).toBe('https://example.org/medications');
   });
 
+  it('reads questionnaires, skipping unreadable ones', async () => {
+    const intake = {
+      id: 'questionnaire-1',
+      kind: 'intake',
+      submittedAt: '2026-12-01T12:00:00.000Z',
+      answers: { employed: false, retired: true, income: 'Prefer not to answer' },
+    };
+    reply([intake, { ...intake, id: 'questionnaire-2', kind: 'survey' }]);
+    expect(await client().listQuestionnaires()).toEqual([intake]);
+    expect(requestedUrl()).toBe('https://example.org/questionnaires');
+  });
+
+  it('sends a finished questionnaire and checks the reply', async () => {
+    const answers = { employed: false, retired: true, income: 'Prefer not to answer' };
+    reply({ id: 'questionnaire-1', kind: 'intake', submittedAt: '2026-12-01', answers });
+    await client().submitQuestionnaire({ kind: 'intake', answers });
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ kind: 'intake', answers });
+
+    reply({ ok: true });
+    await expect(client().submitQuestionnaire({ kind: 'intake', answers })).rejects.toThrow(
+      /Your answers were sent/,
+    );
+  });
+
   it('checks the sign-in reply', async () => {
     reply({ participant: { id: 'p-1', displayName: 'Demo' } }); // no access token
     await expect(client().signIn({ username: 'demo', password: 'demo' })).rejects.toMatchObject({

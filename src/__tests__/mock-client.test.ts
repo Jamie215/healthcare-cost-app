@@ -45,6 +45,17 @@ describe('mock EmPOWER client', () => {
     expect((await client.listMedications()).medications).toEqual([]);
   });
 
+  it('saves and lists questionnaires', async () => {
+    const client = createMockEmpowerClient();
+    const saved = await client.submitQuestionnaire({
+      kind: 'intake',
+      answers: { employed: false, retired: true, income: 'Prefer not to answer' },
+    });
+    expect(saved).toMatchObject({ kind: 'intake', id: expect.any(String) });
+    expect(Date.parse(saved.submittedAt)).not.toBeNaN();
+    expect(await client.listQuestionnaires()).toEqual([saved]);
+  });
+
   it('rejects data calls when signed out', async () => {
     const client = createMockEmpowerClient({ signedIn: false });
     await expect(client.listVisits()).rejects.toBeInstanceOf(EmpowerError);
