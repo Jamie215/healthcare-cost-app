@@ -13,6 +13,7 @@ import {
   type VisitCategory,
 } from '@/data/visit-types';
 
+import { typedToIso } from './dates';
 import { parseHundredths } from './number-input';
 
 /**
@@ -41,8 +42,23 @@ export function localToday(now = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** A date as typed on a form: MM/DD/YYYY, as in the prototype, and a real calendar day. */
+const typedDate = z
+  .string()
+  .regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Enter a date as MM/DD/YYYY')
+  .refine((s) => {
+    const iso = typedToIso(s);
+    return iso === null || isRealDate(iso);
+  }, 'Enter a valid date');
+
+/** A typed date as YYYY-MM-DD. Only for dates the schema has already checked. */
+const iso = (typed: string | undefined) => typedToIso(typed ?? '')!;
+
 // YYYY-MM-DD strings sort in date order, so dates can be compared as plain text.
-const visitDate = isoDate.refine((s) => s <= localToday(), "The visit date can't be in the future");
+const visitDate = typedDate.refine((s) => {
+  const date = typedToIso(s);
+  return date === null || date <= localToday();
+}, "The visit date can't be in the future");
 
 const yesNo = z.enum(['yes', 'no'], { error: 'Choose Yes or No' });
 
@@ -141,9 +157,9 @@ export const visitFormSchema = z
     if (asks(c, 'overnight')) {
       check(yesNo, v.admitted, ['admitted']);
       if (v.admitted === 'yes') {
-        const inOk = check(isoDate, v.admissionDate ?? '', ['admissionDate']);
-        const outOk = check(isoDate, v.dischargeDate ?? '', ['dischargeDate']);
-        if (inOk && outOk && v.dischargeDate! < v.admissionDate!) {
+        const inOk = check(typedDate, v.admissionDate ?? '', ['admissionDate']);
+        const outOk = check(typedDate, v.dischargeDate ?? '', ['dischargeDate']);
+        if (inOk && outOk && iso(v.dischargeDate) < iso(v.admissionDate)) {
           ctx.addIssue({
             code: 'custom',
             path: ['dischargeDate'],
@@ -181,8 +197,8 @@ export const visitFormSchema = z
         ]);
         // The appointment may be past or future (visits are often recorded later), but not
         // before the visit that led to the referral.
-        const appointmentOk = check(isoDate, v.appointmentDate ?? '', ['appointmentDate']);
-        if (dateOk && appointmentOk && v.appointmentDate! < v.date!) {
+        const appointmentOk = check(typedDate, v.appointmentDate ?? '', ['appointmentDate']);
+        if (dateOk && appointmentOk && iso(v.appointmentDate) < iso(v.date)) {
           ctx.addIssue({
             code: 'custom',
             path: ['appointmentDate'],
@@ -320,15 +336,15 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
   return {
     category: c,
     visitType: v.visitType!,
-    date: v.date!,
+    date: iso(v.date),
     hospitalName: asks(c, 'hospitalName') ? trimmed(v.hospitalName) : undefined,
     reason: asks(c, 'reason') ? trimmed(v.reason) : undefined,
     kneeRelated: KNEE_VISIT_CATEGORIES.includes(c) ? v.kneeRelated : undefined,
     hospitalStay:
       asks(c, 'overnight') && v.admitted === 'yes'
         ? {
-            admissionDate: v.admissionDate!,
-            dischargeDate: v.dischargeDate!,
+            admissionDate: iso(v.admissionDate),
+            dischargeDate: iso(v.dischargeDate),
             majorProcedure: trimmed(v.majorProcedure),
           }
         : undefined,
@@ -346,7 +362,7 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
       asks(c, 'employment') && v.timeOffWork === 'yes' ? hours(v.timeOffWorkHours) : undefined,
     referral:
       asks(c, 'referral') && v.referred === 'yes'
-        ? { test: v.referredFor ?? '', appointmentDate: v.appointmentDate ?? '' }
+        ? { test: v.referredFor!, appointmentDate: iso(v.appointmentDate) }
         : undefined,
     expenses:
       v.hadExpenses === 'yes'

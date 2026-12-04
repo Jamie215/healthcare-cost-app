@@ -29,9 +29,15 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 
 /** Answers a pharmacy visit's first page (date, no tests) and turns to the second. */
 async function answerFirstPage() {
-  await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
+  await fireEvent.changeText(screen.getByLabelText('Date of visit'), '11/03/2026');
   await fireEvent.press(screen.getByText('No'));
   await press('Next');
+}
+
+/** Opens a dropdown and picks one of its options. */
+async function choose(dropdown: string, option: string) {
+  await press(dropdown);
+  await fireEvent.press(screen.getByRole('radio', { name: option }));
 }
 
 /** On the second page: Yes or No for the expenses question (0) or the assistance one (1). */
@@ -43,7 +49,7 @@ describe('VisitForm', () => {
     const client = createMockEmpowerClient();
     await renderForm(client);
     await press('Next');
-    expect(await screen.findByText('Enter a date as YYYY-MM-DD')).toBeOnTheScreen();
+    expect(await screen.findByText('Enter a date as MM/DD/YYYY')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save visit' })).not.toBeOnTheScreen();
   });
 
@@ -88,12 +94,12 @@ describe('VisitForm', () => {
       category: 'clinic',
       visitType: 'Sleep Disorder Clinic',
     });
-    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '2026-11-03');
+    await fireEvent.changeText(screen.getByLabelText('Date of visit'), '11/03/2026');
     await fireEvent.changeText(screen.getByLabelText('Cost of visit'), '75');
     await fireEvent.press(
       screen.getByRole('checkbox', { name: 'Visit was related to knee replacement' }),
     );
-    await fireEvent.press(screen.getByText('Out of pocket'));
+    await choose('Type of cost', 'Out of pocket');
     await fireEvent.press(screen.getByText('No'));
     await press('Next');
     expect(await screen.findByText(/^5\. Did you incur any other expenses/)).toBeOnTheScreen();
@@ -126,6 +132,37 @@ describe('VisitForm', () => {
     expect(screen.getByText(/^4\. Did you take any time off/)).toBeOnTheScreen();
   });
 
+  it('formats a typed date, and picks one from the calendar', async () => {
+    await renderForm(createMockEmpowerClient());
+    const date = screen.getByLabelText('Date of visit');
+    // A number keypad has no "/" key, so the slashes are added while typing.
+    await fireEvent.changeText(date, '1103');
+    expect(date).toHaveDisplayValue('11/03');
+    await fireEvent.changeText(date, '11032026');
+    expect(date).toHaveDisplayValue('11/03/2026');
+
+    await press('Choose date of visit');
+    expect(screen.getByText('November 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tuesday, November 3, 2026' })).toBeSelected();
+    await press('Thursday, November 5, 2026');
+    expect(date).toHaveDisplayValue('11/05/2026');
+  });
+
+  it('does not offer future days for the visit date', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 20, 12), doNotFake: ['setTimeout'] });
+    try {
+      await renderForm(createMockEmpowerClient());
+      await press('Choose date of visit');
+      expect(screen.getByRole('button', { name: 'Friday, November 20, 2026' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Saturday, November 21, 2026' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
+      await press('Choose today');
+      expect(screen.getByLabelText('Date of visit')).toHaveDisplayValue('11/20/2026');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('ignores a visit type that does not belong to the category', async () => {
     await renderForm(createMockEmpowerClient(), { category: 'hospital', visitType: 'Pharmacy' });
     expect(screen.getByRole('radio', { name: 'Emergency Care' })).toBeOnTheScreen();
@@ -144,7 +181,7 @@ describe('VisitForm', () => {
     expect(screen.getByText(/^3a\. Please specify, with approximate costs:/)).toBeOnTheScreen();
     await answer('No', 1);
     await press('Add expense');
-    await fireEvent.press(screen.getByText('Parking'));
+    await choose('Expense 1 type', 'Parking');
     // A French-language keypad types a comma; it must still save as $12.50.
     await fireEvent.changeText(screen.getByLabelText('Expense 1 cost'), '12,5');
     await press('Save visit');
@@ -161,7 +198,7 @@ describe('VisitForm', () => {
     await renderForm(createMockEmpowerClient());
     await answerFirstPage();
     await press('Go back');
-    expect(await screen.findByDisplayValue('2026-11-03')).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('11/03/2026')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'No' })).toBeChecked();
   });
 

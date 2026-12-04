@@ -17,7 +17,13 @@ import {
   type VisitCategory,
   type VisitQuestion,
 } from '@/data/visit-types';
-import { emptyVisitForm, toNewVisit, visitFormSchema, type VisitFormValues } from '@/domain/visit';
+import {
+  emptyVisitForm,
+  localToday,
+  toNewVisit,
+  visitFormSchema,
+  type VisitFormValues,
+} from '@/domain/visit';
 import { colors, space } from '@/theme/tokens';
 
 import { Button } from './button';
@@ -25,8 +31,10 @@ import { Question } from './fields';
 import {
   FormCheckbox,
   FormChoice,
+  FormDateField,
   FormDecimalField,
   FormMoneyField,
+  FormSelect,
   FormTextField,
   FormYesNo,
 } from './form-fields';
@@ -172,20 +180,17 @@ export function VisitForm({
             />
             {admitted === 'yes' ? (
               <FollowUps>
-                {/* TODO: the calendar picker. */}
-                <FormTextField
+                <FormDateField
                   control={control}
                   name="admissionDate"
                   label="Admission date"
                   number={`${n}a`}
-                  placeholder="YYYY-MM-DD"
                 />
-                <FormTextField
+                <FormDateField
                   control={control}
                   name="dischargeDate"
                   label="Discharge date"
                   number={`${n}b`}
-                  placeholder="YYYY-MM-DD"
                 />
                 <FormTextField
                   control={control}
@@ -221,12 +226,13 @@ export function VisitForm({
             />
             {testsDone === 'yes' ? (
               <FollowUps>
-                <FormChoice
+                <FormSelect
                   control={control}
                   name="testDone"
                   label="Tests/procedure done"
                   number={`${n}a`}
                   options={TESTS_AND_PROCEDURES}
+                  placeholder="Select a test/procedure"
                 />
                 {KNEE_TEST_CATEGORIES.includes(category) ? (
                   <FormCheckbox
@@ -256,12 +262,13 @@ export function VisitForm({
         );
       case 'costType':
         return (
-          <FormChoice
+          <FormSelect
             control={control}
             name="costCoverage"
             label="Type of cost"
             number={n}
             options={COST_COVERAGE}
+            placeholder="Select type of cost"
           />
         );
       case 'referral':
@@ -275,19 +282,19 @@ export function VisitForm({
             />
             {referred === 'yes' ? (
               <FollowUps>
-                <FormChoice
+                <FormSelect
                   control={control}
                   name="referredFor"
                   label="Test/procedure referred for"
                   number={`${n}a`}
                   options={TESTS_AND_PROCEDURES}
+                  placeholder="Select a test/procedure"
                 />
-                <FormTextField
+                <FormDateField
                   control={control}
                   name="appointmentDate"
                   label="Date of appointment"
                   number={`${n}b`}
-                  placeholder="YYYY-MM-DD"
                 />
               </FollowUps>
             ) : null}
@@ -330,13 +337,12 @@ export function VisitForm({
           options={VISIT_CATEGORIES[category].types}
         />
       )}
-      {/* TODO: the calendar picker. */}
-      <FormTextField
+      <FormDateField
         control={control}
         name="date"
         label="Date of visit"
         number={1}
-        placeholder="YYYY-MM-DD"
+        max={localToday()}
       />
       {questions.map((q, i) => (
         <View key={q} style={styles.question}>
@@ -367,30 +373,36 @@ export function VisitForm({
             error={formState.errors.expenses?.message}
           >
             {expenses.fields.map((row, i) => (
+              // As in the prototype: the type, the cost and a remove button on one line.
               <View key={row.id} style={styles.expenseRow}>
-                <View style={styles.expenseTitle}>
-                  <Text variant="button">Expense {i + 1}</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove expense ${i + 1}`}
-                    hitSlop={12}
-                    onPress={() => expenses.remove(i)}
-                    style={({ pressed }) => pressed && styles.pressed}
-                  >
-                    <Icon name="delete" size={18} color={colors.muted} />
-                  </Pressable>
+                <View style={styles.expenseType}>
+                  <FormSelect
+                    control={control}
+                    name={`expenses.${i}.type`}
+                    label={`Expense ${i + 1} type`}
+                    labelHidden
+                    options={EXPENSE_TYPES}
+                    placeholder="Select a type"
+                  />
                 </View>
-                <FormChoice
-                  control={control}
-                  name={`expenses.${i}.type`}
-                  label={`Expense ${i + 1} type`}
-                  options={EXPENSE_TYPES}
-                />
-                <FormMoneyField
-                  control={control}
-                  name={`expenses.${i}.amount`}
-                  label={`Expense ${i + 1} cost`}
-                />
+                <View style={styles.expenseCost}>
+                  <FormMoneyField
+                    control={control}
+                    name={`expenses.${i}.amount`}
+                    label={`Expense ${i + 1} cost`}
+                    labelHidden
+                    hideCurrency
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove expense ${i + 1}`}
+                  hitSlop={8}
+                  onPress={() => expenses.remove(i)}
+                  style={({ pressed }) => [styles.expenseRemove, pressed && styles.pressed]}
+                >
+                  <Icon name="delete" size={18} color={colors.muted} />
+                </Pressable>
               </View>
             ))}
             <Button
@@ -517,11 +529,9 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderLeftColor: colors.blue300,
   },
-  expenseRow: {
-    gap: space[12],
-    paddingBottom: space[16],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  expenseTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  expenseRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  expenseType: { flex: 2 },
+  expenseCost: { flex: 1, minWidth: 95 },
+  // As tall as the boxes beside it, so the icon lines up with them.
+  expenseRemove: { width: 22, height: 43, alignItems: 'center', justifyContent: 'center' },
 });

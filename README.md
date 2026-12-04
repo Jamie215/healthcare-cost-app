@@ -103,6 +103,12 @@ Carried over into the app so far:
   | Rehabilitation                  | Reason, tests/imaging, time off work                                                                |
   | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                 |
 
+  Dates are typed as MM/DD/YYYY, as in the prototype (the slashes are added while typing), or
+  picked from a calendar with the button at the end of the box. Days after today can't be
+  picked for the visit date. Records still store dates as YYYY-MM-DD. Longer option lists
+  (tests and procedures, type of cost, expense type) are dropdowns that open a list from the
+  bottom of the screen; each expense's type and cost sit on one line.
+
   The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
   for hospital visits). They are placeholders from the prototype: unticked is saved as "no".
   The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
@@ -112,13 +118,11 @@ Carried over into the app so far:
 From the prototype:
 
 - Medication and refill entry (with label photo preview)
-- Dropdowns for option lists (the app shows them as buttons for now)
 - The "Did you get any medications?" card on the Visit saved screen
 - Initial questionnaire and three-month check-in (their Home reminders are shown, with the
   buttons switched off)
 - Home's "possible healthcare visits detected" and "appointment today" reminders
 - A details screen for each entry, and the Costs and Account tabs beyond a simple list
-- Calendar date picker (dates are typed as YYYY-MM-DD for now)
 - Detected-visit confirmation flow
 
 Before study use (from the handoff document):

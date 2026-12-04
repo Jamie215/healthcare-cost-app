@@ -4,7 +4,7 @@ const base = (overrides: Partial<VisitFormValues> = {}): VisitFormValues =>
   ({
     ...emptyVisitForm('primary'),
     visitType: 'Family Doctor',
-    date: '2026-11-02',
+    date: '11/02/2026',
     reason: 'Knee check-up',
     timeOffWork: 'no',
     referred: 'no',
@@ -53,7 +53,7 @@ describe('visit form rules', () => {
   it('does not ask pharmacy visits about paid employment', () => {
     const pharmacy = {
       ...emptyVisitForm('pharmacy'),
-      date: '2026-11-02',
+      date: '11/02/2026',
       testsDone: 'no',
       hadExpenses: 'no',
       assisted: 'no',
@@ -65,7 +65,7 @@ describe('visit form rules', () => {
     const hospital = {
       ...emptyVisitForm('hospital'),
       visitType: 'Hospital',
-      date: '2026-11-02',
+      date: '11/02/2026',
       reason: 'Fall',
       admitted: 'no',
       testsDone: 'no',
@@ -93,7 +93,7 @@ describe('visit form rules', () => {
     const hospital = (o: Partial<VisitFormValues>) =>
       errorPaths({
         ...emptyVisitForm('hospital', 'Hospital'),
-        date: '2026-11-02',
+        date: '11/02/2026',
         hospitalName: 'Example Hospital',
         reason: 'Fall',
         admitted: 'no',
@@ -105,11 +105,11 @@ describe('visit form rules', () => {
       } as VisitFormValues);
     expect(hospital({ admitted: 'yes' })).toEqual(['admissionDate', 'dischargeDate']);
     expect(
-      hospital({ admitted: 'yes', admissionDate: '2026-11-05', dischargeDate: '2026-11-03' }),
+      hospital({ admitted: 'yes', admissionDate: '11/05/2026', dischargeDate: '11/03/2026' }),
     ).toEqual(['dischargeDate']);
     // The major surgery/procedure question is optional.
     expect(
-      hospital({ admitted: 'yes', admissionDate: '2026-11-02', dischargeDate: '2026-11-03' }),
+      hospital({ admitted: 'yes', admissionDate: '11/02/2026', dischargeDate: '11/03/2026' }),
     ).toEqual([]);
     expect(hospital({ testsDone: 'yes' })).toEqual(['testDone']);
   });
@@ -122,11 +122,11 @@ describe('visit form rules', () => {
   });
 
   it('rejects dates that are not on the calendar', () => {
-    for (const date of ['2026-02-30', '2026-02-31', '2026-04-31', '2026-13-01', '2026-00-10']) {
+    for (const date of ['02/30/2026', '02/31/2026', '04/31/2026', '13/01/2026', '00/10/2026']) {
       expect(errorPaths(base({ date }))).toContain('date');
     }
-    expect(errorPaths(base({ date: '2024-02-29' }))).toEqual([]); // leap year
-    expect(errorPaths(base({ date: '2025-02-29' }))).toContain('date');
+    expect(errorPaths(base({ date: '02/29/2024' }))).toEqual([]); // leap year
+    expect(errorPaths(base({ date: '02/29/2025' }))).toContain('date');
   });
 
   it('accepts amounts with up to two decimal places', () => {
@@ -173,7 +173,7 @@ describe('visit form rules', () => {
   it('saves the cost of a clinic visit in cents, with the type of cost', () => {
     const saved = toNewVisit({
       ...emptyVisitForm('clinic', 'Sleep Disorder Clinic'),
-      date: '2026-11-02',
+      date: '11/02/2026',
       visitCost: '75',
       costCoverage: 'Out of pocket',
       kneeRelated: true,
