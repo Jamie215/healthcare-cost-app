@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { useVisits } from '@/api/visits';
@@ -24,7 +24,8 @@ import {
   visitFormSchema,
   type VisitFormValues,
 } from '@/domain/visit';
-import { previousAnswers } from '@/domain/suggestions';
+import { searchHospitals } from '@/data/search';
+import { previousAnswers, withPreviousAnswers, type Suggestion } from '@/domain/suggestions';
 import { colors, space } from '@/theme/tokens';
 
 import { Button } from './button';
@@ -36,10 +37,10 @@ import {
   FormDecimalField,
   FormMoneyField,
   FormSelect,
+  FormSuggestionField,
   FormTextField,
   FormYesNo,
 } from './form-fields';
-import { HospitalField } from './hospital-field';
 import { CATEGORY_ICONS, Icon } from './icon';
 import { Screen } from './screen';
 import { Text } from './text';
@@ -68,6 +69,21 @@ const DETAILS: FieldPath<VisitFormValues>[] = [
 ];
 
 const KNEE_VISIT = 'Visit was related to knee replacement';
+
+const NO_HOSPITAL_MATCH = 'No suggestions found. You can enter the hospital name manually.';
+
+/**
+ * Suggests the 51 Ontario hospitals, with the participant's own earlier answers first.
+ * Participants can still type an unlisted place.
+ */
+const suggestHospitals =
+  (previous: readonly string[]) =>
+  (typed: string): Suggestion[] =>
+    withPreviousAnswers(
+      typed,
+      previous,
+      searchHospitals(typed).map((h) => ({ value: h.name, detail: `${h.city}, ${h.province}` })),
+    );
 
 /**
  * The healthcare-visit form, in two pages as in the prototype: the visit's details, then its
@@ -145,22 +161,15 @@ export function VisitForm({
   const render = (q: VisitQuestion, n: number): ReactNode => {
     switch (q) {
       case 'hospitalName':
-        // HospitalField has its own suggestion list, so it uses Controller directly.
         return (
-          <Controller
+          <FormSuggestionField
             control={control}
             name="hospitalName"
-            render={({ field, fieldState }) => (
-              <HospitalField
-                label="Name of hospital"
-                placeholder="Type the name here"
-                previous={previousHospitals}
-                number={n}
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                error={fieldState.error?.message}
-              />
-            )}
+            label="Name of hospital"
+            placeholder="Type the name here"
+            number={n}
+            suggest={suggestHospitals(previousHospitals)}
+            noMatchText={NO_HOSPITAL_MATCH}
           />
         );
       case 'reason':
@@ -211,20 +220,14 @@ export function VisitForm({
                   optional
                   placeholder="Type the surgery/procedure here"
                 />
-                <Controller
+                <FormSuggestionField
                   control={control}
                   name="dischargeTo"
-                  render={({ field, fieldState }) => (
-                    <HospitalField
-                      label="Discharge to"
-                      placeholder="Type the hospital here"
-                      previous={previousDischarges}
-                      number={`${n}d`}
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      error={fieldState.error?.message}
-                    />
-                  )}
+                  label="Discharge to"
+                  placeholder="Type the hospital here"
+                  number={`${n}d`}
+                  suggest={suggestHospitals(previousDischarges)}
+                  noMatchText={NO_HOSPITAL_MATCH}
                 />
               </FollowUps>
             ) : null}

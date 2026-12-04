@@ -92,6 +92,12 @@ describe('VisitForm', () => {
     expect(screen.getByRole('button', { name: /Mount Sinai Hospital/ })).toBeOnTheScreen();
   });
 
+  it('asks for the hospital name before turning the page', async () => {
+    await renderForm(createMockEmpowerClient(), { category: 'hospital', visitType: 'Hospital' });
+    await press('Next');
+    expect(await screen.findByText('Enter the name of the hospital')).toBeOnTheScreen();
+  });
+
   it('suggests hospitals from earlier visits first', async () => {
     // A fictional earlier visit.
     const earlier: Visit = {
