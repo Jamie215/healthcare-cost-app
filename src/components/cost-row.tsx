@@ -1,24 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { VisitCategory } from '@/data/visit-types';
 import { formatCents, visitTotalCents } from '@/domain/costs';
 import { formatLongDate } from '@/domain/dates';
 import type { Visit } from '@/domain/visit';
 import { colors, radius, space } from '@/theme/tokens';
 
-import { Icon, type IconName } from './icon';
+import { CATEGORY_ICONS, Icon } from './icon';
 import { Text } from './text';
-
-/** The same icon per visit category as the prototype's visit-type list. */
-const CATEGORY_ICONS: Record<VisitCategory, IconName> = {
-  hospital: 'hospital',
-  primary: 'primary',
-  specialist: 'specialist',
-  rehab: 'rehab',
-  clinic: 'clinic',
-  pharmacy: 'pharmacy',
-  other: 'other',
-};
 
 /** One entry in "Recent Costs": icon, name, date and amount. */
 export function CostRow({ visit }: { visit: Visit }) {
