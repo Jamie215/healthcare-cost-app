@@ -1,7 +1,7 @@
 import { ONTARIO_HOSPITALS } from '@/data/hospitals';
 import { MEDICATION_SUGGESTIONS } from '@/data/medications';
 import { searchHospitals, searchMedications } from '@/data/search';
-import { formatCents, summarizeCosts, visitTotalCents } from '@/domain/costs';
+import { formatCents, summarizeCosts, thisMonthCents, visitTotalCents } from '@/domain/costs';
 import type { Visit } from '@/domain/visit';
 
 describe('ported prototype data', () => {
@@ -59,5 +59,27 @@ describe('summarizeCosts', () => {
     expect(visitTotalCents(visit([10, 20]))).toBe(30);
     expect(formatCents(1250)).toBe('$12.50');
     expect(formatCents(30)).toBe('$0.30');
+  });
+});
+
+describe('thisMonthCents', () => {
+  const on = (date: string, amountCents: number): Visit => ({
+    id: date,
+    category: 'pharmacy',
+    visitType: 'Pharmacy',
+    date,
+    costCoverage: 'Out of pocket',
+    expenses: [{ type: 'Parking', amountCents }],
+    createdAt: '',
+  });
+
+  it('adds up only visits in the current month', () => {
+    const visits = [
+      on('2026-12-01', 100),
+      on('2026-12-31', 200),
+      on('2026-11-30', 400),
+      on('2025-12-15', 800),
+    ];
+    expect(thisMonthCents(visits, new Date(2026, 11, 4))).toBe(300);
   });
 });

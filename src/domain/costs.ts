@@ -1,4 +1,4 @@
-import type { Visit } from './visit';
+import { localToday, type Visit } from './visit';
 
 export type CostSummary = {
   /** Related expenses, in whole cents. */
@@ -31,6 +31,15 @@ export function summarizeCosts(visits: readonly Visit[]): CostSummary {
     visitCount: visits.length,
     hoursOffWork: sumHundredths(visits.map((v) => v.timeOffWorkHours ?? 0)),
   };
+}
+
+/**
+ * Related expenses of the visits dated in the current calendar month, in cents.
+ * (The prototype's "Costs this Month" added up every entry, whatever its date.)
+ */
+export function thisMonthCents(visits: readonly Visit[], now = new Date()): number {
+  const month = localToday(now).slice(0, 7); // "2026-12"
+  return sum(visits.filter((v) => v.date.startsWith(month)).map(visitTotalCents));
 }
 
 const currency = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });
