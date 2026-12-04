@@ -11,7 +11,6 @@ type MedicationsState = {
   unreadable: number;
   loading: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
   addMedication: (medication: NewMedication) => Promise<Medication>;
 };
 
@@ -24,7 +23,8 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
     const { medications, unreadable } = await client.listMedications();
     return { records: medications, unreadable };
   }, [client]);
-  const { records, unreadable, loading, error, refresh } = useRecordList(
+  // Newest first: a new medication goes to the top of the list.
+  const { records, unreadable, loading, error, add } = useRecordList(
     load,
     'Could not load your medications',
   );
@@ -32,15 +32,15 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
   const addMedication = useCallback(
     async (medication: NewMedication) => {
       const saved = await client.createMedication(medication);
-      await refresh();
+      add(saved);
       return saved;
     },
-    [client, refresh],
+    [client, add],
   );
 
   return (
     <MedicationsContext.Provider
-      value={{ medications: records, unreadable, loading, error, refresh, addMedication }}
+      value={{ medications: records, unreadable, loading, error, addMedication }}
     >
       {children}
     </MedicationsContext.Provider>

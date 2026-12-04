@@ -34,7 +34,7 @@ export function QuestionnairesProvider({ children }: { children: ReactNode }) {
     const records = await client.listQuestionnaires();
     return { records, unreadable: 0 };
   }, [client]);
-  const { records, loading, error, refresh } = useRecordList(
+  const { records, loading, error, add } = useRecordList(
     load,
     'Could not load your questionnaires',
   );
@@ -56,10 +56,10 @@ export function QuestionnairesProvider({ children }: { children: ReactNode }) {
       const saved = await client.submitQuestionnaire(questionnaire);
       setDrafts((d) => ({ ...d, [questionnaire.kind]: {} }));
       setSteps((s) => ({ ...s, [questionnaire.kind]: undefined }));
-      await refresh();
+      add(saved);
       return saved;
     },
-    [client, refresh],
+    [client, add],
   );
 
   return (
