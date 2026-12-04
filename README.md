@@ -39,11 +39,14 @@ src/
     (tabs)/       Home, Costs and Account, with the bottom tab bar
     visit/        Recording a healthcare visit
     medications/  Adding medications, refills and label photos
+    intake/       The intake questionnaire (2 steps)
+    checkin/      The 3-month check-in questionnaire (5 steps)
   components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
     visits.tsx    Loads and saves the participant's visits
     medications.tsx  Loads and saves the participant's medications
+    questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   theme/          Design tokens from the prototype
@@ -83,7 +86,7 @@ Carried over into the app so far:
 
 - Visit categories and types, types of cost, tests/procedures and expense types
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
-- Questionnaire option lists (employment, income)
+- Questionnaire option lists (employment, income, caregiving, assistance, living status)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
 - Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Costs this Month
   and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
@@ -136,12 +139,39 @@ Carried over into the app so far:
     review screen had an older, single-choice type of cost).
   - Doses take up to two decimals (0.25 mg); a smaller dose can use a smaller unit (125 mcg).
 
+- Questionnaires as in the prototype. Home shows a reminder for each one that is due; its
+  button reads "Continue questionnaire" once it has been started. Each step shows "Step 1 out
+  of 5" with a progress bar, Next (Finish on the last step) and Go back. The ✕ asks "Exit
+  questionnaire?" first. The same rules as visits hold: nothing is answered at first,
+  follow-ups appear only after the answer that opens them, every visible question is required,
+  and answers to questions that were hidden again are not saved.
+
+  - **Intake** (`src/app/intake/`): employment status and household income, then "What
+    medications are you currently taking?". Medications added there are ordinary medications,
+    saved through the same forms as "Add a cost"; the form's button reads "Save medication" and
+    goes back to the list. Finish sends the answers and shows "Intake questions completed".
+  - **3-month check-in** (`src/app/checkin/`): (1) employment changes, time off paid work and
+    household income; (2) time off homemaking and volunteering; (3) caregiving; (4) help from a
+    relative or friend, with the hours for each activity ticked; (5) changes in living status,
+    with funding and monthly charge for hired assistance. "Time off" questions take whole days
+    and hours (up to two decimals), or "None".
+
+  Where the app differs from the prototype, and why:
+
+  - The check-in comes back: Home asks again `CHECKIN_INTERVAL_DAYS` (90) days after the last
+    one. This number is a **placeholder** until the study team sets the schedule; the prototype
+    only hid the reminder once done. The intake is asked once.
+  - Answers on an unfinished questionnaire are kept in the app's memory only, as in the
+    prototype: closing the app loses them. Whether to keep them on the phone or in EmPOWER is
+    still to decide.
+  - Until EmPOWER says which questionnaires are done, Home shows no reminders, so nobody is
+    asked to answer one twice. A saved questionnaire the app can't read is left out, so Home
+    may then ask for it again.
+
 ## Still to build
 
 From the prototype:
 
-- Initial questionnaire and three-month check-in (their Home reminders are shown, with the
-  buttons switched off)
 - Home's "possible healthcare visits detected" and "appointment today" reminders
 - A details screen for each entry, and the Costs and Account tabs beyond a simple list
 - Detected-visit confirmation flow

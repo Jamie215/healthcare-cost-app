@@ -12,6 +12,7 @@ import type { Medication } from '@/domain/medication';
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), dismissTo: jest.fn(), push: jest.fn(), replace: jest.fn() },
   useIsFocused: () => true,
+  useLocalSearchParams: () => ({}),
 }));
 
 jest.mock('expo-image-picker', () => ({
@@ -125,6 +126,27 @@ describe('MedicationForm', () => {
     });
   });
 
+  it('goes back to the intake after saving, when opened from it', async () => {
+    const client = createMockEmpowerClient({ medications: [ASPIRIN] });
+    await render(
+      <EmpowerProvider client={client}>
+        <MedicationsProvider>
+          <LabelPhotoProvider>
+            <MedicationForm mode="refill" fromIntake />
+          </LabelPhotoProvider>
+        </MedicationsProvider>
+      </EmpowerProvider>,
+    );
+    await press('Select a previously logged medication to record a refill');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Aspirin' }));
+    await press('Type of cost (select all that apply)');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'OHIP' }));
+    await press('Done');
+    // The prototype's intake names the button "Save medication".
+    await press('Save medication');
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith('/intake/medications'));
+  });
+
   it('says so when there is nothing to refill yet', async () => {
     await renderForm(createMockEmpowerClient(), 'refill');
     expect(await screen.findByText(/You haven't logged any medications yet/)).toBeOnTheScreen();
@@ -160,7 +182,7 @@ describe('Upload label', () => {
     await press('Choose from photos');
     expect(await screen.findByLabelText('Your photo of the medication label')).toBeOnTheScreen();
     await press('Next');
-    expect(router.push).toHaveBeenCalledWith('/medications/review');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/medications/review', params: {} });
   });
 
   it('explains when the camera is not allowed', async () => {

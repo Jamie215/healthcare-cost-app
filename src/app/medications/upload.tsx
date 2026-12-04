@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
@@ -18,6 +18,8 @@ import { colors, radius, space } from '@/theme/tokens';
  */
 export default function Upload() {
   const photo = useLabelPhoto();
+  // Passed on, so the review form knows to go back to the intake afterwards.
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [message, setMessage] = useState<string | null>(null);
 
   const keep = (result: ImagePicker.ImagePickerResult) => {
@@ -57,7 +59,7 @@ export default function Upload() {
                 setMessage('Choose or take a medication label photo to continue.');
                 return;
               }
-              router.push('/medications/review');
+              router.push({ pathname: '/medications/review', params: from ? { from } : {} });
             }}
           />
           <Button label="Go back" variant="secondary" onPress={() => router.back()} />

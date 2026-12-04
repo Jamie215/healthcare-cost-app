@@ -3,8 +3,10 @@ import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { MedicationsProvider } from '@/api/medications';
+import { QuestionnairesProvider } from '@/api/questionnaires';
 import { VisitsProvider } from '@/api/visits';
 import Home from '@/app/(tabs)/index';
+import type { Questionnaire } from '@/domain/questionnaire';
 import { localToday, type Visit } from '@/domain/visit';
 
 jest.mock('expo-router', () => ({
@@ -17,7 +19,9 @@ async function renderHome(client: EmpowerClient) {
     <EmpowerProvider client={client}>
       <VisitsProvider>
         <MedicationsProvider>
-          <Home />
+          <QuestionnairesProvider>
+            <Home />
+          </QuestionnairesProvider>
         </MedicationsProvider>
       </VisitsProvider>
     </EmpowerProvider>,
@@ -70,10 +74,39 @@ describe('Home', () => {
     expect(screen.queryByRole('button', { name: 'Healthcare visit' })).not.toBeOnTheScreen();
   });
 
-  it('shows the questionnaire reminders, switched off until they are built', async () => {
+  it('starts each questionnaire that is due', async () => {
     await renderHome(createMockEmpowerClient());
-    expect(await screen.findByRole('button', { name: 'Start questionnaire' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Start check-in' })).toBeDisabled();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Start questionnaire' }));
+    expect(router.push).toHaveBeenCalledWith('/intake');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start check-in' }));
+    expect(router.push).toHaveBeenCalledWith('/checkin');
+  });
+
+  it('hides a questionnaire once it is done, until the next check-in is due', async () => {
+    // Fictional saved questionnaires; only the dates matter here.
+    const done = (kind: 'intake' | 'checkin', daysAgo: number) =>
+      ({
+        id: `${kind}-${daysAgo}`,
+        kind,
+        submittedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
+        answers: {},
+      }) as unknown as Questionnaire;
+    await renderHome(
+      createMockEmpowerClient({ questionnaires: [done('intake', 100), done('checkin', 10)] }),
+    );
+    await screen.findByText(/You haven't added any costs yet/);
+    expect(screen.queryByText('Complete your intake questions')).not.toBeOnTheScreen();
+    expect(screen.queryByText('3-Month Check-in')).not.toBeOnTheScreen();
+  });
+
+  it('shows no questionnaire reminders when they cannot be loaded', async () => {
+    const client: EmpowerClient = {
+      ...createMockEmpowerClient(),
+      listQuestionnaires: () => Promise.reject(new Error('Could not reach EmPOWER')),
+    };
+    await renderHome(client);
+    await screen.findByText(/You haven't added any costs yet/);
+    expect(screen.queryByRole('button', { name: 'Start questionnaire' })).not.toBeOnTheScreen();
   });
 });
 

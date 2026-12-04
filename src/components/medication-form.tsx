@@ -56,9 +56,15 @@ const TITLES: Record<MedicationFormMode, string> = {
 
 export function MedicationForm({
   mode,
-  onSaved = () => router.replace('/medications/saved'),
+  fromIntake = false,
+  onSaved = fromIntake
+    ? // The intake's medication step lists what was added; go straight back to it.
+      () => router.dismissTo('/intake/medications')
+    : () => router.replace('/medications/saved'),
 }: {
   mode: MedicationFormMode;
+  /** Opened from the intake questionnaire's "What medications are you currently taking?". */
+  fromIntake?: boolean;
   onSaved?: () => void;
 }) {
   const { medications, addMedication } = useMedications();
@@ -145,11 +151,21 @@ export function MedicationForm({
             <Button
               label="Retake photo"
               variant="secondary"
-              onPress={() => router.replace('/medications/upload')}
+              onPress={() =>
+                router.replace({
+                  pathname: '/medications/upload',
+                  params: fromIntake ? { from: 'intake' } : {},
+                })
+              }
             />
           </View>
         ) : showDetails ? (
-          <Button label="Add medication" onPress={save} disabled={formState.isSubmitting} />
+          <Button
+            // The prototype's intake says "Save medication"; "Add a cost" says "Add medication".
+            label={fromIntake ? 'Save medication' : 'Add medication'}
+            onPress={save}
+            disabled={formState.isSubmitting}
+          />
         ) : undefined
       }
     >
