@@ -191,6 +191,8 @@ Carried over from the prototype so far:
   - "Review information" asks the same questions as "Add a new medication" (the prototype's
     review screen had an older, single-choice type of cost).
   - Doses take up to two decimals (0.25 mg); a smaller dose can use a smaller unit (125 mcg).
+  - Refill is greyed out until a medication has been logged, with a line saying to add a new
+    medication first. The prototype offered it anyway, and it opened an empty list.
 
 - Questionnaires as in the prototype. Home shows a reminder for each one that is due; its
   button reads "Continue questionnaire" once it has been started. Each step shows "Step 1 out

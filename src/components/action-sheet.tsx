@@ -11,6 +11,11 @@ export type ActionChoice = {
   /** One line under the label, saying what the choice covers. */
   description?: string;
   icon?: IconName;
+  /**
+   * Shown greyed out and can't be chosen, such as Refill before anything is logged. Say why
+   * in `description`, so the participant knows what to do instead.
+   */
+  disabled?: boolean;
   onPress: () => void;
 };
 
@@ -40,6 +45,8 @@ export function ActionSheet({
             accessibilityRole="button"
             accessibilityLabel={c.label}
             accessibilityHint={c.description}
+            aria-disabled={c.disabled}
+            disabled={c.disabled}
             onPress={() => {
               // Closed first, so the sheet isn't left over the next screen.
               onClose();
@@ -49,6 +56,7 @@ export function ActionSheet({
               styles.row,
               i > 0 && styles.divider,
               pressed && styles.pressed,
+              c.disabled && styles.disabled,
             ]}
           >
             {c.icon ? (
@@ -64,7 +72,7 @@ export function ActionSheet({
                 </Text>
               ) : null}
             </View>
-            <Icon name="chevron" size={10} color={colors.muted} />
+            {c.disabled ? null : <Icon name="chevron" size={10} color={colors.muted} />}
           </Pressable>
         ))}
       </View>
@@ -83,6 +91,7 @@ const styles = StyleSheet.create({
   },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   pressed: { backgroundColor: colors.selectedTab, borderRadius: radius.input },
+  disabled: { opacity: 0.4 },
   iconCircle: {
     width: 40,
     height: 40,
