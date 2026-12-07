@@ -95,9 +95,53 @@ describe('checking EmPOWER replies', () => {
     reply({ ...record, id: undefined });
     const { id, createdAt, ...newVisit } = record;
     await expect(client().createVisit(newVisit as never)).rejects.toMatchObject({
-      message: expect.stringContaining('Check Recent entries before saving it again'),
+      message: expect.stringContaining('Check Recent Costs before saving it again'),
       details: ['id: Invalid input: expected string, received undefined'],
     });
+  });
+
+  it('reads medications the same way, skipping unreadable ones', async () => {
+    const medication = {
+      id: 'medication-1',
+      name: 'Aspirin',
+      dose: 325,
+      doseUnit: 'mg',
+      pillsPerDose: 1,
+      dosesPerDay: 1,
+      takenDaily: true,
+      costTypes: ['OHIP'],
+      source: 'typed',
+      createdAt: '2026-12-01T12:00:00.000Z',
+    };
+    reply([medication, { ...medication, id: 'medication-2', doseUnit: 'spoonfuls' }]);
+    expect(await client().listMedications()).toEqual({ medications: [medication], unreadable: 1 });
+    expect(requestedUrl()).toBe('https://example.org/medications');
+  });
+
+  it('reads questionnaires, skipping unreadable ones', async () => {
+    const intake = {
+      id: 'questionnaire-1',
+      kind: 'intake',
+      submittedAt: '2026-12-01T12:00:00.000Z',
+      answers: { employed: false, retired: true, income: 'Prefer not to answer' },
+    };
+    reply([intake, { ...intake, id: 'questionnaire-2', kind: 'survey' }]);
+    expect(await client().listQuestionnaires()).toEqual([intake]);
+    expect(requestedUrl()).toBe('https://example.org/questionnaires');
+  });
+
+  it('sends a finished questionnaire and checks the reply', async () => {
+    const answers = { employed: false, retired: true, income: 'Prefer not to answer' };
+    reply({ id: 'questionnaire-1', kind: 'intake', submittedAt: '2026-12-01', answers });
+    await client().submitQuestionnaire({ kind: 'intake', answers });
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ kind: 'intake', answers });
+
+    reply({ ok: true });
+    await expect(client().submitQuestionnaire({ kind: 'intake', answers })).rejects.toThrow(
+      /Your answers were sent/,
+    );
   });
 
   it('checks the sign-in reply', async () => {

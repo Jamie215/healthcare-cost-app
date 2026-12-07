@@ -6,13 +6,13 @@ import { VisitForm } from '@/components/visit-form';
 import { isVisitCategory } from '@/data/visit-types';
 
 export default function VisitDetailsRoute() {
-  const { category } = useLocalSearchParams<{ category: string }>();
+  const { category, type } = useLocalSearchParams<{ category: string; type?: string }>();
   if (!isVisitCategory(category)) {
     return (
-      <Screen back>
+      <Screen header={{ title: 'Healthcare visit details', leading: 'close' }}>
         <Text variant="error">Unknown visit category.</Text>
       </Screen>
     );
   }
-  return <VisitForm category={category} />;
+  return <VisitForm category={category} visitType={type} />;
 }

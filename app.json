@@ -32,6 +32,14 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to open your photos so you can choose a picture of a medication label.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can take a picture of a medication label.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

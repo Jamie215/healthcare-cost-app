@@ -1,16 +1,28 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
+import { MedicationsProvider } from '@/api/medications';
+import { QuestionnairesProvider } from '@/api/questionnaires';
 import { VisitsProvider } from '@/api/visits';
-import Home from '@/app/index';
+import Home from '@/app/(tabs)/index';
+import type { Questionnaire } from '@/domain/questionnaire';
+import { localToday, type Visit } from '@/domain/visit';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
+}));
 
 async function renderHome(client: EmpowerClient) {
   await render(
     <EmpowerProvider client={client}>
       <VisitsProvider>
-        <Home />
+        <MedicationsProvider>
+          <QuestionnairesProvider>
+            <Home />
+          </QuestionnairesProvider>
+        </MedicationsProvider>
       </VisitsProvider>
     </EmpowerProvider>,
   );
@@ -19,7 +31,7 @@ async function renderHome(client: EmpowerClient) {
 describe('Home', () => {
   it('shows the empty state when there are no entries', async () => {
     await renderHome(createMockEmpowerClient());
-    expect(await screen.findByText(/No entries yet/)).toBeOnTheScreen();
+    expect(await screen.findByText(/You haven't added any costs yet/)).toBeOnTheScreen();
   });
 
   it('says when saved entries could not be shown', async () => {
@@ -40,6 +52,99 @@ describe('Home', () => {
     };
     await renderHome(client);
     expect(await screen.findByText('Could not reach EmPOWER')).toBeOnTheScreen();
-    expect(screen.queryByText(/No entries yet/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/You haven't added any costs yet/)).not.toBeOnTheScreen();
+  });
+
+  it('greets the participant by name', async () => {
+    await renderHome(createMockEmpowerClient());
+    expect(await screen.findByText(/^Good (morning|afternoon|evening), Alex$/)).toBeOnTheScreen();
+  });
+
+  it('asks which kind of cost in a sheet, then opens the visit types or medications', async () => {
+    await renderHome(createMockEmpowerClient());
+    const add = await screen.findByRole('button', { name: 'Add a cost' });
+    await fireEvent.press(add);
+    expect(screen.getByRole('header', { name: 'Add a cost' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Healthcare visit' }));
+    expect(router.push).toHaveBeenCalledWith('/visit');
+    // Choosing closes the sheet, so it isn't left over the next screen.
+    expect(screen.queryByRole('header', { name: 'Add a cost' })).not.toBeOnTheScreen();
+    await fireEvent.press(add);
+    await fireEvent.press(screen.getByRole('button', { name: 'Medication' }));
+    expect(router.push).toHaveBeenCalledWith('/medications');
+  });
+
+  it('closes the Add a cost sheet without choosing', async () => {
+    await renderHome(createMockEmpowerClient());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a cost' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('header', { name: 'Add a cost' })).not.toBeOnTheScreen();
+  });
+
+  it('starts each questionnaire that is due', async () => {
+    await renderHome(createMockEmpowerClient());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Start questionnaire' }));
+    expect(router.push).toHaveBeenCalledWith('/intake');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start check-in' }));
+    expect(router.push).toHaveBeenCalledWith('/checkin');
+  });
+
+  it('hides a questionnaire once it is done, until the next check-in is due', async () => {
+    // Fictional saved questionnaires; only the dates matter here.
+    const done = (kind: 'intake' | 'checkin', daysAgo: number) =>
+      ({
+        id: `${kind}-${daysAgo}`,
+        kind,
+        submittedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
+        answers: {},
+      }) as unknown as Questionnaire;
+    await renderHome(
+      createMockEmpowerClient({ questionnaires: [done('intake', 100), done('checkin', 10)] }),
+    );
+    await screen.findByText(/You haven't added any costs yet/);
+    expect(screen.queryByText('Complete your intake questions')).not.toBeOnTheScreen();
+    expect(screen.queryByText('3-Month Check-in')).not.toBeOnTheScreen();
+  });
+
+  it('shows no questionnaire reminders when they cannot be loaded', async () => {
+    const client: EmpowerClient = {
+      ...createMockEmpowerClient(),
+      listQuestionnaires: () => Promise.reject(new Error('Could not reach EmPOWER')),
+    };
+    await renderHome(client);
+    await screen.findByText(/You haven't added any costs yet/);
+    expect(screen.queryByRole('button', { name: 'Start questionnaire' })).not.toBeOnTheScreen();
+  });
+});
+
+describe('Home with entries', () => {
+  // Fictional entries: one this month, one long ago.
+  const visit = (id: string, date: string, amountCents: number): Visit => ({
+    id,
+    category: 'pharmacy',
+    visitType: 'Pharmacy',
+    date,
+    costCoverage: 'Out of pocket',
+    expenses: [{ type: 'Parking', amountCents }],
+    createdAt: '',
+  });
+  const visits = [visit('1', localToday(), 1850), visit('2', '2020-01-15', 1200)];
+
+  it('adds up only this month in Costs this Month', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    const card = await screen.findByLabelText('Costs this month');
+    expect(card).toHaveTextContent(/\$18\.50/);
+    expect(card).not.toHaveTextContent(/\$30\.50/);
+  });
+
+  it('lists recent costs with a readable date', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    expect(await screen.findByLabelText('Pharmacy, January 15, 2020, $12.00')).toBeOnTheScreen();
+  });
+
+  it('opens the Costs tab from View details', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    await fireEvent.press(await screen.findByRole('link', { name: 'View details of your costs' }));
+    expect(router.push).toHaveBeenCalledWith('/costs');
   });
 });

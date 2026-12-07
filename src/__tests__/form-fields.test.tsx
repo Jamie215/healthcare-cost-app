@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Button } from '@/components/button';
+import { Question } from '@/components/fields';
+import { Text } from '@/components/text';
 import {
   FormChoice,
   FormDecimalField,
@@ -88,8 +90,28 @@ describe('form fields', () => {
 
   it('shows a selected choice', async () => {
     await render(<TestForm onValid={jest.fn()} />);
-    expect(screen.getByRole('radio', { name: 'Blue' })).not.toBeSelected();
+    expect(screen.getByRole('radio', { name: 'Blue' })).not.toBeChecked();
     await fireEvent.press(screen.getByText('Blue'));
-    expect(screen.getByRole('radio', { name: 'Blue' })).toBeSelected();
+    expect(screen.getByRole('radio', { name: 'Blue' })).toBeChecked();
+  });
+});
+
+describe('Question', () => {
+  it('shows its number and a required mark', async () => {
+    await render(
+      <Question label="Date of visit" number={1}>
+        <Text>answer</Text>
+      </Question>,
+    );
+    expect(screen.getByText('1. Date of visit *')).toBeOnTheScreen();
+  });
+
+  it('says when a question is optional, without the mark', async () => {
+    await render(
+      <Question label="Major surgery" number="2a" optional>
+        <Text>answer</Text>
+      </Question>,
+    );
+    expect(screen.getByText('2a. Major surgery (optional)')).toBeOnTheScreen();
   });
 });

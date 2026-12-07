@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, type ReactNode } from 'react';
 
 import type { NewVisit, Visit } from '@/domain/visit';
 
-import { useEmpower, type VisitList } from './empower';
+import { useEmpower } from './empower';
+import { useRecordList } from './record-list';
 
 type VisitsState = {
   visits: Visit[];
@@ -10,72 +11,38 @@ type VisitsState = {
   unreadable: number;
   loading: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
   addVisit: (visit: NewVisit) => Promise<Visit>;
 };
 
 const VisitsContext = createContext<VisitsState | null>(null);
 
+/** Newest visit date first, as EmPOWER lists them. */
+const newestFirst = (a: Visit, b: Visit) => b.date.localeCompare(a.date);
+
 /** Loads the participant's visits from EmPOWER and keeps Home in sync after saving. */
 export function VisitsProvider({ children }: { children: ReactNode }) {
   const client = useEmpower();
-  const [list, setList] = useState<VisitList>({ visits: [], unreadable: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      setList(await client.listVisits());
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load your visits');
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(async () => {
+    const { visits, unreadable } = await client.listVisits();
+    return { records: visits, unreadable };
   }, [client]);
+  const { records, unreadable, loading, error, add } = useRecordList(
+    load,
+    'Could not load your visits',
+    newestFirst,
+  );
 
   const addVisit = useCallback(
     async (visit: NewVisit) => {
       const saved = await client.createVisit(visit);
-      await refresh();
+      add(saved);
       return saved;
     },
-    [client, refresh],
+    [client, add],
   );
 
-  // Initial load. State is only set from the promise callbacks, after an unmount check.
-  useEffect(() => {
-    let active = true;
-    client
-      .listVisits()
-      .then((loaded) => {
-        if (!active) return;
-        setList(loaded);
-        setError(null);
-      })
-      .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : 'Could not load your visits');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [client]);
-
   return (
-    <VisitsContext.Provider
-      value={{
-        visits: list.visits,
-        unreadable: list.unreadable,
-        loading,
-        error,
-        refresh,
-        addVisit,
-      }}
-    >
+    <VisitsContext.Provider value={{ visits: records, unreadable, loading, error, addVisit }}>
       {children}
     </VisitsContext.Provider>
   );

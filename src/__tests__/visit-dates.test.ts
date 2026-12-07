@@ -11,7 +11,7 @@ const form = (overrides: Partial<VisitFormValues>): VisitFormValues =>
   ({
     ...emptyVisitForm('primary'),
     visitType: 'Family Doctor',
-    date: '2026-11-20',
+    date: '11/20/2026',
     costCoverage: 'OHIP',
     timeOffWork: 'no',
     referred: 'no',
@@ -35,15 +35,15 @@ describe('localToday', () => {
 
 describe('visit date', () => {
   it('accepts today and earlier days', () => {
-    expect(errorsFor(form({ date: '2026-11-23' }), 'date')).toEqual([]);
-    expect(errorsFor(form({ date: '2025-01-01' }), 'date')).toEqual([]);
+    expect(errorsFor(form({ date: '11/23/2026' }), 'date')).toEqual([]);
+    expect(errorsFor(form({ date: '01/01/2025' }), 'date')).toEqual([]);
   });
 
   it('rejects a future date, including tomorrow in the evening', () => {
-    expect(errorsFor(form({ date: '2026-11-24' }), 'date')).toEqual([
+    expect(errorsFor(form({ date: '11/24/2026' }), 'date')).toEqual([
       "The visit date can't be in the future",
     ]);
-    expect(errorsFor(form({ date: '2099-01-01' }), 'date')).toHaveLength(1);
+    expect(errorsFor(form({ date: '01/01/2099' }), 'date')).toHaveLength(1);
   });
 });
 
@@ -52,18 +52,18 @@ describe('referral appointment date', () => {
     form({ referred: 'yes', referredFor: 'X-ray', appointmentDate });
 
   it('may be in the past or the future, from the visit day on', () => {
-    expect(errorsFor(referral('2026-11-20'), 'appointmentDate')).toEqual([]); // same day
-    expect(errorsFor(referral('2026-11-22'), 'appointmentDate')).toEqual([]); // already happened
-    expect(errorsFor(referral('2027-01-15'), 'appointmentDate')).toEqual([]); // upcoming
+    expect(errorsFor(referral('11/20/2026'), 'appointmentDate')).toEqual([]); // same day
+    expect(errorsFor(referral('11/22/2026'), 'appointmentDate')).toEqual([]); // already happened
+    expect(errorsFor(referral('01/15/2027'), 'appointmentDate')).toEqual([]); // upcoming
   });
 
   it('cannot be before the visit', () => {
-    expect(errorsFor(referral('2026-11-19'), 'appointmentDate')).toEqual([
+    expect(errorsFor(referral('11/19/2026'), 'appointmentDate')).toEqual([
       "The appointment can't be before the visit",
     ]);
   });
 
   it('shows only the format error when the date is not valid', () => {
-    expect(errorsFor(referral('2026-02-30'), 'appointmentDate')).toEqual(['Enter a valid date']);
+    expect(errorsFor(referral('02/30/2026'), 'appointmentDate')).toEqual(['Enter a valid date']);
   });
 });
