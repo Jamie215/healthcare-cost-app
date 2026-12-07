@@ -5,7 +5,7 @@ import { DOSE_UNITS } from '@/data/medications';
 
 import { typedToIso } from './dates';
 import { parseHundredths } from './number-input';
-import { isoDate, isRealDate } from './visit';
+import { EARLIEST_DATE, EARLIEST_DATE_MESSAGE, isoDate, isRealDate, timestamp } from './visit';
 
 /*
  * Medications, as in the prototype's "Add a new medication", "Add a refill" and "Review
@@ -56,13 +56,15 @@ export const medicationFormSchema = z
       if (days !== null && days % 100 !== 0) fail('days', 'Enter a whole number of days');
     }
 
-    // Both dates are optional; when given, they must be real days in order.
+    // Both dates are optional; when given, they must be real days in order, from 2000 on.
+    // Either may be in the future: a course can be planned or still running.
     const dates = (['startDate', 'endDate'] as const).map((path) => {
       const typed = v[path]?.trim();
       if (!typed) return null;
       const iso = typedToIso(typed);
       if (iso === null) fail(path, 'Enter a date as MM/DD/YYYY');
       else if (!isRealDate(iso)) fail(path, 'Enter a valid date');
+      else if (iso < EARLIEST_DATE) fail(path, EARLIEST_DATE_MESSAGE);
       else return iso;
       return null;
     });
@@ -104,7 +106,7 @@ export const newMedicationSchema = z.object({
 /** A saved medication, with the id and creation time the server assigns. */
 export const medicationSchema = newMedicationSchema.extend({
   id: z.string().min(1),
-  createdAt: z.string(),
+  createdAt: timestamp,
 });
 
 export type NewMedication = z.infer<typeof newMedicationSchema>;

@@ -30,7 +30,7 @@ export const MEDICATION_SUGGESTIONS: readonly string[] = [
 /** Units for a dose, as in the prototype's "Unit" dropdown. */
 export const DOSE_UNITS = ['mg', 'mcg', 'g', 'mL', 'units'] as const;
 
-/** The choices under "Add medication", on "Add medications" and in the intake. */
+/** The choices under "Add medication" on "Add medications". The intake offers only the first. */
 export const ADD_MEDICATION_CHOICES = [
   {
     label: 'New medication',

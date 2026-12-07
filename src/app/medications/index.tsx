@@ -12,9 +12,12 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { colors, space } from '@/theme/tokens';
 
+const NOTHING_TO_REFILL = 'Add a new medication first, then you can refill it';
+
 /**
  * "Add medications", as in the prototype: upload a photo of a label, or add a medication or a
- * refill by hand, and see the medications already logged.
+ * refill by hand, and see the medications already logged. Refill is greyed out until a
+ * medication has been logged: it has nothing to start from before then.
  *
  * Each medication is saved as soon as its form is done, so this screen has no "Save &
  * Continue" button: there is nothing left unsaved when the participant leaves.
@@ -44,10 +47,12 @@ export default function Medications() {
             visible={menuOpen}
             title="Add medication"
             onClose={() => setMenuOpen(false)}
-            choices={ADD_MEDICATION_CHOICES.map((c) => ({
-              ...c,
-              onPress: () => router.push(c.path),
-            }))}
+            choices={ADD_MEDICATION_CHOICES.map((c) =>
+              // A refill starts from a medication already logged, so it waits for one.
+              c.path === '/medications/refill' && medications.length === 0
+                ? { ...c, disabled: true, description: NOTHING_TO_REFILL, onPress: () => {} }
+                : { ...c, onPress: () => router.push(c.path) },
+            )}
           />
         </View>
       </View>

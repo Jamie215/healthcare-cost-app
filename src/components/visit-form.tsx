@@ -198,12 +198,14 @@ export function VisitForm({
                   control={control}
                   name="admissionDate"
                   label="Admission date"
+                  max={localToday()}
                   number={`${n}a`}
                 />
                 <FormDateField
                   control={control}
                   name="dischargeDate"
                   label="Discharge date"
+                  max={localToday()}
                   number={`${n}b`}
                 />
                 <FormTextField

@@ -81,6 +81,9 @@ describe('caregiving', () => {
     expect(problems(caregivingSchema, { ...value, changeDate: '02/30/2026' })).toEqual([
       'changeDate',
     ]);
+    expect(problems(caregivingSchema, { ...value, changeDate: '10/01/1026' })).toEqual([
+      'changeDate',
+    ]);
     expect(problems(caregivingSchema, { ...value, changeDate: '10/01/2026' })).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { FormChoice, FormDateField, FormTextField } from '@/components/form-fiel
 import { FormTimeOff, QuestionnaireStep, useQuestionnaireForm } from '@/components/questionnaire';
 import { CAREGIVING_ROLES } from '@/data/questionnaire-options';
 import { caregivingSchema, emptyTimeOff, type CaregivingForm } from '@/domain/questionnaire';
+import { localToday } from '@/domain/visit';
 
 /** Check-in, step 3 of 5: the participant's role as a primary caregiver. */
 export default function CheckinCaregiving() {
@@ -53,7 +54,13 @@ export default function CheckinCaregiving() {
       ) : null}
       {role === stopped || role === started ? (
         <FollowUps>
-          <FormDateField control={control} name="changeDate" label="Date of change" number="1a" />
+          <FormDateField
+            control={control}
+            name="changeDate"
+            label="Date of change"
+            max={localToday()}
+            number="1a"
+          />
           <FormTextField
             control={control}
             name="reason"

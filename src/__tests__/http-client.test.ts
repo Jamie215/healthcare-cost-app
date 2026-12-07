@@ -64,6 +64,14 @@ describe('checking EmPOWER replies', () => {
     expect(await client().listVisits()).toEqual({ visits: [record], unreadable: 1 });
   });
 
+  it('skips a record whose creation time is not a date', async () => {
+    const dateOnly = { ...record, id: 'visit-2', createdAt: '2026-11-02' };
+    reply([record, dateOnly, { ...record, id: 'visit-3', createdAt: 'last Tuesday' }]);
+    expect(await client().listVisits()).toEqual({ visits: [record, dateOnly], unreadable: 1 });
+    reply([{ ...record, createdAt: '' }]);
+    expect(await client().listVisits()).toEqual({ visits: [], unreadable: 1 });
+  });
+
   it('tells developers which field was wrong, without the value', async () => {
     reply([{ ...record, expenses: [{ type: 'Parking', amountCents: 'SECRET-12.50' }] }]);
     await client().listVisits();
@@ -113,8 +121,12 @@ describe('checking EmPOWER replies', () => {
       source: 'typed',
       createdAt: '2026-12-01T12:00:00.000Z',
     };
-    reply([medication, { ...medication, id: 'medication-2', doseUnit: 'spoonfuls' }]);
-    expect(await client().listMedications()).toEqual({ medications: [medication], unreadable: 1 });
+    reply([
+      medication,
+      { ...medication, id: 'medication-2', doseUnit: 'spoonfuls' },
+      { ...medication, id: 'medication-3', createdAt: 'not a date' },
+    ]);
+    expect(await client().listMedications()).toEqual({ medications: [medication], unreadable: 2 });
     expect(requestedUrl()).toBe('https://example.org/medications');
   });
 
@@ -125,7 +137,12 @@ describe('checking EmPOWER replies', () => {
       submittedAt: '2026-12-01T12:00:00.000Z',
       answers: { employed: false, retired: true, income: 'Prefer not to answer' },
     };
-    reply([intake, { ...intake, id: 'questionnaire-2', kind: 'survey' }]);
+    reply([
+      intake,
+      { ...intake, id: 'questionnaire-2', kind: 'survey' },
+      // An unreadable time would stop Home from ever asking for the next check-in.
+      { ...intake, id: 'questionnaire-3', submittedAt: 'soon' },
+    ]);
     expect(await client().listQuestionnaires()).toEqual([intake]);
     expect(requestedUrl()).toBe('https://example.org/questionnaires');
   });

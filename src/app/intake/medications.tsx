@@ -4,11 +4,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { useMedications } from '@/api/medications';
 import { useQuestionnaires } from '@/api/questionnaires';
-import { ActionSheet } from '@/components/action-sheet';
 import { Button } from '@/components/button';
 import { MedicationCard } from '@/components/medication-card';
 import { QuestionnaireStep } from '@/components/questionnaire';
-import { ADD_MEDICATION_CHOICES } from '@/data/medications';
 import { Text } from '@/components/text';
 import { toIntakeAnswers, type IntakeEmploymentForm } from '@/domain/questionnaire';
 import { space } from '@/theme/tokens';
@@ -19,11 +17,14 @@ const FROM_INTAKE = { from: 'intake' } as const;
  * Intake, step 2 of 2: the medications the participant takes now. They are saved as
  * ordinary medications, through the same forms as "Add a cost", which bring the participant
  * back here. Finish sends the intake answers.
+ *
+ * "Add medication" goes straight to "Add a new medication". Unlike "Add a cost", it offers no
+ * Refill: the intake lists what the participant takes, not what they bought again, and there
+ * is usually nothing logged yet to start a refill from. (The prototype offered both.)
  */
 export default function IntakeMedications() {
   const { medications } = useMedications();
   const { draft, submit } = useQuestionnaires();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,18 +70,11 @@ export default function IntakeMedications() {
         <Text variant="muted" style={styles.or} aria-hidden>
           -- OR --
         </Text>
-        <View>
-          <Button label="Add medication" icon="add" onPress={() => setMenuOpen(true)} />
-          <ActionSheet
-            visible={menuOpen}
-            title="Add medication"
-            onClose={() => setMenuOpen(false)}
-            choices={ADD_MEDICATION_CHOICES.map((c) => ({
-              ...c,
-              onPress: () => router.push({ pathname: c.path, params: FROM_INTAKE }),
-            }))}
-          />
-        </View>
+        <Button
+          label="Add medication"
+          icon="add"
+          onPress={() => router.push({ pathname: '/medications/new', params: FROM_INTAKE })}
+        />
       </View>
       <View style={styles.list}>
         <Text style={styles.listHeading} accessibilityRole="header">

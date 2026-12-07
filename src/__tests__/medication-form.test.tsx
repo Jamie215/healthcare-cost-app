@@ -127,18 +127,18 @@ describe('MedicationForm', () => {
   });
 
   it('goes back to the intake after saving, when opened from it', async () => {
-    const client = createMockEmpowerClient({ medications: [ASPIRIN] });
     await render(
-      <EmpowerProvider client={client}>
+      <EmpowerProvider client={createMockEmpowerClient()}>
         <MedicationsProvider>
           <LabelPhotoProvider>
-            <MedicationForm mode="refill" fromIntake />
+            <MedicationForm mode="new" fromIntake />
           </LabelPhotoProvider>
         </MedicationsProvider>
       </EmpowerProvider>,
     );
-    await press('Select a previously logged medication to record a refill');
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Aspirin' }));
+    await type('Name of medication', 'Aspirin');
+    await fillDetails();
+    await type('How many days?', '3');
     await press('Type of cost (select all that apply)');
     await fireEvent.press(screen.getByRole('checkbox', { name: 'OHIP' }));
     await press('Done');
