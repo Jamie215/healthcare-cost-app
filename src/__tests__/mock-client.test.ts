@@ -1,4 +1,11 @@
-import { createEmpowerClient, createMockEmpowerClient, EmpowerError } from '@/api/empower';
+import {
+  createEmpowerClient,
+  createMockEmpowerClient,
+  demoControls,
+  EmpowerError,
+} from '@/api/empower';
+import { createHttpEmpowerClient } from '@/api/empower/http-client';
+import type { NewQuestionnaire } from '@/domain/questionnaire';
 import type { NewVisit } from '@/domain/visit';
 
 const visit: NewVisit = {
@@ -61,5 +68,20 @@ describe('mock EmPOWER client', () => {
     await expect(client.listVisits()).rejects.toBeInstanceOf(EmpowerError);
     await client.signIn({ username: 'demo', password: 'demo' });
     await expect(client.listVisits()).resolves.toEqual({ visits: [], unreadable: 0 });
+  });
+
+  it('skips ahead for reviewers by moving saved questionnaires back in time', async () => {
+    const client = createMockEmpowerClient();
+    // Fictional; only the date matters here.
+    const saved = await client.submitQuestionnaire({ kind: 'intake' } as NewQuestionnaire);
+    await demoControls(client)!.skipAhead(90);
+    const [moved] = await client.listQuestionnaires();
+    expect(Date.parse(saved.submittedAt) - Date.parse(moved.submittedAt)).toBe(
+      90 * 24 * 60 * 60 * 1000,
+    );
+  });
+
+  it('offers no demo controls on the real EmPOWER client', () => {
+    expect(demoControls(createHttpEmpowerClient('https://example.org'))).toBeUndefined();
   });
 });

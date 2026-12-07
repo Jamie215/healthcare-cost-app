@@ -20,11 +20,27 @@ type Options = {
   latency?: number;
 };
 
+/** Controls for reviewers, offered by the mock only. The real EmPOWER client has none. */
+export type DemoControls = {
+  /**
+   * Pretends this many days have passed since the questionnaires were sent, by moving their
+   * saved dates back. Lets a reviewer reach the next check-in without waiting for it.
+   */
+  skipAhead: (days: number) => Promise<void>;
+};
+
+export type MockEmpowerClient = EmpowerClient & { demo: DemoControls };
+
+/** The demo controls, when the app runs on the mock; undefined on the real EmPOWER. */
+export function demoControls(client: EmpowerClient): DemoControls | undefined {
+  return 'demo' in client ? (client as MockEmpowerClient).demo : undefined;
+}
+
 /**
  * In-memory EmPOWER stand-in. Like the prototype, data lasts only for the session:
  * nothing is sent anywhere. Use fictional information only.
  */
-export function createMockEmpowerClient(options: Options = {}): EmpowerClient {
+export function createMockEmpowerClient(options: Options = {}): MockEmpowerClient {
   let session: Session | null = options.signedIn === false ? null : DEMO_SESSION;
   let visits: Visit[] = [...(options.visits ?? [])];
   let medications: Medication[] = [...(options.medications ?? [])];
@@ -117,6 +133,15 @@ export function createMockEmpowerClient(options: Options = {}): EmpowerClient {
       };
       questionnaires = [...questionnaires, saved];
       return saved;
+    },
+    demo: {
+      async skipAhead(days: number) {
+        const shift = days * 24 * 60 * 60 * 1000;
+        questionnaires = questionnaires.map((q) => ({
+          ...q,
+          submittedAt: new Date(Date.parse(q.submittedAt) - shift).toISOString(),
+        }));
+      },
     },
   };
 }

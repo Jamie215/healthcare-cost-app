@@ -398,15 +398,21 @@ export function toCheckinAnswers(forms: CheckinForms): CheckinAnswers {
 }
 
 /**
- * PLACEHOLDER until the study team sets the schedule: the check-in is due again this many
- * days after the last one. The prototype only hid it once done.
+ * PLACEHOLDER until the study team sets the schedule: the check-in is due this many days
+ * after the intake, then this many days after each check-in. The prototype only hid it once done.
  */
 export const CHECKIN_INTERVAL_DAYS = 90;
 
-/** Whether Home should ask for this questionnaire, given those already saved. */
+/**
+ * Whether Home should ask for this questionnaire, given those already saved.
+ * The intake comes first, once. The check-in asks about changes since then, so it waits for
+ * the intake and is due `CHECKIN_INTERVAL_DAYS` after the latest questionnaire of either kind:
+ * Home never asks for both at once.
+ */
 export function isDue(kind: QuestionnaireKind, saved: readonly Questionnaire[], now = new Date()) {
-  const done = saved.filter((q) => q.kind === kind);
-  if (kind === 'intake') return done.length === 0;
-  const last = done.map((q) => Date.parse(q.submittedAt)).sort((a, b) => b - a)[0];
-  return last === undefined || now.getTime() - last >= CHECKIN_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+  const intakeDone = saved.some((q) => q.kind === 'intake');
+  if (kind === 'intake') return !intakeDone;
+  if (!intakeDone) return false;
+  const last = Math.max(...saved.map((q) => Date.parse(q.submittedAt)));
+  return now.getTime() - last >= CHECKIN_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
 }

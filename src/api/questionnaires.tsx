@@ -19,6 +19,8 @@ type QuestionnairesState = {
   progress: (kind: QuestionnaireKind) => string | undefined;
   setProgress: (kind: QuestionnaireKind, step: string) => void;
   submit: (questionnaire: NewQuestionnaire) => Promise<Questionnaire>;
+  /** Downloads the saved questionnaires again. */
+  reload: () => void;
 };
 
 const QuestionnairesContext = createContext<QuestionnairesState | null>(null);
@@ -34,7 +36,7 @@ export function QuestionnairesProvider({ children }: { children: ReactNode }) {
     const records = await client.listQuestionnaires();
     return { records, unreadable: 0 };
   }, [client]);
-  const { records, loading, error, add } = useRecordList(
+  const { records, loading, error, add, reload } = useRecordList(
     load,
     'Could not load your questionnaires',
   );
@@ -73,6 +75,7 @@ export function QuestionnairesProvider({ children }: { children: ReactNode }) {
         progress: (kind) => steps[kind],
         setProgress,
         submit,
+        reload,
       }}
     >
       {children}

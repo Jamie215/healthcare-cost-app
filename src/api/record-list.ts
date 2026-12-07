@@ -20,6 +20,8 @@ export function useRecordList<T>(
   const [list, setList] = useState<Loaded<T>>({ records: [], unreadable: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by `reload`, to download the list again.
+  const [version, setVersion] = useState(0);
 
   // State is only set from the promise callbacks, after an unmount check.
   useEffect(() => {
@@ -39,7 +41,7 @@ export function useRecordList<T>(
     return () => {
       active = false;
     };
-  }, [load, failMessage]);
+  }, [load, failMessage, version]);
 
   const add = useCallback(
     (record: T) =>
@@ -50,5 +52,11 @@ export function useRecordList<T>(
     [order],
   );
 
-  return { ...list, loading, error, add };
+  /** Downloads the list again, for when it changed outside the app (as the demo controls do). */
+  const reload = useCallback(() => {
+    setLoading(true);
+    setVersion((v) => v + 1);
+  }, []);
+
+  return { ...list, loading, error, add, reload };
 }
