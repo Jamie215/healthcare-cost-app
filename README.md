@@ -8,6 +8,10 @@ browser build for reviewers.
 > **Use fictional information only.** The app currently runs on an in-memory mock of the
 > EmPOWER backend. Nothing is saved or sent anywhere, and refreshing clears entries.
 
+The app's code is in `src/`. The `prototype/` folder is **reference material only**: the original
+design mockup the app was built from. It isn't part of the app, so don't run, edit or build on it
+(see [The design prototype](#the-design-prototype-reference-only)).
+
 ## Getting started
 
 Requires Node.js 22.13 or later.
@@ -50,8 +54,32 @@ src/
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   theme/          Design tokens from the prototype
-prototype/        The original design prototype, unchanged (see below)
+prototype/        Reference only: the original design mockup, not part of the app (see below)
 ```
+
+## The design prototype (reference only)
+
+`prototype/` is the design hand-off the app was built from: a browser-only mockup made from
+Figma exports (Figma is the tool the screens were designed in), with HTML controls on top. It is
+**reference material, not the app**.
+
+- Nothing in `src/` uses it. It isn't built, shipped, linted, formatted or tested: ESLint,
+  Prettier and Jest all skip the folder.
+- Keep it as received (minus a hosting config file for another tool). Don't fix or update it;
+  make changes in `src/`. The only addition is a note at the top of its `README.md`.
+- Its `README.md` describes the mockup, not this app. Where the app deliberately differs,
+  [What the app does](#what-the-app-does) says how and why.
+- "As in the prototype", in code comments and below, means this folder.
+
+Use it to:
+
+- Compare a screen with the original design: open `prototype/index.html` in a browser.
+  `prototype/README.md` records each design decision and feedback round.
+- Design the parts not built yet: detected visits (`detected-visits.js`, and their flow in
+  `app.js`) and the "appointment today" reminder (`questionnaires.js`).
+- Check where data came from: `hospital-sources.md` and `hospital-maps-verification.md`
+  document the hospital list.
+- See the four design options for the "required answer" message (`message-variants.html`).
 
 ## Backend: EmPOWER
 
@@ -74,15 +102,9 @@ Open questions for EmPOWER: how sign-in works (OAuth/OpenID Connect redirect or 
 whether it can send reminders or push notifications, whether it accepts photo uploads and
 location-derived visit data, and whether the app must work offline and sync later.
 
-## The design prototype
+## What the app does
 
-`prototype/` holds the hand-off prototype as received (minus a hosting config file for another
-tool): a browser-only mockup built from Figma SVG exports with HTML controls on top. Open
-`prototype/index.html` in a browser to compare. Its `README.md` documents every design decision
-and feedback round; `hospital-sources.md` and `hospital-maps-verification.md` document the
-hospital list.
-
-Carried over into the app so far:
+Carried over from the prototype so far:
 
 - Visit categories and types, types of cost, tests/procedures and expense types
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
@@ -186,7 +208,8 @@ Carried over into the app so far:
 
 ## Still to build
 
-From the prototype:
+Designed in the prototype (see [The design prototype](#the-design-prototype-reference-only) for
+where):
 
 - Home's "possible healthcare visits detected" and "appointment today" reminders
 - A details screen for each entry, and the Costs and Account tabs beyond a simple list

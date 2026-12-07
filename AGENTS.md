@@ -46,6 +46,9 @@ Docs: https://docs.expo.dev/eas/index.md
 - Screens must go through `useEmpower()` / `useVisits()`, never `fetch` directly.
 - Validation rules live in `src/domain/` (Zod) and are unit tested; keep the prototype's rules
   (unanswered by default, follow-ups only after Yes, empty cost ≠ zero).
-- `prototype/` is the original design reference. Don't edit or lint it.
+- `prototype/` is **reference material only**: the original browser mockup the app was designed
+  from. It is not the app. Never import from it, run it as the app, or edit it; build in `src/`.
+  Use it to look up the original design, especially for features not built yet (README, "The
+  design prototype").
 - Tests use React Native Testing Library v14, where `render` and `fireEvent` are async.
 - Never put real participant data in fixtures, tests or screenshots.

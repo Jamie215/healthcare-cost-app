@@ -1,3 +1,7 @@
+> **Reference only, not the app.** This folder is the original design mockup the Expo app was
+> built from. It is kept as received and is not built or tested. The app is in `src/`; see the
+> top-level `README.md`, section "The design prototype (reference only)".
+
 # Healthcare Costs prototype
 
 Open **index.html** in a modern browser. No installation or internet connection is required. Keep the assets folder beside the HTML file. If using the ZIP, extract it first.
