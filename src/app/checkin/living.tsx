@@ -25,6 +25,7 @@ import {
   type CheckinForms,
   type LivingForm,
 } from '@/domain/questionnaire';
+import { localToday } from '@/domain/visit';
 
 /** Check-in, step 5 of 5: changes in living status. Finish sends the whole check-in. */
 export default function CheckinLiving() {
@@ -96,7 +97,13 @@ export default function CheckinLiving() {
             layout="list"
           />
           {status ? (
-            <FormDateField control={control} name="changeDate" label="Date of change" number="1c" />
+            <FormDateField
+              control={control}
+              name="changeDate"
+              label="Date of change"
+              max={localToday()}
+              number="1c"
+            />
           ) : null}
           {hired ? (
             <>

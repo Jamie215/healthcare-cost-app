@@ -62,6 +62,10 @@ describe('medication form rules', () => {
       'endDate',
     ]);
     expect(errorPaths(form({ startDate: '12/01/2026', endDate: '12/05/2026' }))).toEqual([]);
+    // A slip in the year is caught; a medication started long ago or ending later is fine.
+    expect(errorPaths(form({ startDate: '12/01/1026' }))).toEqual(['startDate']);
+    expect(errorPaths(form({ endDate: '12/31/1999' }))).toEqual(['endDate']);
+    expect(errorPaths(form({ startDate: '03/15/2012', endDate: '12/31/2099' }))).toEqual([]);
   });
 
   it('does not accept a dose of zero', () => {

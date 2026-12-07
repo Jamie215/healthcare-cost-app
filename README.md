@@ -142,10 +142,21 @@ Carried over from the prototype so far:
   | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                               |
 
   Dates are typed as MM/DD/YYYY, as in the prototype (the slashes are added while typing), or
-  picked from a calendar with the button at the end of the box. Days after today can't be
-  picked for the visit date. Records still store dates as YYYY-MM-DD. Longer option lists
-  (tests and procedures, type of cost, expense type) are dropdowns that open a list from the
-  bottom of the screen; each expense's type and cost sit on one line.
+  picked from a calendar with the button at the end of the box. Records still store dates as
+  YYYY-MM-DD. Date rules:
+
+  - No date anywhere in the app can be before 1 January 2000 (`EARLIEST_DATE` in
+    `src/domain/visit.ts`). This catches a slip in the year, such as 1026 for 2026. The year
+    2000 is a **placeholder** until the study team sets it; once EmPOWER can tell us each
+    participant's study start date, that would be a tighter limit for visits.
+  - Dates of things that have already happened can't be in the future: the visit date, the
+    hospital admission and discharge dates, and the check-in's "Date of change". The calendar
+    doesn't offer days after today for these.
+  - A referral appointment may be in the future, but not before the visit. Medication start
+    and end dates may be in the future, since a course can be planned or still running.
+
+  Longer option lists (tests and procedures, type of cost, expense type) are dropdowns that open
+  a list from the bottom of the screen; each expense's type and cost sit on one line.
 
   "Name of hospital" and "Discharge to" suggest the 51 Ontario hospitals, with hospitals from
   the participant's earlier visits first; any other place can be typed in.
@@ -238,4 +249,5 @@ Before study use (from the handoff document):
 
 Study decisions still open: what counts as a reportable cost, whose expenses and time are
 included, amounts before or after reimbursement, avoiding double counting, how to tell zero from
-unknown or not applicable, and the scope of pharmacy visit questions.
+unknown or not applicable, the scope of pharmacy visit questions, and the earliest date a
+participant can enter (now 1 January 2000).

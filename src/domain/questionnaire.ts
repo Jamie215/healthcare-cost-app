@@ -15,7 +15,7 @@ import {
 
 import { typedToIso } from './dates';
 import { parseHundredths } from './number-input';
-import { isoDate, isRealDate, localToday } from './visit';
+import { EARLIEST_DATE, EARLIEST_DATE_MESSAGE, isoDate, isRealDate, localToday } from './visit';
 
 /*
  * The intake questionnaire (2 steps) and the 3-month check-in (5 steps), as in the prototype.
@@ -59,12 +59,13 @@ function checkTimeOff(ctx: Ctx, path: string, value: TimeOffForm | undefined) {
   else if (parseHundredths(hours) === null) fail(ctx, [path, 'hours'], 'Enter hours like 2 or 1.5');
 }
 
-/** A date typed as MM/DD/YYYY that is a real day and not in the future. */
+/** A date typed as MM/DD/YYYY that is a real day, from 2000 on, and not in the future. */
 function checkPastDate(ctx: Ctx, path: string, typed: string | undefined) {
   const iso = typedToIso(typed?.trim() ?? '');
   if (!typed?.trim()) fail(ctx, [path], 'Enter the date');
   else if (iso === null) fail(ctx, [path], 'Enter a date as MM/DD/YYYY');
   else if (!isRealDate(iso)) fail(ctx, [path], 'Enter a valid date');
+  else if (iso < EARLIEST_DATE) fail(ctx, [path], EARLIEST_DATE_MESSAGE);
   else if (iso > localToday()) fail(ctx, [path], "The date can't be in the future");
 }
 

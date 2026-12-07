@@ -39,11 +39,59 @@ describe('visit date', () => {
     expect(errorsFor(form({ date: '01/01/2025' }), 'date')).toEqual([]);
   });
 
+  it('rejects a year before 2000, such as a slip of 1026 for 2026', () => {
+    for (const date of ['11/20/1026', '12/31/1999']) {
+      expect(errorsFor(form({ date }), 'date')).toEqual([
+        'Check the year: the date must be 2000 or later',
+      ]);
+    }
+    expect(errorsFor(form({ date: '01/01/2000' }), 'date')).toEqual([]);
+  });
+
   it('rejects a future date, including tomorrow in the evening', () => {
     expect(errorsFor(form({ date: '11/24/2026' }), 'date')).toEqual([
       "The visit date can't be in the future",
     ]);
     expect(errorsFor(form({ date: '01/01/2099' }), 'date')).toHaveLength(1);
+  });
+});
+
+describe('hospital stay dates', () => {
+  const stay = (admissionDate: string, dischargeDate: string) => ({
+    ...form({}),
+    ...emptyVisitForm('hospital', 'Hospital'),
+    date: '11/20/2026',
+    hospitalName: 'Example Hospital',
+    reason: 'Fall',
+    admitted: 'yes' as const,
+    admissionDate,
+    dischargeDate,
+    dischargeTo: 'Home',
+    testsDone: 'no' as const,
+    timeOffWork: 'no' as const,
+    hadExpenses: 'no' as const,
+    assisted: 'no' as const,
+  });
+
+  it('accepts admission and discharge up to today', () => {
+    const values = stay('11/20/2026', '11/23/2026');
+    expect(errorsFor(values, 'admissionDate')).toEqual([]);
+    expect(errorsFor(values, 'dischargeDate')).toEqual([]);
+  });
+
+  it('rejects admission or discharge in the future', () => {
+    expect(errorsFor(stay('11/20/2026', '11/24/2026'), 'dischargeDate')).toEqual([
+      "The discharge date can't be in the future",
+    ]);
+    expect(errorsFor(stay('11/24/2026', '11/25/2026'), 'admissionDate')).toEqual([
+      "The admission date can't be in the future",
+    ]);
+  });
+
+  it('rejects a year before 2000', () => {
+    expect(errorsFor(stay('11/20/1026', '11/21/2026'), 'admissionDate')).toEqual([
+      'Check the year: the date must be 2000 or later',
+    ]);
   });
 });
 
@@ -55,6 +103,12 @@ describe('referral appointment date', () => {
     expect(errorsFor(referral('11/20/2026'), 'appointmentDate')).toEqual([]); // same day
     expect(errorsFor(referral('11/22/2026'), 'appointmentDate')).toEqual([]); // already happened
     expect(errorsFor(referral('01/15/2027'), 'appointmentDate')).toEqual([]); // upcoming
+  });
+
+  it('rejects a year before 2000', () => {
+    expect(errorsFor(referral('01/15/1027'), 'appointmentDate')).toContain(
+      'Check the year: the date must be 2000 or later',
+    );
   });
 
   it('cannot be before the visit', () => {

@@ -42,23 +42,40 @@ export function localToday(now = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** A date as typed on a form: MM/DD/YYYY, as in the prototype, and a real calendar day. */
+/**
+ * The earliest date a participant can type anywhere in the app, as YYYY-MM-DD. It catches
+ * slips in the year, such as 1026 for 2026, without blocking long-term medications started
+ * years ago. PLACEHOLDER: 1 January 2000 until the study team sets it, or until EmPOWER can
+ * tell us each participant's study start date, which would be a tighter limit for visits.
+ */
+export const EARLIEST_DATE = '2000-01-01';
+export const EARLIEST_DATE_MESSAGE = 'Check the year: the date must be 2000 or later';
+
+/** A date as typed on a form: MM/DD/YYYY, as in the prototype, a real day, not before 2000. */
 const typedDate = z
   .string()
   .regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Enter a date as MM/DD/YYYY')
   .refine((s) => {
     const iso = typedToIso(s);
     return iso === null || isRealDate(iso);
-  }, 'Enter a valid date');
+  }, 'Enter a valid date')
+  // YYYY-MM-DD strings sort in date order, so dates can be compared as plain text.
+  .refine((s) => {
+    const iso = typedToIso(s);
+    return iso === null || iso >= EARLIEST_DATE;
+  }, EARLIEST_DATE_MESSAGE);
 
 /** A typed date as YYYY-MM-DD. Only for dates the schema has already checked. */
 const iso = (typed: string | undefined) => typedToIso(typed ?? '')!;
 
-// YYYY-MM-DD strings sort in date order, so dates can be compared as plain text.
-const visitDate = typedDate.refine((s) => {
-  const date = typedToIso(s);
-  return date === null || date <= localToday();
-}, "The visit date can't be in the future");
+/** A typed date of something that has already happened: today or earlier. */
+const pastDate = (message: string) =>
+  typedDate.refine((s) => {
+    const date = typedToIso(s);
+    return date === null || date <= localToday();
+  }, message);
+
+const visitDate = pastDate("The visit date can't be in the future");
 
 const yesNo = z.enum(['yes', 'no'], { error: 'Choose Yes or No' });
 
@@ -158,8 +175,17 @@ export const visitFormSchema = z
     if (asks(c, 'overnight')) {
       check(yesNo, v.admitted, ['admitted']);
       if (v.admitted === 'yes') {
-        const inOk = check(typedDate, v.admissionDate ?? '', ['admissionDate']);
-        const outOk = check(typedDate, v.dischargeDate ?? '', ['dischargeDate']);
+        // Both have happened: the form goes on to ask where the participant went next.
+        const inOk = check(
+          pastDate("The admission date can't be in the future"),
+          v.admissionDate ?? '',
+          ['admissionDate'],
+        );
+        const outOk = check(
+          pastDate("The discharge date can't be in the future"),
+          v.dischargeDate ?? '',
+          ['dischargeDate'],
+        );
         if (inOk && outOk && iso(v.dischargeDate) < iso(v.admissionDate)) {
           ctx.addIssue({
             code: 'custom',
