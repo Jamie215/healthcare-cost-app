@@ -214,6 +214,10 @@ Carried over from the prototype so far:
 
   - The check-in's first step has "Return Home", like the intake's; the prototype had no
     second button there.
+  - In the intake, "Add medication" opens "Add a new medication" directly. The prototype
+    offered New medication or Refill, as "Add a cost" does, but the intake asks what the
+    participant takes now, and a new participant has nothing logged to refill, so Refill only
+    led to an empty list.
   - Home asks for one questionnaire at a time. The intake comes first and is asked once. The
     check-in waits for it, because it asks about changes since then: Home asks for the first
     check-in `CHECKIN_INTERVAL_DAYS` (90) days after the intake, then again 90 days after each

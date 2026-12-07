@@ -21,6 +21,9 @@ import IntakeMedications from '@/app/intake/medications';
 function Home() {
   return <Text>Home screen</Text>;
 }
+function NewMedication() {
+  return <Text>Add a new medication</Text>;
+}
 
 async function renderFlow(client: EmpowerClient, initialUrl: string) {
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -33,6 +36,7 @@ async function renderFlow(client: EmpowerClient, initialUrl: string) {
   return renderRouter(
     {
       index: Home,
+      'medications/new': NewMedication,
       'intake/_layout': IntakeLayout,
       'intake/index': IntakeEmployment,
       'intake/medications': IntakeMedications,
@@ -121,11 +125,12 @@ describe('Intake questionnaire', () => {
     ]);
   });
 
-  it('offers a new medication or a refill in a sheet', async () => {
-    await renderFlow(createMockEmpowerClient(), '/intake/medications');
+  it('opens "Add a new medication" directly, with no Refill to choose', async () => {
+    const r = await renderFlow(createMockEmpowerClient(), '/intake/medications');
     await press('Add medication');
-    expect(screen.getByRole('button', { name: 'New medication' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Refill' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Refill' })).not.toBeOnTheScreen();
+    await waitFor(() => expect(r.getPathname()).toBe('/medications/new'));
+    expect(r.getSearchParams()).toEqual({ from: 'intake' });
   });
 
   it('asks before leaving with the close button', async () => {
