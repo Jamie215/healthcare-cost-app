@@ -138,9 +138,7 @@ describe('isDue', () => {
 
   it(`asks for the check-in again ${CHECKIN_INTERVAL_DAYS} days after the last one`, () => {
     const intake = done('intake', 400);
-    expect(isDue('checkin', [intake, done('checkin', CHECKIN_INTERVAL_DAYS - 1)], now)).toBe(
-      false,
-    );
+    expect(isDue('checkin', [intake, done('checkin', CHECKIN_INTERVAL_DAYS - 1)], now)).toBe(false);
     expect(
       isDue('checkin', [intake, done('checkin', 200), done('checkin', CHECKIN_INTERVAL_DAYS)], now),
     ).toBe(true);
