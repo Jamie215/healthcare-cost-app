@@ -196,9 +196,15 @@ Carried over from the prototype so far:
 
   - The check-in's first step has "Return Home", like the intake's; the prototype had no
     second button there.
-  - The check-in comes back: Home asks again `CHECKIN_INTERVAL_DAYS` (90) days after the last
-    one. This number is a **placeholder** until the study team sets the schedule; the prototype
-    only hid the reminder once done. The intake is asked once.
+  - Home asks for one questionnaire at a time. The intake comes first and is asked once. The
+    check-in waits for it, because it asks about changes since then: Home asks for the first
+    check-in `CHECKIN_INTERVAL_DAYS` (90) days after the intake, then again 90 days after each
+    check-in. The prototype showed these as separate Home screens and only hid a reminder once
+    done.
+  - The 90 days is a **placeholder** until the study team sets the schedule. Also still to
+    decide: whether the first check-in counts from the intake, as now, or from enrolment.
+  - In the browser build, a fresh participant sees only the intake, and the check-in reminder
+    won't appear for 90 days after it. To review the check-in, open it directly at `/checkin`.
   - Answers on an unfinished questionnaire are kept in the app's memory only, as in the
     prototype: closing the app loses them. Whether to keep them on the phone or in EmPOWER is
     still to decide.

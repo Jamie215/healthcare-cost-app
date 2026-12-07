@@ -81,23 +81,30 @@ describe('Home', () => {
     expect(screen.queryByRole('header', { name: 'Add a cost' })).not.toBeOnTheScreen();
   });
 
-  it('starts each questionnaire that is due', async () => {
+  // Fictional saved questionnaires; only the dates matter here.
+  const done = (kind: 'intake' | 'checkin', daysAgo: number) =>
+    ({
+      id: `${kind}-${daysAgo}`,
+      kind,
+      submittedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
+      answers: {},
+    }) as unknown as Questionnaire;
+
+  it('asks a new participant for the intake only, not the check-in', async () => {
     await renderHome(createMockEmpowerClient());
     await fireEvent.press(await screen.findByRole('button', { name: 'Start questionnaire' }));
     expect(router.push).toHaveBeenCalledWith('/intake');
-    await fireEvent.press(screen.getByRole('button', { name: 'Start check-in' }));
+    expect(screen.queryByText('3-Month Check-in')).not.toBeOnTheScreen();
+  });
+
+  it('asks for the check-in once it is due after the intake', async () => {
+    await renderHome(createMockEmpowerClient({ questionnaires: [done('intake', 100)] }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Start check-in' }));
     expect(router.push).toHaveBeenCalledWith('/checkin');
+    expect(screen.queryByText('Complete your intake questions')).not.toBeOnTheScreen();
   });
 
   it('hides a questionnaire once it is done, until the next check-in is due', async () => {
-    // Fictional saved questionnaires; only the dates matter here.
-    const done = (kind: 'intake' | 'checkin', daysAgo: number) =>
-      ({
-        id: `${kind}-${daysAgo}`,
-        kind,
-        submittedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
-        answers: {},
-      }) as unknown as Questionnaire;
     await renderHome(
       createMockEmpowerClient({ questionnaires: [done('intake', 100), done('checkin', 10)] }),
     );
