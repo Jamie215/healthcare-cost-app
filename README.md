@@ -127,7 +127,7 @@ Carried over into the app so far:
   the participant's earlier visits first; any other place can be typed in.
 
   The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
-  for hospital visits). They are placeholders from the prototype: unticked is saved as "no".
+  for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
   The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
 
 - Medications as in the prototype: "Add a cost" → Medication opens "Add medications", with
@@ -202,5 +202,4 @@ Before study use (from the handoff document):
 
 Study decisions still open: what counts as a reportable cost, whose expenses and time are
 included, amounts before or after reimbursement, avoiding double counting, how to tell zero from
-unknown or not applicable, replacing the knee-replacement placeholder questions, and the scope of
-pharmacy visit questions.
+unknown or not applicable, and the scope of pharmacy visit questions.

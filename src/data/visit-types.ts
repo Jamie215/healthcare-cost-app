@@ -124,8 +124,7 @@ export const asks = (category: VisitCategory, question: VisitQuestion) =>
 
 /**
  * Categories with the "Visit was related to knee replacement" checkbox, shown after the reason
- * (or the cost of visit). The prototype marks these knee-replacement questions as placeholders
- * for the study's own condition.
+ * (or the cost of visit). The study team has confirmed these knee-replacement questions stay.
  */
 export const KNEE_VISIT_CATEGORIES: readonly VisitCategory[] = [
   'primary',

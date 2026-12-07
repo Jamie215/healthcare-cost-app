@@ -261,7 +261,7 @@ export const newVisitSchema = z.object({
   date: isoDate,
   hospitalName: z.string().optional(),
   reason: z.string().optional(),
-  /** "Visit was related to knee replacement" (a placeholder question from the prototype). */
+  /** "Visit was related to knee replacement" (confirmed by the study team). */
   kneeRelated: z.boolean().optional(),
   /** Hospital visits with an overnight stay. */
   hospitalStay: z
