@@ -33,6 +33,16 @@ export const isoDate = z
   .refine(isRealDate, 'Enter a valid date');
 
 /**
+ * A moment set by the server, such as when a record was created: any text that reads as a
+ * date and time ("2026-12-01T12:00:00.000Z", or a plain "2026-12-01"). Checked because the app
+ * calculates with it: unreadable text gives "not a number", which would quietly break
+ * comparisons, such as when the next check-in is due.
+ */
+export const timestamp = z
+  .string()
+  .refine((s) => !Number.isNaN(Date.parse(s)), 'Expected a date and time');
+
+/**
  * Today's date as YYYY-MM-DD in the phone's own time zone. Not `toISOString()`, which uses
  * UTC: in Toronto, UTC is already tomorrow after 7 pm, so a UTC "today" would let
  * tomorrow's date through every evening.
@@ -321,7 +331,7 @@ export const newVisitSchema = z.object({
 /** A saved visit, with the id and creation time the server assigns. */
 export const visitSchema = newVisitSchema.extend({
   id: z.string().min(1),
-  createdAt: z.string(),
+  createdAt: timestamp,
 });
 
 export type Expense = z.infer<typeof expenseSchema>;

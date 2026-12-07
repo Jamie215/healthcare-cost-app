@@ -99,6 +99,11 @@ they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
   app uses it. A saved visit the app can't read is left out, and Home says how many couldn't
   be shown; the record stays on the server. If EmPOWER's format differs from ours, convert it
   in the HTTP client before checking.
+- The time EmPOWER gives each record (`createdAt` on visits and medications, `submittedAt` on
+  questionnaires) must read as a date, such as `2026-12-01T12:00:00Z` or `2026-12-01`. The app
+  calculates with these times, for example to decide when the next check-in is due, so a record
+  with an unreadable time is left out like any other unreadable record. For a questionnaire, this
+  means Home may ask for it again, rather than never asking for the next check-in.
 
 Open questions for EmPOWER: how sign-in works (OAuth/OpenID Connect redirect or credentials),
 whether it can send reminders or push notifications, whether it accepts photo uploads and

@@ -15,7 +15,14 @@ import {
 
 import { typedToIso } from './dates';
 import { parseHundredths } from './number-input';
-import { EARLIEST_DATE, EARLIEST_DATE_MESSAGE, isoDate, isRealDate, localToday } from './visit';
+import {
+  EARLIEST_DATE,
+  EARLIEST_DATE_MESSAGE,
+  isoDate,
+  isRealDate,
+  localToday,
+  timestamp,
+} from './visit';
 
 /*
  * The intake questionnaire (2 steps) and the 3-month check-in (5 steps), as in the prototype.
@@ -301,7 +308,7 @@ export const newQuestionnaireSchema = z.discriminatedUnion('kind', [
 /** A saved questionnaire, with the id and time the server assigns. */
 export const questionnaireSchema = z.intersection(
   newQuestionnaireSchema,
-  z.object({ id: z.string().min(1), submittedAt: z.string() }),
+  z.object({ id: z.string().min(1), submittedAt: timestamp }),
 );
 export type NewQuestionnaire = z.infer<typeof newQuestionnaireSchema>;
 export type Questionnaire = z.infer<typeof questionnaireSchema>;

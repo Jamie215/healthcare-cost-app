@@ -5,7 +5,7 @@ import { DOSE_UNITS } from '@/data/medications';
 
 import { typedToIso } from './dates';
 import { parseHundredths } from './number-input';
-import { EARLIEST_DATE, EARLIEST_DATE_MESSAGE, isoDate, isRealDate } from './visit';
+import { EARLIEST_DATE, EARLIEST_DATE_MESSAGE, isoDate, isRealDate, timestamp } from './visit';
 
 /*
  * Medications, as in the prototype's "Add a new medication", "Add a refill" and "Review
@@ -106,7 +106,7 @@ export const newMedicationSchema = z.object({
 /** A saved medication, with the id and creation time the server assigns. */
 export const medicationSchema = newMedicationSchema.extend({
   id: z.string().min(1),
-  createdAt: z.string(),
+  createdAt: timestamp,
 });
 
 export type NewMedication = z.infer<typeof newMedicationSchema>;
