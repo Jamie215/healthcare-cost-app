@@ -1,14 +1,20 @@
-import { StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { demoControls, useEmpower, type DemoControls } from '@/api/empower';
 import { useParticipant } from '@/api/participant';
+import { useQuestionnaires } from '@/api/questionnaires';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { CHECKIN_INTERVAL_DAYS } from '@/domain/questionnaire';
 import { space } from '@/theme/tokens';
 
 /** Placeholder: the prototype has no account screens, and sign-in will come from EmPOWER. */
 export default function Account() {
   const participant = useParticipant();
+  const demo = demoControls(useEmpower());
   return (
     <Screen inTabs>
       <Text variant="title" accessibilityRole="header">
@@ -18,8 +24,56 @@ export default function Account() {
         <Text variant="label">{participant?.displayName ?? 'Not signed in'}</Text>
         <Text variant="muted">Account settings aren&apos;t available in this version yet.</Text>
       </Card>
+      {demo ? <DemoCard demo={demo} /> : null}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ card: { gap: space[8] } });
+/**
+ * For reviewers of the demo version only: it never shows with the real EmPOWER. The check-in
+ * is asked 90 days after the intake, so this lets a reviewer see it on Home without waiting.
+ */
+function DemoCard({ demo }: { demo: DemoControls }) {
+  const questionnaires = useQuestionnaires();
+  const [skipped, setSkipped] = useState(false);
+  const intakeDone = questionnaires.saved.some((q) => q.kind === 'intake');
+
+  const skipAhead = async () => {
+    await demo.skipAhead(CHECKIN_INTERVAL_DAYS);
+    questionnaires.reload();
+    setSkipped(true);
+  };
+
+  return (
+    <Card style={styles.card}>
+      <Text variant="label" accessibilityRole="header">
+        Demo for reviewers
+      </Text>
+      <Text variant="muted">
+        Only in this demo version. The 3-Month Check-in is asked {CHECKIN_INTERVAL_DAYS} days after
+        the intake questions. Skip ahead to see it on Home now.
+      </Text>
+      <View style={styles.action}>
+        <Button
+          label={`Skip ahead ${CHECKIN_INTERVAL_DAYS} days`}
+          variant="secondary"
+          size="compact"
+          disabled={!intakeDone}
+          onPress={skipAhead}
+        />
+      </View>
+      {!intakeDone ? (
+        <Text variant="muted">Finish the intake questions first.</Text>
+      ) : skipped ? (
+        <Text variant="muted" accessibilityLiveRegion="polite">
+          Done. The 3-Month Check-in is now on Home.
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: space[8] },
+  action: { alignItems: 'flex-start' },
+});

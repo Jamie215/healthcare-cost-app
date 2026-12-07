@@ -3,7 +3,7 @@ import { createMockEmpowerClient } from './mock-client';
 import type { EmpowerClient } from './types';
 
 export * from './types';
-export { createMockEmpowerClient } from './mock-client';
+export { createMockEmpowerClient, demoControls, type DemoControls } from './mock-client';
 export { EmpowerProvider, useEmpower } from './context';
 
 /**

@@ -87,7 +87,9 @@ Participant sign-in and storage will be provided by **EmPOWER**. Screens never c
 they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
 
 - With no configuration the app uses `createMockEmpowerClient()`, an in-memory stand-in that starts
-  signed in as a demo participant.
+  signed in as a demo participant. The mock also has demo controls for reviewers
+  (`demoControls()`), which the real client doesn't, so the Account tab shows them only on the
+  mock.
 - Setting `EXPO_PUBLIC_EMPOWER_API_URL` switches to `createHttpEmpowerClient()`. Its endpoint paths
   are **placeholders** until EmPOWER's API documentation is available. The URL may include a
   path, such as `https://example.org/api/v1`; endpoint paths are added after it.
@@ -203,8 +205,13 @@ Carried over from the prototype so far:
     done.
   - The 90 days is a **placeholder** until the study team sets the schedule. Also still to
     decide: whether the first check-in counts from the intake, as now, or from enrolment.
-  - In the browser build, a fresh participant sees only the intake, and the check-in reminder
-    won't appear for 90 days after it. To review the check-in, open it directly at `/checkin`.
+  - **Reviewing the check-in:** a fresh demo participant sees only the intake, and the check-in
+    reminder won't appear until 90 days after it. To see it now, finish the intake, then on the
+    Account tab press **Skip ahead 90 days** (under "Demo for reviewers"). Home then shows the
+    3-Month Check-in. Press it again after a check-in to see the next one. This moves the saved
+    questionnaire dates back in the in-memory mock; it doesn't change the phone's clock. The
+    button appears only when the app runs on the mock, never with the real EmPOWER. You can
+    also open the check-in directly at `/checkin`.
   - Answers on an unfinished questionnaire are kept in the app's memory only, as in the
     prototype: closing the app loses them. Whether to keep them on the phone or in EmPOWER is
     still to decide.
