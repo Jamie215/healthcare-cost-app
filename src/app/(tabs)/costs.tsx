@@ -10,7 +10,8 @@ import { costEntries, formatCents, summarizeCosts } from '@/domain/costs';
 import { colors, space } from '@/theme/tokens';
 
 /**
- * Every recorded entry and the overall total. The prototype has no Costs screen yet; a fuller
+ * Every recorded entry and the overall total of what the participant paid themselves (costs
+ * paid by OHIP or insurance are left out). The prototype has no Costs screen yet; a fuller
  * view of costs over time waits on the study's choice of categories and periods (handoff 4.1).
  */
 export default function Costs() {
@@ -27,8 +28,8 @@ export default function Costs() {
         Your Costs
       </Text>
 
-      <Card accessibilityLabel="All costs" style={styles.total}>
-        <Text variant="muted">Costs recorded</Text>
+      <Card accessibilityLabel="All out-of-pocket costs" style={styles.total}>
+        <Text variant="muted">Out-of-pocket costs recorded</Text>
         <Text style={styles.amount}>{formatCents(summary.totalExpenseCents)}</Text>
         <Text variant="muted">
           {summary.visitCount} {summary.visitCount === 1 ? 'visit' : 'visits'} ·{' '}
@@ -36,6 +37,9 @@ export default function Costs() {
           {summary.hoursOffWork > 0 ? ` · ${summary.hoursOffWork} hours off paid work` : ''}
         </Text>
       </Card>
+      <Text variant="muted">
+        Only what you paid yourself. Costs covered by OHIP or insurance aren&apos;t included.
+      </Text>
 
       {loading ? <ActivityIndicator color={colors.blue500} /> : null}
       {error ? <Text variant="error">{error}</Text> : null}

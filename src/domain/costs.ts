@@ -34,11 +34,14 @@ export const sumHundredths = (values: readonly number[]) =>
 const sum = (values: readonly number[]) => values.reduce((total, n) => total + n, 0);
 
 /**
- * Total of one visit in cents: its cost of visit, when asked (specialty clinic and other), plus
- * its related expenses, as the prototype adds them up.
+ * What one visit cost the participant themselves, in cents: its related expenses, plus the
+ * cost of the visit (asked for specialty clinic and other visits) only when they paid it out of
+ * pocket. Participants see only their own spending; costs paid by OHIP or insurance are left to
+ * the study's system-level estimate. (The prototype counted the cost of visit whoever paid.)
  */
 export const visitTotalCents = (visit: Visit) =>
-  (visit.visitCostCents ?? 0) + sum(visit.expenses.map((e) => e.amountCents));
+  (visit.costCoverage === 'Out of pocket' ? (visit.visitCostCents ?? 0) : 0) +
+  sum(visit.expenses.map((e) => e.amountCents));
 
 /** What the participant paid for a medication themselves, in cents (0 when covered). */
 export const medicationCents = (m: Medication) => m.outOfPocketCents ?? 0;

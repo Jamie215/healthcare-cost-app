@@ -117,8 +117,8 @@ Carried over from the prototype so far:
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income, caregiving, assistance, living status)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
-- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Costs this Month
-  and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
+- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Out-of-pocket costs
+  this Month and Recent Costs, with the Home / Costs / Account tab bar. It adds up only
   entries dated this month; the prototype added up every entry.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
@@ -168,7 +168,11 @@ Carried over from the prototype so far:
 
   The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
   for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
-  The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
+  Participants see only what they paid themselves (out-of-pocket): Home's "Out-of-pocket costs
+  this Month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a
+  specialty clinic or other visit counts only when its type of cost is "Out of pocket" (the
+  prototype counted it whoever paid). The cost to the health system is estimated separately
+  for the study, not shown in the app.
 
 - Medications as in the prototype: "Add a cost" → Medication opens "Add medications", with
   "Upload medication label" and "Add medication" (New medication or Refill), and the list of

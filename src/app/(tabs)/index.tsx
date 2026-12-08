@@ -132,9 +132,9 @@ export default function Home() {
 
       {entries.length > 0 ? (
         <>
-          <Card accessibilityLabel="Costs this month" style={styles.monthCard}>
+          <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.monthCard}>
             <View style={styles.monthText}>
-              <Text style={styles.small}>Costs this Month</Text>
+              <Text style={styles.small}>Out-of-pocket costs this Month</Text>
               <Text style={styles.amount}>{formatCents(thisMonthCents(entries, now))}</Text>
               <Text variant="muted" style={styles.small}>
                 {monthRangeLabel(now)}
