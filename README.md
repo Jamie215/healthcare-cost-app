@@ -5,6 +5,10 @@ related expenses and assistance received, plus an initial questionnaire and a th
 check-in. Built with [Expo](https://expo.dev) (React Native + TypeScript) for iOS, Android and a
 browser build for reviewers.
 
+> **Change of direction (December 2026).** The app is moving to a mobile web page inside
+> EmPOWER, built with Vite + React. The Expo set-up described below is still what's in the
+> repository until that work lands. See [docs/web-migration-plan.md](docs/web-migration-plan.md).
+
 > **Use fictional information only.** The app currently runs on an in-memory mock of the
 > EmPOWER backend. Nothing is saved or sent anywhere, and refreshing clears entries.
 
