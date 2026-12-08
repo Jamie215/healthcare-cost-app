@@ -112,8 +112,9 @@ export const VISIT_QUESTIONS = {
   primary: ['reason', 'referral', 'employment'],
   specialist: ['reason', 'location', 'referral', 'employment'],
   rehab: ['reason', 'tests', 'employment'],
-  clinic: ['visitCost', 'costType', 'employment'],
-  other: ['visitCost', 'costType', 'employment'],
+  // The type of cost comes first; "How much did you pay?" follows only after Out of pocket.
+  clinic: ['costType', 'employment'],
+  other: ['costType', 'employment'],
 } as const satisfies Record<VisitCategory, readonly string[]>;
 
 export type VisitQuestion = (typeof VISIT_QUESTIONS)[VisitCategory][number];
@@ -124,7 +125,7 @@ export const asks = (category: VisitCategory, question: VisitQuestion) =>
 
 /**
  * Categories with the "Visit was related to knee replacement" checkbox, shown after the reason
- * (or the cost of visit). The study team has confirmed these knee-replacement questions stay.
+ * (or the type of cost). The study team has confirmed these knee-replacement questions stay.
  */
 export const KNEE_VISIT_CATEGORIES: readonly VisitCategory[] = [
   'primary',

@@ -85,8 +85,15 @@ describe('visit form rules', () => {
     const specialist = errorPaths(emptyVisitForm('specialist') as VisitFormValues);
     expect(specialist).toEqual(expect.arrayContaining(['reason', 'location', 'referred']));
     const clinic = errorPaths(emptyVisitForm('clinic') as VisitFormValues);
-    expect(clinic).toEqual(expect.arrayContaining(['visitCost', 'costCoverage', 'timeOffWork']));
+    expect(clinic).toEqual(expect.arrayContaining(['costCoverage', 'timeOffWork']));
     expect(clinic).not.toContain('reason');
+    // What was paid is asked only after Out of pocket.
+    expect(clinic).not.toContain('visitCost');
+    const paid = (costCoverage: VisitFormValues['costCoverage']) =>
+      errorPaths({ ...emptyVisitForm('clinic'), costCoverage } as VisitFormValues);
+    expect(paid('Out of pocket')).toContain('visitCost');
+    expect(paid('OHIP')).not.toContain('visitCost');
+    expect(paid('Private insurance')).not.toContain('visitCost');
   });
 
   it('checks hospital stay dates and the test after Yes', () => {
@@ -195,6 +202,20 @@ describe('visit form rules', () => {
       assistance: { hours: 2, workHours: 0 },
     });
     expect(saved.reason).toBeUndefined();
+  });
+
+  it("doesn't save a cost of visit typed before changing to OHIP", () => {
+    const saved = toNewVisit({
+      ...emptyVisitForm('clinic', 'Sleep Disorder Clinic'),
+      date: '11/02/2026',
+      visitCost: '75',
+      costCoverage: 'OHIP',
+      timeOffWork: 'no',
+      hadExpenses: 'no',
+      assisted: 'no',
+    } as VisitFormValues);
+    expect(saved.costCoverage).toBe('OHIP');
+    expect(saved.visitCostCents).toBeUndefined();
   });
 
   it('saves expense amounts as whole cents', () => {

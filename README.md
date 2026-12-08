@@ -144,7 +144,7 @@ Carried over from the prototype so far:
   | Family doctor or walk-in clinic | Reason, referral for a test (which test, appointment date), time off work                                         |
   | Medical specialist              | Reason, location (private office or hospital clinic), referral, time off work                                     |
   | Rehabilitation                  | Reason, tests/imaging, time off work                                                                              |
-  | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                               |
+  | Specialty clinic, other         | Type of cost (OHIP, private insurance, out of pocket; after out of pocket, how much was paid), time off work      |
 
   Dates are typed as MM/DD/YYYY, as in the prototype (the slashes are added while typing), or
   picked from a calendar with the button at the end of the box. Records still store dates as
@@ -166,7 +166,11 @@ Carried over from the prototype so far:
   "Name of hospital" and "Discharge to" suggest the 51 Ontario hospitals, with hospitals from
   the participant's earlier visits first; any other place can be typed in.
 
-  The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
+  Specialty clinic and other visits ask the type of cost first, and "How much did you pay for
+  this visit?" only after "Out of pocket", as medications do. The prototype asked the cost of
+  the visit first, whoever paid; participants rarely know what OHIP or an insurer paid.
+
+  The knee-replacement checkboxes sit under the reason or the type of cost (and under the test
   for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
   Participants see only what they paid themselves (out-of-pocket): Home's "Out-of-pocket costs
   this Month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a

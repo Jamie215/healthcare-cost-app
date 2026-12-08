@@ -219,15 +219,16 @@ export const visitFormSchema = z
         ]);
       }
     }
-    if (asks(c, 'visitCost')) {
-      check(
-        hundredths('Enter the cost of the visit', 'Enter an amount like 75.00'),
-        v.visitCost ?? '',
-        ['visitCost'],
-      );
-    }
     if (asks(c, 'costType')) {
       check(oneOf(COST_COVERAGE, 'Select the type of cost'), v.costCoverage, ['costCoverage']);
+      // Participants are asked what they paid only when they paid it themselves.
+      if (v.costCoverage === 'Out of pocket') {
+        check(
+          hundredths('Enter how much you paid', 'Enter an amount like 75.00'),
+          v.visitCost ?? '',
+          ['visitCost'],
+        );
+      }
     }
     if (asks(c, 'referral')) {
       check(yesNo, v.referred, ['referred']);
@@ -315,7 +316,11 @@ export const newVisitSchema = z.object({
   location: z.enum(SPECIALIST_LOCATIONS).optional(),
   /** A test or imaging done at the visit (not a referral for one). */
   test: z.object({ test: z.string(), kneeRelated: z.boolean().optional() }).optional(),
-  /** The cost of the visit itself, asked for specialty clinic and other visits. */
+  /**
+   * What the participant paid for the visit itself, asked for specialty clinic and other visits
+   * only when the type of cost is "Out of pocket". (Visits saved before this change may also
+   * have a cost with another type of cost; it isn't counted in the participant's totals.)
+   */
   visitCostCents: z.number().int().nonnegative().optional(),
   /** Who paid for the visit (OHIP, private insurance, out of pocket). */
   costCoverage: z.enum(COST_COVERAGE).optional(),
@@ -403,7 +408,10 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
             kneeRelated: KNEE_TEST_CATEGORIES.includes(c) ? v.testKneeRelated : undefined,
           }
         : undefined,
-    visitCostCents: asks(c, 'visitCost') ? parseHundredths(v.visitCost ?? '')! : undefined,
+    visitCostCents:
+      asks(c, 'costType') && v.costCoverage === 'Out of pocket'
+        ? parseHundredths(v.visitCost ?? '')!
+        : undefined,
     costCoverage: asks(c, 'costType') ? v.costCoverage : undefined,
     timeOffWorkHours:
       asks(c, 'employment') && v.timeOffWork === 'yes' ? hours(v.timeOffWorkHours) : undefined,

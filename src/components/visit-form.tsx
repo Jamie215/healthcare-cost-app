@@ -108,18 +108,20 @@ export function VisitForm({
     defaultValues: emptyVisitForm(category, visitType),
   });
   const expenses = useFieldArray({ control, name: 'expenses' });
-  const [type, admitted, testsDone, referred, timeOffWork, hadExpenses, assisted] = useWatch({
-    control,
-    name: [
-      'visitType',
-      'admitted',
-      'testsDone',
-      'referred',
-      'timeOffWork',
-      'hadExpenses',
-      'assisted',
-    ],
-  });
+  const [type, admitted, testsDone, costCoverage, referred, timeOffWork, hadExpenses, assisted] =
+    useWatch({
+      control,
+      name: [
+        'visitType',
+        'admitted',
+        'testsDone',
+        'costCoverage',
+        'referred',
+        'timeOffWork',
+        'hadExpenses',
+        'assisted',
+      ],
+    });
 
   // On page 2, Android's back button returns to page 1 instead of leaving the form.
   useEffect(() => {
@@ -270,31 +272,32 @@ export function VisitForm({
             ) : null}
           </>
         );
-      case 'visitCost':
+      case 'costType':
         return (
           <>
-            <FormMoneyField
+            <FormSelect
               control={control}
-              name="visitCost"
-              label="Cost of visit"
+              name="costCoverage"
+              label="Type of cost"
               number={n}
-              placeholder="Enter cost"
+              options={COST_COVERAGE}
+              placeholder="Select type of cost"
             />
+            {costCoverage === 'Out of pocket' ? (
+              <FollowUps>
+                <FormMoneyField
+                  control={control}
+                  name="visitCost"
+                  label="How much did you pay for this visit?"
+                  number={`${n}a`}
+                  placeholder="Enter cost"
+                />
+              </FollowUps>
+            ) : null}
             {kneeVisit ? (
               <FormCheckbox control={control} name="kneeRelated" label={KNEE_VISIT} />
             ) : null}
           </>
-        );
-      case 'costType':
-        return (
-          <FormSelect
-            control={control}
-            name="costCoverage"
-            label="Type of cost"
-            number={n}
-            options={COST_COVERAGE}
-            placeholder="Select type of cost"
-          />
         );
       case 'referral':
         return (
