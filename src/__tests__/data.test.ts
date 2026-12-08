@@ -4,9 +4,12 @@ import { searchHospitals, searchMedications, searchVisitTypes } from '@/data/sea
 import { formatDateTyping, isoToTyped, typedToIso } from '@/domain/dates';
 import {
   costEntries,
+  entryAmountLabel,
   formatCents,
   summarizeCosts,
   thisMonthCents,
+  thisMonthUnknownCount,
+  unknownCostsLabel,
   visitTotalCents,
 } from '@/domain/costs';
 import type { Medication } from '@/domain/medication';
@@ -53,6 +56,7 @@ describe('summarizeCosts', () => {
   it('adds expenses and hours off work', () => {
     expect(summarizeCosts([visit([1250, 400]), visit([], 3)])).toEqual({
       totalExpenseCents: 1650,
+      unknownCount: 0,
       visitCount: 2,
       medicationCount: 0,
       hoursOffWork: 3,
@@ -78,6 +82,40 @@ describe('summarizeCosts', () => {
     ).toBe(10);
     expect(formatCents(1250)).toBe('$12.50');
     expect(formatCents(30)).toBe('$0.30');
+  });
+});
+
+describe('"I don\'t know" amounts', () => {
+  const visit: Visit = {
+    id: 'v',
+    category: 'clinic',
+    visitType: 'Sleep Disorder Clinic',
+    date: '2026-12-02',
+    costCoverage: 'Out of pocket',
+    visitCostCents: null,
+    expenses: [
+      { type: 'Parking', amountCents: 500 },
+      { type: 'Meal', amountCents: null },
+    ],
+    createdAt: '',
+  };
+
+  it('leaves them out of totals and counts them instead', () => {
+    expect(visitTotalCents(visit)).toBe(500);
+    expect(summarizeCosts([visit])).toMatchObject({ totalExpenseCents: 500, unknownCount: 2 });
+    const entries = costEntries([visit], []);
+    expect(thisMonthCents(entries, new Date(2026, 11, 4))).toBe(500);
+    expect(thisMonthUnknownCount(entries, new Date(2026, 11, 4))).toBe(2);
+    expect(thisMonthUnknownCount(entries, new Date(2027, 0, 4))).toBe(0);
+  });
+
+  it('shows them in words, never as $0', () => {
+    expect(entryAmountLabel({ cents: 500, unknownCount: 0 })).toBe('$5.00');
+    expect(entryAmountLabel({ cents: 500, unknownCount: 1 })).toBe('$5.00 + not known');
+    expect(entryAmountLabel({ cents: 0, unknownCount: 1 })).toBe('Not known');
+    expect(entryAmountLabel({ cents: 0, unknownCount: 0 })).toBe('$0.00');
+    expect(unknownCostsLabel(1)).toBe('1 cost not known');
+    expect(unknownCostsLabel(2)).toBe('2 costs not known');
   });
 });
 

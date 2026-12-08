@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatCents, type CostEntry } from '@/domain/costs';
+import { entryAmountLabel, type CostEntry } from '@/domain/costs';
 import { formatLongDate } from '@/domain/dates';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -11,7 +11,7 @@ import { Text } from './text';
 export function CostRow({ entry }: { entry: CostEntry }) {
   const name = entry.title;
   const date = formatLongDate(entry.date);
-  const amount = formatCents(entry.cents);
+  const amount = entryAmountLabel(entry);
   return (
     // Read as one sentence by screen readers, instead of three separate pieces.
     <View style={styles.row} accessible accessibilityLabel={`${name}, ${date}, ${amount}`}>

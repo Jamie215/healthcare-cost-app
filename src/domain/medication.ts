@@ -31,6 +31,7 @@ export const medicationFormSchema = z
     endDate: z.string().optional(),
     costTypes: z.array(z.string()).default([]),
     outOfPocket: z.string().optional(),
+    outOfPocketUnknown: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
     const fail = (path: string, message: string) =>
@@ -74,10 +75,11 @@ export const medicationFormSchema = z
 
     const types = v.costTypes.filter((t) => (COST_COVERAGE as readonly string[]).includes(t));
     if (types.length === 0) fail('costTypes', 'Select at least one type of cost');
-    if (types.includes('Out of pocket')) {
+    if (types.includes('Out of pocket') && !v.outOfPocketUnknown) {
       const cents = parseHundredths(v.outOfPocket ?? '');
-      if (!v.outOfPocket?.trim()) fail('outOfPocket', 'Enter the out-of-pocket cost');
-      else if (cents === null) fail('outOfPocket', 'Enter an amount like 12.50');
+      if (!v.outOfPocket?.trim()) {
+        fail('outOfPocket', 'Enter the out-of-pocket cost, or tick "I don\'t know"');
+      } else if (cents === null) fail('outOfPocket', 'Enter an amount like 12.50');
     }
   });
 
@@ -97,8 +99,11 @@ export const newMedicationSchema = z.object({
   endDate: isoDate.optional(),
   /** Who paid: one or more of OHIP, private insurance and out of pocket. */
   costTypes: z.array(z.enum(COST_COVERAGE)).min(1),
-  /** What the participant paid themselves, in whole cents, when "Out of pocket" is chosen. */
-  outOfPocketCents: z.number().int().nonnegative().optional(),
+  /**
+   * What the participant paid themselves, in whole cents, when "Out of pocket" is chosen;
+   * `null` when they answered "I don't know".
+   */
+  outOfPocketCents: z.number().int().nonnegative().nullable().optional(),
   /** Entered from a photo of the label, typed in, or a refill of an earlier entry. */
   source: z.enum(['typed', 'label', 'refill']),
 });
@@ -126,6 +131,7 @@ export function emptyMedicationForm(): MedicationFormValues {
     endDate: '',
     costTypes: [],
     outOfPocket: '',
+    outOfPocketUnknown: false,
   };
 }
 
@@ -169,7 +175,9 @@ export function toNewMedication(
     endDate: date(v.endDate),
     costTypes,
     outOfPocketCents: costTypes.includes('Out of pocket')
-      ? parseHundredths(v.outOfPocket ?? '')!
+      ? v.outOfPocketUnknown
+        ? null
+        : parseHundredths(v.outOfPocket ?? '')!
       : undefined,
     source,
   };

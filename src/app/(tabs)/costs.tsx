@@ -6,7 +6,7 @@ import { Card } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { costEntries, formatCents, summarizeCosts } from '@/domain/costs';
+import { costEntries, formatCents, summarizeCosts, unknownCostsLabel } from '@/domain/costs';
 import { colors, space } from '@/theme/tokens';
 
 /**
@@ -31,6 +31,9 @@ export default function Costs() {
       <Card accessibilityLabel="All out-of-pocket costs" style={styles.total}>
         <Text variant="muted">Out-of-pocket costs recorded</Text>
         <Text style={styles.amount}>{formatCents(summary.totalExpenseCents)}</Text>
+        {summary.unknownCount > 0 ? (
+          <Text variant="muted">plus {unknownCostsLabel(summary.unknownCount)}</Text>
+        ) : null}
         <Text variant="muted">
           {summary.visitCount} {summary.visitCount === 1 ? 'visit' : 'visits'} ·{' '}
           {summary.medicationCount} {summary.medicationCount === 1 ? 'medication' : 'medications'}

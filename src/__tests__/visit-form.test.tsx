@@ -231,6 +231,27 @@ describe('VisitForm', () => {
     });
   });
 
+  it('saves an expense answered "I don\'t know" without an amount', async () => {
+    const client = createMockEmpowerClient();
+    const onSaved = await renderForm(client);
+    await answerFirstPage();
+    await answer('Yes', 0);
+    await answer('No', 1);
+    await press('Add expense');
+    await choose('Expense 1 type', 'Parking');
+    await fireEvent.press(
+      screen.getByRole('checkbox', { name: "Expense 1: I don't know the cost" }),
+    );
+    // The cost box gives way to "Not known".
+    expect(screen.queryByLabelText('Expense 1 cost')).not.toBeOnTheScreen();
+    expect(screen.getByText('Not known')).toBeOnTheScreen();
+    await press('Save visit');
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [saved] = (await client.listVisits()).visits;
+    expect(saved?.expenses).toEqual([{ type: 'Parking', amountCents: null }]);
+  });
+
   it('keeps answers when going back to the first page', async () => {
     await renderForm(createMockEmpowerClient());
     await answerFirstPage();

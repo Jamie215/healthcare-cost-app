@@ -233,4 +233,41 @@ describe('visit form rules', () => {
       { type: 'Meal', amountCents: 400 },
     ]);
   });
+
+  it('saves "I don\'t know" as null, apart from blank and $0', () => {
+    const expenses = (rows: VisitFormValues['expenses']) =>
+      base({ hadExpenses: 'yes', expenses: rows });
+    // Blank is unanswered; "I don't know" is an answer.
+    expect(errorPaths(expenses([{ type: 'Parking', amount: '' }]))).toEqual(['expenses.0.amount']);
+    expect(errorPaths(expenses([{ type: 'Parking', amount: '', unknown: true }]))).toEqual([]);
+    // It still needs the type of expense.
+    expect(errorPaths(expenses([{ type: '', amount: '', unknown: true }]))).toEqual([
+      'expenses.0.type',
+    ]);
+    expect(
+      toNewVisit(
+        expenses([
+          { type: 'Parking', amount: '', unknown: true },
+          { type: 'Meal', amount: '0' },
+        ]),
+      ).expenses,
+    ).toEqual([
+      { type: 'Parking', amountCents: null },
+      { type: 'Meal', amountCents: 0 },
+    ]);
+  });
+
+  it('saves an unknown cost of visit as null', () => {
+    const clinic = {
+      ...emptyVisitForm('clinic', 'Sleep Disorder Clinic'),
+      date: '11/02/2026',
+      costCoverage: 'Out of pocket',
+      timeOffWork: 'no',
+      hadExpenses: 'no',
+      assisted: 'no',
+    } as VisitFormValues;
+    expect(errorPaths(clinic)).toEqual(['visitCost']);
+    expect(errorPaths({ ...clinic, visitCostUnknown: true })).toEqual([]);
+    expect(toNewVisit({ ...clinic, visitCostUnknown: true }).visitCostCents).toBeNull();
+  });
 });

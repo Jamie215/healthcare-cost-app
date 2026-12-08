@@ -13,7 +13,13 @@ import { CostRow } from '@/components/cost-row';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { costEntries, formatCents, thisMonthCents } from '@/domain/costs';
+import {
+  costEntries,
+  formatCents,
+  thisMonthCents,
+  thisMonthUnknownCount,
+  unknownCostsLabel,
+} from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
 import { isDue } from '@/domain/questionnaire';
 import { colors, space } from '@/theme/tokens';
@@ -136,6 +142,11 @@ export default function Home() {
             <View style={styles.monthText}>
               <Text style={styles.small}>Out-of-pocket costs this Month</Text>
               <Text style={styles.amount}>{formatCents(thisMonthCents(entries, now))}</Text>
+              {thisMonthUnknownCount(entries, now) > 0 ? (
+                <Text variant="muted" style={styles.small}>
+                  plus {unknownCostsLabel(thisMonthUnknownCount(entries, now))}
+                </Text>
+              ) : null}
               <Text variant="muted" style={styles.small}>
                 {monthRangeLabel(now)}
               </Text>

@@ -56,6 +56,23 @@ describe('medication form rules', () => {
     expect(errorPaths(form({ costTypes: ['Out of pocket'], outOfPocket: '0' }))).toEqual([]);
   });
 
+  it('keeps "I don\'t know" apart from blank and from $0', () => {
+    const paid = (o: Partial<MedicationFormValues>) => form({ costTypes: ['Out of pocket'], ...o });
+    // Blank is still unanswered; "I don't know" is an answer.
+    expect(errorPaths(paid({}))).toEqual(['outOfPocket']);
+    expect(errorPaths(paid({ outOfPocketUnknown: true }))).toEqual([]);
+    expect(toNewMedication(paid({ outOfPocketUnknown: true }), 'typed').outOfPocketCents).toBe(
+      null,
+    );
+    expect(toNewMedication(paid({ outOfPocket: '0' }), 'typed').outOfPocketCents).toBe(0);
+    // A saved "I don't know" reads back.
+    expect(
+      newMedicationSchema.safeParse({
+        ...toNewMedication(paid({ outOfPocketUnknown: true }), 'typed'),
+      }).success,
+    ).toBe(true);
+  });
+
   it('checks the optional dates when given', () => {
     expect(errorPaths(form({ startDate: '13/01/2026' }))).toEqual(['startDate']);
     expect(errorPaths(form({ startDate: '12/05/2026', endDate: '12/01/2026' }))).toEqual([

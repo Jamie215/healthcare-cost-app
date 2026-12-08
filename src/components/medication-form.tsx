@@ -16,6 +16,7 @@ import {
   toNewMedication,
   type MedicationFormValues,
 } from '@/domain/medication';
+import { DONT_KNOW_AMOUNT } from '@/domain/visit';
 import { previousAnswers, withPreviousAnswers } from '@/domain/suggestions';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -73,7 +74,10 @@ export function MedicationForm({
     resolver: zodResolver(medicationFormSchema),
     defaultValues: emptyMedicationForm(),
   });
-  const [takenDaily, costTypes] = useWatch({ control, name: ['takenDaily', 'costTypes'] });
+  const [takenDaily, costTypes, outOfPocketUnknown] = useWatch({
+    control,
+    name: ['takenDaily', 'costTypes', 'outOfPocketUnknown'],
+  });
   const outOfPocket = costTypes?.includes('Out of pocket') ?? false;
 
   // One choice per medication name, from the most recent entry (the list is newest first).
@@ -293,13 +297,20 @@ export function MedicationForm({
           />
           {outOfPocket ? (
             <FollowUps>
-              <FormMoneyField
-                control={control}
-                name="outOfPocket"
-                label="Out-of-pocket cost for this medication"
-                number="7a"
-                placeholder="Enter out-of-pocket cost"
-              />
+              {outOfPocketUnknown ? (
+                <Question label="Out-of-pocket cost for this medication" number="7a">
+                  <Text variant="muted">Not known</Text>
+                </Question>
+              ) : (
+                <FormMoneyField
+                  control={control}
+                  name="outOfPocket"
+                  label="Out-of-pocket cost for this medication"
+                  number="7a"
+                  placeholder="Enter out-of-pocket cost"
+                />
+              )}
+              <FormCheckbox control={control} name="outOfPocketUnknown" label={DONT_KNOW_AMOUNT} />
             </FollowUps>
           ) : null}
           {saveError ? <Text variant="error">{saveError}</Text> : null}

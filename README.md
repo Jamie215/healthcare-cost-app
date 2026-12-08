@@ -94,7 +94,8 @@ they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
   are **placeholders** until EmPOWER's API documentation is available. The URL may include a
   path, such as `https://example.org/api/v1`; endpoint paths are added after it.
 - Money is saved as a whole number of cents (`amountCents: 1250` is $12.50), so totals are
-  exact. If EmPOWER expects dollars, convert in the HTTP client, not in screens.
+  exact. If EmPOWER expects dollars, convert in the HTTP client, not in screens. An amount the
+  participant answered "I don't know" is saved as `null`, never 0.
 - Every reply from EmPOWER is checked against the schemas in `src/domain/visit.ts` before the
   app uses it. A saved visit the app can't read is left out, and Home says how many couldn't
   be shown; the record stays on the server. If EmPOWER's format differs from ours, convert it
@@ -132,7 +133,11 @@ Carried over from the prototype so far:
   search, then two pages (visit details, then expenses and assistance) and a "Visit saved"
   screen. Questions are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules
   hold: questions start unanswered, follow-ups appear only after Yes, all visible questions are
-  required unless marked "(optional)", and an empty cost is "not answered", never zero
+  required unless marked "(optional)", and an empty cost is "not answered", never zero.
+  Every amount the participant is asked for (each expense, the cost of a visit, a medication's
+  out-of-pocket cost) has an "I don't know" box, added after the study team asked for it.
+  Ticking it answers the question without an amount: the cost box shows "Not known", the
+  amount is saved as `null`, and totals leave it out and say "plus 1 cost not known".
 - Each visit type asks the prototype's questions, in its order (`VISIT_QUESTIONS` in
   `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
   expenses and help from a relative or friend.
@@ -268,5 +273,5 @@ Before study use (from the handoff document):
 
 Study decisions still open: what counts as a reportable cost, whose expenses and time are
 included, amounts before or after reimbursement, avoiding double counting, how to tell zero from
-unknown or not applicable, the scope of pharmacy visit questions, and the earliest date a
+not applicable (unknown amounts are now answered "I don't know"), the scope of pharmacy visit questions, and the earliest date a
 participant can enter (now 1 January 2000).
