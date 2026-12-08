@@ -121,24 +121,28 @@ describe('VisitForm', () => {
     ).toBeOnTheScreen();
   });
 
-  it('asks the cost of a specialty clinic visit and counts it in what is saved', async () => {
+  it('asks what was paid for a clinic visit only after Out of pocket', async () => {
     const client = createMockEmpowerClient();
     const onSaved = await renderForm(client, {
       category: 'clinic',
       visitType: 'Sleep Disorder Clinic',
     });
     await fireEvent.changeText(screen.getByLabelText('Date of visit'), '11/03/2026');
-    await fireEvent.changeText(screen.getByLabelText('Cost of visit'), '75');
+    expect(screen.queryByLabelText('How much did you pay for this visit?')).not.toBeOnTheScreen();
+    await choose('Type of cost', 'OHIP');
+    expect(screen.queryByLabelText('How much did you pay for this visit?')).not.toBeOnTheScreen();
+    await choose('Type of cost', 'Out of pocket');
+    expect(screen.getByText(/^2a\. How much did you pay for this visit\?/)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('How much did you pay for this visit?'), '75');
     await fireEvent.press(
       screen.getByRole('checkbox', { name: 'Visit was related to knee replacement' }),
     );
-    await choose('Type of cost', 'Out of pocket');
     await fireEvent.press(screen.getByText('No'));
     await press('Next');
-    expect(await screen.findByText(/^5\. Did you incur any other expenses/)).toBeOnTheScreen();
+    expect(await screen.findByText(/^4\. Did you incur any other expenses/)).toBeOnTheScreen();
     await answer('No', 0);
     await answer('Yes', 1);
-    expect(screen.getByText(/^6a\. Number of hours of assistance/)).toBeOnTheScreen();
+    expect(screen.getByText(/^5a\. Number of hours of assistance/)).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText('Number of hours of assistance'), '2');
     await fireEvent.changeText(screen.getByLabelText('Number of hours off paid employment'), '1.5');
     await press('Save visit');
@@ -225,6 +229,27 @@ describe('VisitForm', () => {
       category: 'pharmacy',
       expenses: [{ type: 'Parking', amountCents: 1250 }],
     });
+  });
+
+  it('saves an expense answered "I don\'t know" without an amount', async () => {
+    const client = createMockEmpowerClient();
+    const onSaved = await renderForm(client);
+    await answerFirstPage();
+    await answer('Yes', 0);
+    await answer('No', 1);
+    await press('Add expense');
+    await choose('Expense 1 type', 'Parking');
+    await fireEvent.press(
+      screen.getByRole('checkbox', { name: "Expense 1: I don't know the cost" }),
+    );
+    // The cost box gives way to "Not known".
+    expect(screen.queryByLabelText('Expense 1 cost')).not.toBeOnTheScreen();
+    expect(screen.getByText('Not known')).toBeOnTheScreen();
+    await press('Save visit');
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [saved] = (await client.listVisits()).visits;
+    expect(saved?.expenses).toEqual([{ type: 'Parking', amountCents: null }]);
   });
 
   it('keeps answers when going back to the first page', async () => {

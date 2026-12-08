@@ -247,9 +247,12 @@ export function FormCheckbox<T extends FieldValues>({
   control,
   name,
   label,
+  accessibleName,
   onChange: onToggle,
 }: Connection<T, boolean | undefined> & {
   label: string;
+  /** What a screen reader says instead of `label`, when the label alone would be ambiguous. */
+  accessibleName?: string;
   /** Called after the answer changes, for a question that depends on it. */
   onChange?: (value: boolean) => void;
 }) {
@@ -257,6 +260,7 @@ export function FormCheckbox<T extends FieldValues>({
   return (
     <Checkbox
       label={label}
+      accessibleName={accessibleName}
       value={value ?? false}
       onChange={(next) => {
         onChange(next);

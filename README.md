@@ -53,6 +53,7 @@ src/
     questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
+  config/         Study settings, such as the event of interest (knee replacement)
   theme/          Design tokens from the prototype
 prototype/        Reference only: the original design mockup, not part of the app (see below)
 ```
@@ -94,7 +95,8 @@ they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
   are **placeholders** until EmPOWER's API documentation is available. The URL may include a
   path, such as `https://example.org/api/v1`; endpoint paths are added after it.
 - Money is saved as a whole number of cents (`amountCents: 1250` is $12.50), so totals are
-  exact. If EmPOWER expects dollars, convert in the HTTP client, not in screens.
+  exact. If EmPOWER expects dollars, convert in the HTTP client, not in screens. An amount the
+  participant answered "I don't know" is saved as `null`, never 0.
 - Every reply from EmPOWER is checked against the schemas in `src/domain/visit.ts` before the
   app uses it. A saved visit the app can't read is left out, and Home says how many couldn't
   be shown; the record stays on the server. If EmPOWER's format differs from ours, convert it
@@ -117,8 +119,8 @@ Carried over from the prototype so far:
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income, caregiving, assistance, living status)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
-- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Costs this Month
-  and Recent Costs, with the Home / Costs / Account tab bar. Costs this Month adds up only
+- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Out-of-pocket costs
+  this Month and Recent Costs, with the Home / Costs / Account tab bar. It adds up only
   entries dated this month; the prototype added up every entry.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
@@ -132,7 +134,11 @@ Carried over from the prototype so far:
   search, then two pages (visit details, then expenses and assistance) and a "Visit saved"
   screen. Questions are numbered, follow-ups as 3a, 3b under a blue line. The prototype's rules
   hold: questions start unanswered, follow-ups appear only after Yes, all visible questions are
-  required unless marked "(optional)", and an empty cost is "not answered", never zero
+  required unless marked "(optional)", and an empty cost is "not answered", never zero.
+  Every amount the participant is asked for (each expense, the cost of a visit, a medication's
+  out-of-pocket cost) has an "I don't know" box, added after the study team asked for it.
+  Ticking it answers the question without an amount: the cost box shows "Not known", the
+  amount is saved as `null`, and totals leave it out and say "plus 1 cost not known".
 - Each visit type asks the prototype's questions, in its order (`VISIT_QUESTIONS` in
   `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
   expenses and help from a relative or friend.
@@ -144,7 +150,7 @@ Carried over from the prototype so far:
   | Family doctor or walk-in clinic | Reason, referral for a test (which test, appointment date), time off work                                         |
   | Medical specialist              | Reason, location (private office or hospital clinic), referral, time off work                                     |
   | Rehabilitation                  | Reason, tests/imaging, time off work                                                                              |
-  | Specialty clinic, other         | Cost of visit, type of cost (OHIP, private insurance, out of pocket), time off work                               |
+  | Specialty clinic, other         | Type of cost (OHIP, private insurance, out of pocket; after out of pocket, how much was paid), time off work      |
 
   Dates are typed as MM/DD/YYYY, as in the prototype (the slashes are added while typing), or
   picked from a calendar with the button at the end of the box. Records still store dates as
@@ -166,9 +172,22 @@ Carried over from the prototype so far:
   "Name of hospital" and "Discharge to" suggest the 51 Ontario hospitals, with hospitals from
   the participant's earlier visits first; any other place can be typed in.
 
-  The knee-replacement checkboxes sit under the reason or the cost of visit (and under the test
+  Specialty clinic and other visits ask the type of cost first, and "How much did you pay for
+  this visit?" only after "Out of pocket", as medications do. The prototype asked the cost of
+  the visit first, whoever paid; participants rarely know what OHIP or an insurer paid.
+
+  The knee-replacement questions let the study tell spending related to its event of interest
+  from other healthcare spending. Their wording comes from `src/config/study.ts`
+  (`eventOfInterest`, `eventShort`), so a study about another event changes only that file;
+  the saved answers keep the name `kneeRelated`.
+
+  The knee-replacement checkboxes sit under the reason or the type of cost (and under the test
   for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
-  The cost of a specialty clinic or other visit counts in the totals, as in the prototype.
+  Participants see only what they paid themselves (out-of-pocket): Home's "Out-of-pocket costs
+  this Month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a
+  specialty clinic or other visit counts only when its type of cost is "Out of pocket" (the
+  prototype counted it whoever paid). The cost to the health system is estimated separately
+  for the study, not shown in the app.
 
 - Medications as in the prototype: "Add a cost" → Medication opens "Add medications", with
   "Upload medication label" and "Add medication" (New medication or Refill), and the list of
@@ -260,5 +279,5 @@ Before study use (from the handoff document):
 
 Study decisions still open: what counts as a reportable cost, whose expenses and time are
 included, amounts before or after reimbursement, avoiding double counting, how to tell zero from
-unknown or not applicable, the scope of pharmacy visit questions, and the earliest date a
+not applicable (unknown amounts are now answered "I don't know"), the scope of pharmacy visit questions, and the earliest date a
 participant can enter (now 1 January 2000).

@@ -137,9 +137,9 @@ describe('Home with entries', () => {
   });
   const visits = [visit('1', localToday(), 1850), visit('2', '2020-01-15', 1200)];
 
-  it('adds up only this month in Costs this Month', async () => {
+  it('adds up only this month in Out-of-pocket costs this Month', async () => {
     await renderHome(createMockEmpowerClient({ visits }));
-    const card = await screen.findByLabelText('Costs this month');
+    const card = await screen.findByLabelText('Out-of-pocket costs this month');
     expect(card).toHaveTextContent(/\$18\.50/);
     expect(card).not.toHaveTextContent(/\$30\.50/);
   });

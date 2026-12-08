@@ -108,10 +108,17 @@ const hundredths = (emptyMessage: string, formatMessage: string) =>
       return value;
     });
 
+/**
+ * "I don't know" for an amount. Three answers stay distinct: blank is "not answered" (an
+ * error), an amount is known (0 included), and "I don't know" is answered but unknown. Saved
+ * records use `null` for "I don't know", never 0, so analysis can tell them apart.
+ */
+export const DONT_KNOW_AMOUNT = "I don't know the amount";
+
 /** One expense row as typed. `amount` parses to whole cents: "12.50" → 1250. */
 export const expenseRowSchema = z.object({
   type: z.enum(EXPENSE_TYPES, { error: 'Select an expense type' }),
-  amount: hundredths('Enter the cost', 'Enter an amount like 12.50'),
+  amount: hundredths('Enter the cost, or tick "I don\'t know"', 'Enter an amount like 12.50'),
 });
 
 const optionalText = z.string().optional();
@@ -143,6 +150,7 @@ export const visitFormSchema = z
     testDone: optionalText,
     testKneeRelated: z.boolean().default(false),
     visitCost: optionalText,
+    visitCostUnknown: z.boolean().default(false),
     costCoverage: z.enum(COST_COVERAGE).optional(),
     timeOffWork: z.enum(['yes', 'no']).optional(),
     timeOffWorkHours: optionalText,
@@ -150,7 +158,9 @@ export const visitFormSchema = z
     referredFor: optionalText,
     appointmentDate: optionalText,
     hadExpenses: z.enum(['yes', 'no']).optional(),
-    expenses: z.array(z.object({ type: z.string(), amount: z.string() })).default([]),
+    expenses: z
+      .array(z.object({ type: z.string(), amount: z.string(), unknown: z.boolean().optional() }))
+      .default([]),
     assisted: z.enum(['yes', 'no']).optional(),
     assistanceHours: optionalText,
     assistanceWorkHours: optionalText,
@@ -219,15 +229,19 @@ export const visitFormSchema = z
         ]);
       }
     }
-    if (asks(c, 'visitCost')) {
-      check(
-        hundredths('Enter the cost of the visit', 'Enter an amount like 75.00'),
-        v.visitCost ?? '',
-        ['visitCost'],
-      );
-    }
     if (asks(c, 'costType')) {
       check(oneOf(COST_COVERAGE, 'Select the type of cost'), v.costCoverage, ['costCoverage']);
+      // Participants are asked what they paid only when they paid it themselves.
+      if (v.costCoverage === 'Out of pocket' && !v.visitCostUnknown) {
+        check(
+          hundredths(
+            'Enter how much you paid, or tick "I don\'t know"',
+            'Enter an amount like 75.00',
+          ),
+          v.visitCost ?? '',
+          ['visitCost'],
+        );
+      }
     }
     if (asks(c, 'referral')) {
       check(yesNo, v.referred, ['referred']);
@@ -258,7 +272,9 @@ export const visitFormSchema = z
       }
       v.expenses.forEach((row, i) => {
         check(expenseRowSchema.shape.type, row.type, ['expenses', i, 'type']);
-        check(expenseRowSchema.shape.amount, row.amount, ['expenses', i, 'amount']);
+        if (!row.unknown) {
+          check(expenseRowSchema.shape.amount, row.amount, ['expenses', i, 'amount']);
+        }
       });
     }
     check(yesNo, v.assisted, ['assisted']);
@@ -287,7 +303,8 @@ export type VisitFormValues = z.input<typeof visitFormSchema>;
  */
 export const expenseSchema = z.object({
   type: z.enum(EXPENSE_TYPES),
-  amountCents: z.number().int().nonnegative(),
+  /** `null` when the participant answered "I don't know". */
+  amountCents: z.number().int().nonnegative().nullable(),
 });
 
 /** A visit about to be saved: everything except what the server assigns. */
@@ -315,8 +332,13 @@ export const newVisitSchema = z.object({
   location: z.enum(SPECIALIST_LOCATIONS).optional(),
   /** A test or imaging done at the visit (not a referral for one). */
   test: z.object({ test: z.string(), kneeRelated: z.boolean().optional() }).optional(),
-  /** The cost of the visit itself, asked for specialty clinic and other visits. */
-  visitCostCents: z.number().int().nonnegative().optional(),
+  /**
+   * What the participant paid for the visit itself, asked for specialty clinic and other visits
+   * only when the type of cost is "Out of pocket". (Visits saved before this change may also
+   * have a cost with another type of cost; it isn't counted in the participant's totals.)
+   * `null` when they answered "I don't know".
+   */
+  visitCostCents: z.number().int().nonnegative().nullable().optional(),
   /** Who paid for the visit (OHIP, private insurance, out of pocket). */
   costCoverage: z.enum(COST_COVERAGE).optional(),
   timeOffWorkHours: z.number().nonnegative().optional(),
@@ -363,6 +385,7 @@ export function emptyVisitForm(
     testDone: '',
     testKneeRelated: false,
     visitCost: '',
+    visitCostUnknown: false,
     timeOffWorkHours: '',
     referredFor: '',
     appointmentDate: '',
@@ -403,7 +426,12 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
             kneeRelated: KNEE_TEST_CATEGORIES.includes(c) ? v.testKneeRelated : undefined,
           }
         : undefined,
-    visitCostCents: asks(c, 'visitCost') ? parseHundredths(v.visitCost ?? '')! : undefined,
+    visitCostCents:
+      asks(c, 'costType') && v.costCoverage === 'Out of pocket'
+        ? v.visitCostUnknown
+          ? null
+          : parseHundredths(v.visitCost ?? '')!
+        : undefined,
     costCoverage: asks(c, 'costType') ? v.costCoverage : undefined,
     timeOffWorkHours:
       asks(c, 'employment') && v.timeOffWork === 'yes' ? hours(v.timeOffWorkHours) : undefined,
@@ -413,10 +441,11 @@ export function toNewVisit(values: VisitFormValues): NewVisit {
         : undefined,
     expenses:
       v.hadExpenses === 'yes'
-        ? v.expenses.map((e) => {
-            const row = expenseRowSchema.parse(e);
-            return { type: row.type, amountCents: row.amount };
-          })
+        ? v.expenses.map((e) =>
+            e.unknown
+              ? { type: expenseRowSchema.shape.type.parse(e.type), amountCents: null }
+              : (({ type, amount }) => ({ type, amountCents: amount }))(expenseRowSchema.parse(e)),
+          )
         : [],
     assistance:
       v.assisted === 'yes'

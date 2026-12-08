@@ -5,6 +5,7 @@ import { useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-for
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { useVisits } from '@/api/visits';
+import { STUDY } from '@/config/study';
 import {
   COST_COVERAGE,
   EXPENSE_TYPES,
@@ -18,6 +19,7 @@ import {
   type VisitQuestion,
 } from '@/data/visit-types';
 import {
+  DONT_KNOW_AMOUNT,
   emptyVisitForm,
   localToday,
   toNewVisit,
@@ -62,7 +64,7 @@ const DETAILS = Object.keys(visitFormSchema.shape).filter(
   (name) => !EXPENSES_PAGE.includes(name),
 ) as FieldPath<VisitFormValues>[];
 
-const KNEE_VISIT = 'Visit was related to knee replacement';
+const KNEE_VISIT = `Visit was related to ${STUDY.eventOfInterest}`;
 
 const NO_HOSPITAL_MATCH = 'No suggestions found. You can enter the hospital name manually.';
 
@@ -108,12 +110,26 @@ export function VisitForm({
     defaultValues: emptyVisitForm(category, visitType),
   });
   const expenses = useFieldArray({ control, name: 'expenses' });
-  const [type, admitted, testsDone, referred, timeOffWork, hadExpenses, assisted] = useWatch({
+  // Watched so a row's cost box can give way to "Not known" when its box is ticked.
+  const expenseRows = useWatch({ control, name: 'expenses' });
+  const [
+    type,
+    admitted,
+    testsDone,
+    costCoverage,
+    visitCostUnknown,
+    referred,
+    timeOffWork,
+    hadExpenses,
+    assisted,
+  ] = useWatch({
     control,
     name: [
       'visitType',
       'admitted',
       'testsDone',
+      'costCoverage',
+      'visitCostUnknown',
       'referred',
       'timeOffWork',
       'hadExpenses',
@@ -263,38 +279,46 @@ export function VisitForm({
                   <FormCheckbox
                     control={control}
                     name="testKneeRelated"
-                    label="Test/imaging was related to knee replacement"
+                    label={`Test/imaging was related to ${STUDY.eventOfInterest}`}
                   />
                 ) : null}
               </FollowUps>
             ) : null}
           </>
         );
-      case 'visitCost':
+      case 'costType':
         return (
           <>
-            <FormMoneyField
+            <FormSelect
               control={control}
-              name="visitCost"
-              label="Cost of visit"
+              name="costCoverage"
+              label="Type of cost"
               number={n}
-              placeholder="Enter cost"
+              options={COST_COVERAGE}
+              placeholder="Select type of cost"
             />
+            {costCoverage === 'Out of pocket' ? (
+              <FollowUps>
+                {visitCostUnknown ? (
+                  <Question label="How much did you pay for this visit?" number={`${n}a`}>
+                    <Text variant="muted">Not known</Text>
+                  </Question>
+                ) : (
+                  <FormMoneyField
+                    control={control}
+                    name="visitCost"
+                    label="How much did you pay for this visit?"
+                    number={`${n}a`}
+                    placeholder="Enter cost"
+                  />
+                )}
+                <FormCheckbox control={control} name="visitCostUnknown" label={DONT_KNOW_AMOUNT} />
+              </FollowUps>
+            ) : null}
             {kneeVisit ? (
               <FormCheckbox control={control} name="kneeRelated" label={KNEE_VISIT} />
             ) : null}
           </>
-        );
-      case 'costType':
-        return (
-          <FormSelect
-            control={control}
-            name="costCoverage"
-            label="Type of cost"
-            number={n}
-            options={COST_COVERAGE}
-            placeholder="Select type of cost"
-          />
         );
       case 'referral':
         return (
@@ -411,12 +435,24 @@ export function VisitForm({
                   />
                 </View>
                 <View style={styles.expenseCost}>
-                  <FormMoneyField
+                  {expenseRows?.[i]?.unknown ? (
+                    <View style={styles.notKnown}>
+                      <Text variant="muted">Not known</Text>
+                    </View>
+                  ) : (
+                    <FormMoneyField
+                      control={control}
+                      name={`expenses.${i}.amount`}
+                      label={`Expense ${i + 1} cost`}
+                      labelHidden
+                      hideCurrency
+                    />
+                  )}
+                  <FormCheckbox
                     control={control}
-                    name={`expenses.${i}.amount`}
-                    label={`Expense ${i + 1} cost`}
-                    labelHidden
-                    hideCurrency
+                    name={`expenses.${i}.unknown`}
+                    label="I don't know"
+                    accessibleName={`Expense ${i + 1}: I don't know the cost`}
                   />
                 </View>
                 <Pressable
@@ -434,7 +470,7 @@ export function VisitForm({
               label="Add expense"
               icon="add"
               variant="secondary"
-              onPress={() => expenses.append({ type: '', amount: '' })}
+              onPress={() => expenses.append({ type: '', amount: '', unknown: false })}
             />
           </Question>
         </FollowUps>
@@ -547,7 +583,9 @@ const styles = StyleSheet.create({
   section: { fontFamily: 'Inter-600', fontSize: 16, lineHeight: 20 },
   expenseRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   expenseType: { flex: 2 },
-  expenseCost: { flex: 1, minWidth: 95 },
+  expenseCost: { flex: 1, minWidth: 95, gap: space[8] },
+  // As tall as the cost box it replaces.
+  notKnown: { height: 43, justifyContent: 'center' },
   // As tall as the boxes beside it, so the icon lines up with them.
   expenseRemove: { width: 22, height: 43, alignItems: 'center', justifyContent: 'center' },
 });
