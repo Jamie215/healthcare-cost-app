@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
+import { STUDY } from '@/config/study';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { FollowUps } from '@/components/fields';
 import {
@@ -85,7 +86,7 @@ export default function CheckinLiving() {
           <FormYesNo
             control={control}
             name="kneeRelated"
-            label="Is the change in living status related to your knee replacement?"
+            label={`Is the change in living status related to your ${STUDY.eventOfInterest}?`}
             number="1a"
           />
           <FormChoice

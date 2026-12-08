@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
+import { STUDY } from '@/config/study';
 import { Checkbox, FollowUps, Question } from '@/components/fields';
 import { FormCheckbox, FormDecimalField, FormYesNo } from '@/components/form-fields';
 import { QuestionnaireStep, useQuestionnaireForm } from '@/components/questionnaire';
@@ -85,7 +86,7 @@ export default function CheckinAssistance() {
                       <FormCheckbox
                         control={control}
                         name={`details.${i}.kneeRelated`}
-                        label="Assistance was needed because of knee replacement"
+                        label={`Assistance was needed because of ${STUDY.eventOfInterest}`}
                       />
                     </View>
                   ) : null}

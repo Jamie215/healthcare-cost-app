@@ -5,6 +5,7 @@ import { useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-for
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { useVisits } from '@/api/visits';
+import { STUDY } from '@/config/study';
 import {
   COST_COVERAGE,
   EXPENSE_TYPES,
@@ -63,7 +64,7 @@ const DETAILS = Object.keys(visitFormSchema.shape).filter(
   (name) => !EXPENSES_PAGE.includes(name),
 ) as FieldPath<VisitFormValues>[];
 
-const KNEE_VISIT = 'Visit was related to knee replacement';
+const KNEE_VISIT = `Visit was related to ${STUDY.eventOfInterest}`;
 
 const NO_HOSPITAL_MATCH = 'No suggestions found. You can enter the hospital name manually.';
 
@@ -278,7 +279,7 @@ export function VisitForm({
                   <FormCheckbox
                     control={control}
                     name="testKneeRelated"
-                    label="Test/imaging was related to knee replacement"
+                    label={`Test/imaging was related to ${STUDY.eventOfInterest}`}
                   />
                 ) : null}
               </FollowUps>

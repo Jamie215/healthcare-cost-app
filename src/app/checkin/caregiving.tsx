@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useWatch } from 'react-hook-form';
 
+import { STUDY } from '@/config/study';
 import { FollowUps } from '@/components/fields';
 import { FormChoice, FormDateField, FormTextField } from '@/components/form-fields';
 import { FormTimeOff, QuestionnaireStep, useQuestionnaireForm } from '@/components/questionnaire';
@@ -47,7 +48,7 @@ export default function CheckinCaregiving() {
           <FormTimeOff
             control={control}
             name="timeOff"
-            label="If you had to take days off from primary caregiving, how many days did you take off as a result of your knee?"
+            label={`If you had to take days off from primary caregiving, how many days did you take off as a result of your ${STUDY.eventShort}?`}
             number="1a"
           />
         </FollowUps>

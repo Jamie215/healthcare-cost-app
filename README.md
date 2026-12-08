@@ -53,6 +53,7 @@ src/
     questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
+  config/         Study settings, such as the event of interest (knee replacement)
   theme/          Design tokens from the prototype
 prototype/        Reference only: the original design mockup, not part of the app (see below)
 ```
@@ -174,6 +175,11 @@ Carried over from the prototype so far:
   Specialty clinic and other visits ask the type of cost first, and "How much did you pay for
   this visit?" only after "Out of pocket", as medications do. The prototype asked the cost of
   the visit first, whoever paid; participants rarely know what OHIP or an insurer paid.
+
+  The knee-replacement questions let the study tell spending related to its event of interest
+  from other healthcare spending. Their wording comes from `src/config/study.ts`
+  (`eventOfInterest`, `eventShort`), so a study about another event changes only that file;
+  the saved answers keep the name `kneeRelated`.
 
   The knee-replacement checkboxes sit under the reason or the type of cost (and under the test
   for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
