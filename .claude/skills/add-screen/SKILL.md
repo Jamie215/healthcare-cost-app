@@ -32,7 +32,9 @@ Screens never call `fetch`. New backend needs go through the EmPOWER client
 
 - Questions start unanswered (no default answer).
 - Follow-up questions appear only after "Yes".
-- An empty cost is not zero ("I don't know" is its own answer).
+- All visible questions are required unless marked "(optional)".
+- An empty cost box means "not answered", never $0. It can't be submitted
+  blank.
 
 ## 3b. Where the app deliberately differs from the prototype
 
@@ -47,8 +49,10 @@ Don't copy the prototype here. README "What the app does" explains each change.
     out-of-pocket amount.
   - Use the helpers in `src/domain/costs.ts` (`visitTotalCents`,
     `medicationCents`, `costEntries`). Never add up amounts in a screen.
-  - "I don't know" amounts are left out of the total and shown as "plus N cost
-    not known", never as $0.
+- **"I don't know" is its own answer** for every amount (each expense, the cost
+  of a visit, a medication's out-of-pocket cost). The study team asked for it;
+  the prototype has no such option. It is saved as `null`, never 0. Totals
+  leave it out and say "plus N cost not known".
 - **The cost to the health system is not shown in the app.** The study
   estimates it separately. Don't add a system-cost total, or a total that mixes
   it with out-of-pocket costs.
