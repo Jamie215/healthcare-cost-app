@@ -33,7 +33,27 @@ Screens never call `fetch`. New backend needs go through the EmPOWER client
 - Questions start unanswered (no default answer).
 - Follow-up questions appear only after "Yes".
 - An empty cost is not zero ("I don't know" is its own answer).
-- Only out-of-pocket costs count in totals.
+
+## 3b. Where the app deliberately differs from the prototype
+
+Don't copy the prototype here. README "What the app does" explains each change.
+
+- **Totals show only what the participant paid themselves (out of pocket).**
+  Home's "Out-of-pocket costs this Month" and the Costs tab leave out anything
+  paid by OHIP or insurance. The prototype counted the cost of a visit whoever
+  paid.
+  - A visit's own cost counts only when its type of cost is "Out of pocket";
+    its related expenses always count. A medication counts only its
+    out-of-pocket amount.
+  - Use the helpers in `src/domain/costs.ts` (`visitTotalCents`,
+    `medicationCents`, `costEntries`). Never add up amounts in a screen.
+  - "I don't know" amounts are left out of the total and shown as "plus N cost
+    not known", never as $0.
+- **The cost to the health system is not shown in the app.** The study
+  estimates it separately. Don't add a system-cost total, or a total that mixes
+  it with out-of-pocket costs.
+- The cost of a visit is asked only after "Out of pocket" is chosen. The
+  prototype asked it first, whoever paid.
 
 ## 4. Tests
 
