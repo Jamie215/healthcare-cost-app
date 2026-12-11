@@ -52,3 +52,4 @@ Docs: https://docs.expo.dev/eas/index.md
   design prototype").
 - Tests use React Native Testing Library v14, where `render` and `fireEvent` are async.
 - Never put real participant data in fixtures, tests or screenshots.
+- Claude Code skill `add-screen` (`.claude/skills/`) is the checklist for new screens and forms.
