@@ -128,7 +128,9 @@ Carried over from the prototype so far:
   paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
   worded as the form asked it. A visit shows only the questions its type asks; a question
   answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank
-  optional answer reads "Not given". It is **read only** for now: editing and deleting an entry
+  optional answer reads "Not given". Amounts answered "I don't know" are named under the total
+  ("$12.50", then "plus 1 cost not known: Meal") rather than joined to it, so it doesn't read
+  as part of the sum. It is **read only** for now: editing and deleting an entry
   are still to build.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on

@@ -1,3 +1,4 @@
+import { paidSummary, visitUnknownItems } from '@/domain/costs';
 import { medicationDetails, visitDetails, type DetailSection } from '@/domain/entry-details';
 import type { Medication } from '@/domain/medication';
 import type { Visit } from '@/domain/visit';
@@ -183,5 +184,46 @@ describe('medicationDetails', () => {
       'Medication details',
     );
     expect(covered).not.toHaveProperty('Out-of-pocket cost for this medication');
+  });
+});
+
+describe('paidSummary', () => {
+  it('shows the amount alone when everything is known', () => {
+    expect(paidSummary(1250, [])).toEqual({ amount: '$12.50', note: null });
+  });
+
+  it('keeps the known amount apart from the costs not known, and names them', () => {
+    expect(paidSummary(1250, ['Meal'])).toEqual({
+      amount: '$12.50',
+      note: 'plus 1 cost not known: Meal',
+    });
+    expect(paidSummary(1250, ['Cost of visit', 'Meal']).note).toBe(
+      'plus 2 costs not known: Cost of visit, Meal',
+    );
+  });
+
+  it('says Not known, not $0.00, when no amount is known', () => {
+    expect(paidSummary(0, ['Medication cost'])).toEqual({
+      amount: 'Not known',
+      note: 'You answered "I don\'t know" for: Medication cost',
+    });
+  });
+});
+
+describe('visitUnknownItems', () => {
+  it('names the cost of the visit and each expense answered "I don\'t know"', () => {
+    const visit: Visit = {
+      ...base,
+      category: 'clinic',
+      visitType: 'Pain Management Clinic',
+      date: '2026-12-01',
+      costCoverage: 'Out of pocket',
+      visitCostCents: null,
+      expenses: [
+        { type: 'Parking', amountCents: 1250 },
+        { type: 'Meal', amountCents: null },
+      ],
+    };
+    expect(visitUnknownItems(visit)).toEqual(['Cost of visit', 'Meal']);
   });
 });

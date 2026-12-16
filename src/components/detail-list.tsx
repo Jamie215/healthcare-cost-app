@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { entryAmountLabel } from '@/domain/costs';
+import { paidSummary } from '@/domain/costs';
 import type { DetailSection } from '@/domain/entry-details';
 import { colors, space } from '@/theme/tokens';
 
@@ -32,8 +32,8 @@ type Props = {
   error: string | null;
   /** The entry's answers, or null when no saved entry has this id. */
   sections: DetailSection[] | null;
-  /** What the participant paid themselves: the known amounts, and how many were not known. */
-  paid: { cents: number; unknownCount: number };
+  /** What the participant paid themselves: the known amounts, and those answered "I don't know". */
+  paid: { cents: number; unknownItems: string[] };
 };
 
 /**
@@ -56,11 +56,13 @@ export function EntryDetailsScreen({ title, loading, error, sections, paid }: Pr
       </Screen>
     );
   }
+  const summary = paidSummary(paid.cents, paid.unknownItems);
   return (
     <Screen header={header}>
       <Card accessibilityLabel="What you paid" style={styles.card}>
         <Text variant="muted">What you paid</Text>
-        <Text style={styles.amount}>{entryAmountLabel(paid)}</Text>
+        <Text style={styles.amount}>{summary.amount}</Text>
+        {summary.note ? <Text>{summary.note}</Text> : null}
         <Text variant="muted">
           Only what you paid yourself. Costs covered by OHIP or insurance aren&apos;t included.
         </Text>

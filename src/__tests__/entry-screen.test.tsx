@@ -59,9 +59,10 @@ describe('visit details screen', () => {
   it('shows what the participant paid and every answer', async () => {
     await renderEntry(<VisitEntry />, 'visit-1');
     // $40.00 visit + $12.50 parking; the meal was answered "I don't know".
-    expect(await screen.findByLabelText('What you paid')).toHaveTextContent(
-      /\$52\.50 \+ not known/,
-    );
+    const paid = await screen.findByLabelText('What you paid');
+    expect(paid).toHaveTextContent(/\$52\.50/);
+    expect(paid).toHaveTextContent(/plus 1 cost not known: Meal/);
+    expect(paid).not.toHaveTextContent(/\+ not known/);
     expect(screen.getByRole('header', { name: 'Pain Management Clinic' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Date of visit, November 20, 2026')).toBeOnTheScreen();
     expect(screen.getByLabelText('How much did you pay for this visit?, $40.00')).toBeOnTheScreen();
