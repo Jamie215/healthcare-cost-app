@@ -2,10 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
+import { AppointmentsProvider } from '@/api/appointments';
 import { MedicationsProvider } from '@/api/medications';
 import { QuestionnairesProvider } from '@/api/questionnaires';
 import { VisitsProvider } from '@/api/visits';
 import Home from '@/app/(tabs)/index';
+import type { Appointment } from '@/domain/appointment';
 import type { Questionnaire } from '@/domain/questionnaire';
 import { localToday, type Visit } from '@/domain/visit';
 
@@ -20,7 +22,9 @@ async function renderHome(client: EmpowerClient) {
       <VisitsProvider>
         <MedicationsProvider>
           <QuestionnairesProvider>
-            <Home />
+            <AppointmentsProvider>
+              <Home />
+            </AppointmentsProvider>
           </QuestionnairesProvider>
         </MedicationsProvider>
       </VisitsProvider>
@@ -202,5 +206,51 @@ describe('Home with entries', () => {
       pathname: '/entry/visit/[id]',
       params: { id: '2' },
     });
+  });
+});
+
+describe('Home: appointments', () => {
+  // Fictional appointment.
+  const appointment = (date: string): Appointment => ({
+    id: 'appointment-1',
+    createdAt: '2026-12-01T12:00:00Z',
+    category: 'rehab',
+    visitType: 'Physiotherapist',
+    place: 'Riverside Physiotherapy',
+    date,
+  });
+
+  it("reminds about today's appointment and opens the visit form from it", async () => {
+    const today = localToday();
+    await renderHome(createMockEmpowerClient({ appointments: [appointment(today)] }));
+    expect(await screen.findByText('Appointment today')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Log visit' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/visit/[category]',
+      params: expect.objectContaining({ appointment: 'appointment-1', date: today }),
+    });
+  });
+
+  it('asks "Did you go?" afterwards, and stops once answered', async () => {
+    const d = new Date();
+    d.setDate(d.getDate() - 3);
+    const client = createMockEmpowerClient({ appointments: [appointment(localToday(d))] });
+    await renderHome(client);
+    expect(await screen.findByText('Did you go to your appointment?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: "It didn't happen" }));
+    expect(screen.queryByText('Did you go to your appointment?')).not.toBeOnTheScreen();
+    expect(await client.listAppointmentOutcomes()).toMatchObject([{ outcome: 'didNotHappen' }]);
+  });
+
+  it('shows the next appointment, and links to the list', async () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    await renderHome(createMockEmpowerClient({ appointments: [appointment(localToday(d))] }));
+    expect(
+      await screen.findByRole('button', { name: /^Physiotherapist, Riverside Physiotherapy/ }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Appointment today')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Add or view your appointments' }));
+    expect(router.push).toHaveBeenCalledWith('/appointments');
   });
 });

@@ -306,3 +306,30 @@ export function appointmentWhen(item: Pick<AppointmentItem, 'date' | 'time'>): s
   const date = formatLongDate(item.date);
   return item.time ? `${date} at ${formatTime(item.time)}` : date;
 }
+
+/**
+ * The words of an appointment's reminder on Home. A referral appointment today keeps the
+ * prototype's wording ("Test/procedure appointment today").
+ */
+export function appointmentReminder(item: AppointmentItem & { when: 'today' | 'past' }): {
+  title: string;
+  description: string;
+} {
+  const what = item.place ? `${item.title} at ${item.place}` : item.title;
+  if (item.when === 'past') {
+    return {
+      title: 'Did you go to your appointment?',
+      description: `${what}, ${appointmentWhen(item)}. If you went, record the visit and its costs.`,
+    };
+  }
+  if (item.source === 'referral') {
+    return {
+      title: 'Test/procedure appointment today',
+      description: `You previously logged a referral for ${item.title}. Your appointment is scheduled for today.`,
+    };
+  }
+  return {
+    title: 'Appointment today',
+    description: `${what}${item.time ? ` at ${formatTime(item.time)}` : ''}. Afterwards, record the visit and its costs.`,
+  };
+}

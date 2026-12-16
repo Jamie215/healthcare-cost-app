@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { useAppointments } from '@/api/appointments';
 import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { useVisits } from '@/api/visits';
 import { ActionSheet } from '@/components/action-sheet';
+import { AppointmentRow, logVisitFor } from '@/components/appointment-row';
 import { Button } from '@/components/button';
 import { Card, NotificationCard } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
@@ -14,6 +16,12 @@ import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import {
+  appointmentItems,
+  appointmentReminder,
+  dueAppointments,
+  upcomingAppointments,
+} from '@/domain/appointment';
 import {
   costEntries,
   thisMonthCents,
@@ -51,6 +59,8 @@ export default function Home() {
   const visits = useVisits();
   const medications = useMedications();
   const questionnaires = useQuestionnaires();
+  const appointments = useAppointments();
+  const [answerError, setAnswerError] = useState<string | null>(null);
   const entries = costEntries(visits.visits, medications.medications);
   const unreadable = visits.unreadable + medications.unreadable;
   const loading = visits.loading || medications.loading;
@@ -66,6 +76,25 @@ export default function Home() {
       ? []
       : QUESTIONNAIRES.filter((q) => isDue(q.kind, questionnaires.saved, now));
 
+  // Until both lists have loaded, show no appointment reminders, rather than ask about an
+  // appointment whose outcome hasn't arrived yet.
+  const allAppointments =
+    appointments.loading || appointments.error || visits.loading
+      ? []
+      : appointmentItems(appointments.appointments, visits.visits);
+  const dueSoon = dueAppointments(allAppointments, appointments.outcomes, now);
+  const nextAppointment = upcomingAppointments(allAppointments, appointments.outcomes, now).find(
+    (a) => !dueSoon.some((d) => d.ref === a.ref),
+  );
+  const didNotHappen = async (ref: string) => {
+    try {
+      setAnswerError(null);
+      await appointments.recordOutcome({ appointmentRef: ref, outcome: 'didNotHappen' });
+    } catch (e) {
+      setAnswerError(e instanceof Error ? e.message : 'Could not save your answer');
+    }
+  };
+
   return (
     <Screen inTabs>
       <Text variant="title" accessibilityRole="header">
@@ -73,8 +102,26 @@ export default function Home() {
         {participant ? `, ${participant.displayName}` : ''}
       </Text>
 
-      {due.length > 0 ? (
+      {dueSoon.length > 0 || due.length > 0 ? (
         <View style={styles.cards}>
+          {dueSoon.map((a) => {
+            const { title, description } = appointmentReminder(a);
+            return (
+              <NotificationCard
+                key={a.ref}
+                title={title}
+                description={description}
+                actionLabel="Log visit"
+                onPress={() => logVisitFor(a)}
+                secondary={{ label: "It didn't happen", onPress: () => didNotHappen(a.ref) }}
+              />
+            );
+          })}
+          {answerError ? (
+            <Text variant="error" accessibilityRole="alert">
+              {answerError}
+            </Text>
+          ) : null}
           {due.map((q) => {
             // Started but not finished: carry on from the step the participant left.
             const step = questionnaires.progress(q.kind);
@@ -120,6 +167,33 @@ export default function Home() {
               },
             ]}
           />
+        </View>
+
+        <View style={styles.appointments}>
+          <View style={styles.appointmentsHeader}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Upcoming appointments
+            </Text>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="Add or view your appointments"
+              hitSlop={12}
+              onPress={() => router.push('/appointments')}
+              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+            >
+              <Text style={[styles.small, styles.linkText]}>
+                {nextAppointment ? 'View all' : 'Add'}
+              </Text>
+              <Icon name="chevron" size={10} />
+            </Pressable>
+          </View>
+          {nextAppointment ? (
+            <AppointmentRow item={nextAppointment} />
+          ) : (
+            <Text variant="muted" style={styles.small}>
+              Add an upcoming appointment and we&apos;ll remind you on the day.
+            </Text>
+          )}
         </View>
 
         {loading ? <ActivityIndicator color={colors.blue500} /> : null}
@@ -197,4 +271,10 @@ const styles = StyleSheet.create({
   linkText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
   rows: { gap: space[8] },
+  appointments: { gap: space[8] },
+  appointmentsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 });

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { createHttpEmpowerClient } from '@/api/empower/http-client';
+import { AppointmentsProvider } from '@/api/appointments';
 import { MedicationsProvider } from '@/api/medications';
 import { QuestionnairesProvider } from '@/api/questionnaires';
 import { VisitsProvider } from '@/api/visits';
@@ -29,8 +30,10 @@ async function renderTabs(client: EmpowerClient) {
       <VisitsProvider>
         <MedicationsProvider>
           <QuestionnairesProvider>
-            <Home />
-            <Account />
+            <AppointmentsProvider>
+              <Home />
+              <Account />
+            </AppointmentsProvider>
           </QuestionnairesProvider>
         </MedicationsProvider>
       </VisitsProvider>

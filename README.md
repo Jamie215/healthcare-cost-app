@@ -313,12 +313,22 @@ Carried over from the prototype so far:
   one. The latest outcome is the appointment's status. After "It didn't happen", the visit can
   still be logged, in case it was pressed by mistake.
 
+  Home reminds the participant above the questionnaire reminders:
+
+  - **On the day:** "Appointment today", or for a referral the prototype's "Test/procedure
+    appointment today", with **Log visit**.
+  - **Afterwards:** "Did you go to your appointment?", for up to 14 days
+    (`APPOINTMENT_FOLLOW_UP_DAYS`, a **placeholder**), until the participant logs the visit or
+    answers "It didn't happen".
+  - Under "Add a cost", **Upcoming appointments** shows the next one and links to the list.
+
 ## Still to build
 
 Designed in the prototype (see [The design prototype](#the-design-prototype-reference-only) for
 where):
 
-- Home's "possible healthcare visits detected" and "appointment today" reminders
+- Home's "possible healthcare visits detected" reminder (the "appointment today" reminder is
+  built, see Appointments above)
 - The Costs and Account tabs beyond a simple list
 - Detected-visit confirmation flow
 

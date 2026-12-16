@@ -3,6 +3,7 @@ import {
   ALL_VISIT_TYPES,
   appointmentFormSchema,
   appointmentItems,
+  appointmentReminder,
   appointmentStatus,
   categoryOfType,
   dueAppointments,
@@ -203,5 +204,37 @@ describe('reminders', () => {
       outcome({ appointmentRef: 'moved', outcome: 'moved' }),
     ]);
     expect(upcoming.map((u) => u.ref)).toEqual([referralRef('visit-7'), 'later']);
+  });
+});
+
+describe('reminder wording', () => {
+  const item = appointmentItems([appointment({ time: '14:30' })], [])[0]!;
+
+  it("says what, where and when for today's appointment", () => {
+    expect(appointmentReminder({ ...item, when: 'today' })).toEqual({
+      title: 'Appointment today',
+      description:
+        'Physiotherapist at Riverside Physiotherapy at 2:30 PM. Afterwards, record the visit and its costs.',
+    });
+  });
+
+  it('asks about one that has passed', () => {
+    expect(appointmentReminder({ ...item, date: '2026-12-10', when: 'past' })).toEqual({
+      title: 'Did you go to your appointment?',
+      description:
+        'Physiotherapist at Riverside Physiotherapy, December 10, 2026 at 2:30 PM. If you went, record the visit and its costs.',
+    });
+  });
+
+  it("keeps the prototype's wording for a referral today", () => {
+    expect(
+      appointmentReminder({
+        ref: 'referral:visit-1',
+        source: 'referral',
+        title: 'MRI',
+        date: '2026-12-16',
+        when: 'today',
+      }).title,
+    ).toBe('Test/procedure appointment today');
   });
 });
