@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { entryAmountLabel, type CostEntry } from '@/domain/costs';
+import { entryAmountParts, type CostEntry } from '@/domain/costs';
 import { formatLongDate } from '@/domain/dates';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -15,7 +15,7 @@ import { Text } from './text';
 export function CostRow({ entry }: { entry: CostEntry }) {
   const name = entry.title;
   const date = formatLongDate(entry.date);
-  const amount = entryAmountLabel(entry);
+  const amount = entryAmountParts(entry);
   const open = () =>
     router.push(
       entry.kind === 'medication'
@@ -26,7 +26,7 @@ export function CostRow({ entry }: { entry: CostEntry }) {
     // Read as one sentence by screen readers, instead of three separate pieces.
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${date}, ${amount}`}
+      accessibilityLabel={`${name}, ${date}, ${amount.spoken}`}
       accessibilityHint="Opens the details"
       onPress={open}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -42,7 +42,10 @@ export function CostRow({ entry }: { entry: CostEntry }) {
         <Text>{name}</Text>
         <Text variant="muted">{date}</Text>
       </View>
-      <Text>{amount}</Text>
+      <View style={styles.amount}>
+        <Text>{amount.amount}</Text>
+        {amount.note ? <Text variant="muted">{amount.note}</Text> : null}
+      </View>
       <Icon name="chevron" size={10} />
     </Pressable>
   );
@@ -69,4 +72,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { flex: 1, gap: 2 },
+  amount: { alignItems: 'flex-end', gap: 2 },
 });

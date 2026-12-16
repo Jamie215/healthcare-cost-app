@@ -146,12 +146,28 @@ export const unknownCostsLabel = (count: number) =>
   `${count} ${count === 1 ? 'cost' : 'costs'} not known`;
 
 /**
- * An entry's amount as shown in a list: "$12.50", "Not known" when its only amount was
- * answered "I don't know", or "$12.50 + not known" when some were.
+ * An entry's amount as shown in a list, in two parts: the known amount, and a short note for
+ * amounts answered "I don't know" ("+1 not known"), shown on its own line under the amount.
+ * "$12.50 + not known" on one line read as if "not known" were part of the sum. When no amount
+ * is known, the amount reads "Not known" (never $0.00) and needs no note. `spoken` is the same
+ * for screen readers, in words.
  */
-export function entryAmountLabel(entry: Pick<CostEntry, 'cents' | 'unknownCount'>): string {
-  if (entry.unknownCount === 0) return formatCents(entry.cents);
-  return entry.cents === 0 ? 'Not known' : `${formatCents(entry.cents)} + not known`;
+export function entryAmountParts(entry: Pick<CostEntry, 'cents' | 'unknownCount'>): {
+  amount: string;
+  note: string | null;
+  spoken: string;
+} {
+  if (entry.unknownCount === 0) {
+    const amount = formatCents(entry.cents);
+    return { amount, note: null, spoken: amount };
+  }
+  if (entry.cents === 0) return { amount: 'Not known', note: null, spoken: 'cost not known' };
+  const amount = formatCents(entry.cents);
+  return {
+    amount,
+    note: `+${entry.unknownCount} not known`,
+    spoken: `${amount}, plus ${unknownCostsLabel(entry.unknownCount)}`,
+  };
 }
 
 /**

@@ -4,7 +4,7 @@ import { searchHospitals, searchMedications, searchVisitTypes } from '@/data/sea
 import { formatDateTyping, isoToTyped, typedToIso } from '@/domain/dates';
 import {
   costEntries,
-  entryAmountLabel,
+  entryAmountParts,
   formatCents,
   summarizeCosts,
   thisMonthCents,
@@ -110,10 +110,22 @@ describe('"I don\'t know" amounts', () => {
   });
 
   it('shows them in words, never as $0', () => {
-    expect(entryAmountLabel({ cents: 500, unknownCount: 0 })).toBe('$5.00');
-    expect(entryAmountLabel({ cents: 500, unknownCount: 1 })).toBe('$5.00 + not known');
-    expect(entryAmountLabel({ cents: 0, unknownCount: 1 })).toBe('Not known');
-    expect(entryAmountLabel({ cents: 0, unknownCount: 0 })).toBe('$0.00');
+    expect(entryAmountParts({ cents: 500, unknownCount: 0 })).toEqual({
+      amount: '$5.00',
+      note: null,
+      spoken: '$5.00',
+    });
+    expect(entryAmountParts({ cents: 500, unknownCount: 1 })).toEqual({
+      amount: '$5.00',
+      note: '+1 not known',
+      spoken: '$5.00, plus 1 cost not known',
+    });
+    expect(entryAmountParts({ cents: 0, unknownCount: 2 })).toEqual({
+      amount: 'Not known',
+      note: null,
+      spoken: 'cost not known',
+    });
+    expect(entryAmountParts({ cents: 0, unknownCount: 0 }).amount).toBe('$0.00');
     expect(unknownCostsLabel(1)).toBe('1 cost not known');
     expect(unknownCostsLabel(2)).toBe('2 costs not known');
   });
