@@ -10,15 +10,15 @@ import { ActionSheet } from '@/components/action-sheet';
 import { Button } from '@/components/button';
 import { Card, NotificationCard } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
+import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import {
   costEntries,
-  formatCents,
   thisMonthCents,
   thisMonthUnknownCount,
-  unknownCostsLabel,
+  totalAmountParts,
 } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
 import { isDue } from '@/domain/questionnaire';
@@ -56,6 +56,10 @@ export default function Home() {
   const loading = visits.loading || medications.loading;
   const error = visits.error ?? medications.error;
   const now = new Date();
+  const monthTotal = totalAmountParts(
+    thisMonthCents(entries, now),
+    thisMonthUnknownCount(entries, now),
+  );
   // Until EmPOWER says which are done, show none, rather than ask for one already answered.
   const due =
     questionnaires.loading || questionnaires.error
@@ -139,28 +143,28 @@ export default function Home() {
       {entries.length > 0 ? (
         <>
           <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.monthCard}>
-            <View style={styles.monthText}>
-              <Text style={styles.small}>Out-of-pocket costs this Month</Text>
-              <Text style={styles.amount}>{formatCents(thisMonthCents(entries, now))}</Text>
-              {thisMonthUnknownCount(entries, now) > 0 ? (
-                <Text variant="muted" style={styles.small}>
-                  plus {unknownCostsLabel(thisMonthUnknownCount(entries, now))}
+            <View style={styles.monthRow}>
+              <View style={styles.monthText}>
+                <Text style={styles.small}>Out-of-pocket costs this Month</Text>
+                <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
+                  {monthTotal.amount}
                 </Text>
-              ) : null}
-              <Text variant="muted" style={styles.small}>
-                {monthRangeLabel(now)}
-              </Text>
+                <Text variant="muted" style={styles.small}>
+                  {monthRangeLabel(now)}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="View details of your costs"
+                hitSlop={12}
+                onPress={() => router.push('/costs')}
+                style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+              >
+                <Text style={[styles.small, styles.linkText]}>View details</Text>
+                <Icon name="chevron" size={10} />
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="View details of your costs"
-              hitSlop={12}
-              onPress={() => router.push('/costs')}
-              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-            >
-              <Text style={[styles.small, styles.linkText]}>View details</Text>
-              <Icon name="chevron" size={10} />
-            </Pressable>
+            {monthTotal.footnote ? <Footnote>{monthTotal.footnote}</Footnote> : null}
           </Card>
 
           <View style={styles.section}>
@@ -185,7 +189,8 @@ const styles = StyleSheet.create({
   sectionHeader: { gap: space[8] },
   sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 16 },
-  monthCard: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  monthCard: { gap: space[16] },
+  monthRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   monthText: { flex: 1, gap: space[4] },
   amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },

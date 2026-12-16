@@ -45,6 +45,7 @@ src/
     medications/  Adding medications, refills and label photos
     intake/       The intake questionnaire (2 steps)
     checkin/      The 3-month check-in questionnaire (5 steps)
+    entry/        The details of one saved visit or medication (read only)
   components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
@@ -122,6 +123,15 @@ Carried over from the prototype so far:
 - Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Out-of-pocket costs
   this Month and Recent Costs, with the Home / Costs / Account tab bar. It adds up only
   entries dated this month; the prototype added up every entry.
+- Each entry in Recent Costs and on the Costs tab opens its details when pressed. This is an
+  addition: the prototype only listed entries. The details screen shows what the participant
+  paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
+  worded as the form asked it. A visit shows only the questions its type asks; a question
+  answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank
+  optional answer reads "Not given". Amounts answered "I don't know" are named under the total
+  ("$12.50", then "plus 1 cost not known: Meal") rather than joined to it, so it doesn't read
+  as part of the sum. It is **read only** for now: editing and deleting an entry
+  are still to build.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.
@@ -138,7 +148,14 @@ Carried over from the prototype so far:
   Every amount the participant is asked for (each expense, the cost of a visit, a medication's
   out-of-pocket cost) has an "I don't know" box, added after the study team asked for it.
   Ticking it answers the question without an amount: the cost box shows "Not known", the
-  amount is saved as `null`, and totals leave it out and say "plus 1 cost not known".
+  amount is saved as `null`, and totals leave it out. How each place says so:
+
+  - **Totals** (Home's month and the Costs tab): the amount gets an asterisk ("$12.50\*") and a
+    note underneath: "\* Costs you didn't know aren't included in this total." The
+    wording is a **draft** (`UNKNOWN_COSTS_FOOTNOTE` in `src/domain/costs.ts`).
+  - **Lists of costs:** "+1 not known" on its own line under the entry's amount.
+  - **An entry's details:** "plus 1 cost not known: Meal", naming each cost.
+
 - Each visit type asks the prototype's questions, in its order (`VISIT_QUESTIONS` in
   `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
   expenses and help from a relative or friend.
@@ -266,8 +283,13 @@ Designed in the prototype (see [The design prototype](#the-design-prototype-refe
 where):
 
 - Home's "possible healthcare visits detected" and "appointment today" reminders
-- A details screen for each entry, and the Costs and Account tabs beyond a simple list
+- The Costs and Account tabs beyond a simple list
 - Detected-visit confirmation flow
+
+Not in the prototype:
+
+- Editing and deleting a saved entry, from its details screen (viewing is built). The EmPOWER
+  client can already delete; editing needs an update method in the client.
 
 Before study use (from the handoff document):
 

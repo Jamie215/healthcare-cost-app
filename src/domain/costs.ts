@@ -51,13 +51,26 @@ export const visitTotalCents = (visit: Visit) =>
   (visit.costCoverage === 'Out of pocket' ? known(visit.visitCostCents) : 0) +
   sum(visit.expenses.map((e) => known(e.amountCents)));
 
+/**
+ * Which of a visit's out-of-pocket amounts were answered "I don't know", by name ("Cost of
+ * visit", or the expense type such as "Meal"), so the details screen can say which.
+ */
+export const visitUnknownItems = (visit: Visit): string[] => [
+  ...(visit.costCoverage === 'Out of pocket' && visit.visitCostCents === null
+    ? ['Cost of visit']
+    : []),
+  ...visit.expenses.filter((e) => e.amountCents === null).map((e) => e.type),
+];
+
 /** How many of a visit's out-of-pocket amounts were answered "I don't know". */
-export const visitUnknownCount = (visit: Visit) =>
-  (visit.costCoverage === 'Out of pocket' && visit.visitCostCents === null ? 1 : 0) +
-  visit.expenses.filter((e) => e.amountCents === null).length;
+export const visitUnknownCount = (visit: Visit) => visitUnknownItems(visit).length;
 
 /** What the participant paid for a medication themselves, in cents (0 when covered). */
 export const medicationCents = (m: Medication) => known(m.outOfPocketCents);
+
+/** ["Medication cost"] when the participant didn't know what they paid for it, else []. */
+export const medicationUnknownItems = (m: Medication): string[] =>
+  m.outOfPocketCents === null ? ['Medication cost'] : [];
 
 /** 1 when the participant didn't know what they paid for a medication. */
 export const medicationUnknownCount = (m: Medication) => (m.outOfPocketCents === null ? 1 : 0);
@@ -128,17 +141,81 @@ function inThisMonth(entries: readonly CostEntry[], now: Date) {
   return entries.filter((e) => e.date.startsWith(month));
 }
 
+/**
+ * The note under a total (Home's month, the Costs tab) when some amounts were answered "I don't
+ * know": the total gets an asterisk, and this line explains it. Totals keep it short; an
+ * entry's details name each cost not known. **Draft wording**, for the study team to review.
+ */
+export const UNKNOWN_COSTS_FOOTNOTE = "* Costs you didn't know aren't included in this total.";
+
+/**
+ * A total as shown on Home and the Costs tab: "$12.50", or "$12.50*" when some amounts were
+ * answered "I don't know" (see UNKNOWN_COSTS_FOOTNOTE). `spoken` says the same in words, since
+ * screen readers read "*" as "star".
+ */
+export function totalAmountParts(
+  cents: number,
+  unknownCount: number,
+): { amount: string; footnote: string | null; spoken: string } {
+  const amount = formatCents(cents);
+  if (unknownCount === 0) return { amount, footnote: null, spoken: amount };
+  return {
+    amount: `${amount}*`,
+    footnote: UNKNOWN_COSTS_FOOTNOTE,
+    spoken: `${amount}, not including costs you didn't know`,
+  };
+}
+
 /** "1 cost not known", "2 costs not known". */
 export const unknownCostsLabel = (count: number) =>
   `${count} ${count === 1 ? 'cost' : 'costs'} not known`;
 
 /**
- * An entry's amount as shown in a list: "$12.50", "Not known" when its only amount was
- * answered "I don't know", or "$12.50 + not known" when some were.
+ * An entry's amount as shown in a list, in two parts: the known amount, and a short note for
+ * amounts answered "I don't know" ("+1 not known"), shown on its own line under the amount.
+ * "$12.50 + not known" on one line read as if "not known" were part of the sum. When no amount
+ * is known, the amount reads "Not known" (never $0.00) and needs no note. `spoken` is the same
+ * for screen readers, in words.
  */
-export function entryAmountLabel(entry: Pick<CostEntry, 'cents' | 'unknownCount'>): string {
-  if (entry.unknownCount === 0) return formatCents(entry.cents);
-  return entry.cents === 0 ? 'Not known' : `${formatCents(entry.cents)} + not known`;
+export function entryAmountParts(entry: Pick<CostEntry, 'cents' | 'unknownCount'>): {
+  amount: string;
+  note: string | null;
+  spoken: string;
+} {
+  if (entry.unknownCount === 0) {
+    const amount = formatCents(entry.cents);
+    return { amount, note: null, spoken: amount };
+  }
+  if (entry.cents === 0) return { amount: 'Not known', note: null, spoken: 'cost not known' };
+  const amount = formatCents(entry.cents);
+  return {
+    amount,
+    note: `+${entry.unknownCount} not known`,
+    spoken: `${amount}, plus ${unknownCostsLabel(entry.unknownCount)}`,
+  };
+}
+
+/**
+ * What one entry cost the participant, for its details screen: the known amount on its own, and
+ * a separate note naming the amounts answered "I don't know". "$12.50 + not known" in one line
+ * reads as if "not known" were part of the sum; splitting them says the $12.50 is what is known
+ * and names what is missing. When nothing is known, the amount reads "Not known", not $0.00.
+ */
+export function paidSummary(
+  cents: number,
+  unknownItems: readonly string[],
+): { amount: string; note: string | null } {
+  if (unknownItems.length === 0) return { amount: formatCents(cents), note: null };
+  if (cents === 0) {
+    return {
+      amount: 'Not known',
+      note: `You answered "I don't know" for: ${unknownItems.join(', ')}`,
+    };
+  }
+  return {
+    amount: formatCents(cents),
+    note: `plus ${unknownCostsLabel(unknownItems.length)}: ${unknownItems.join(', ')}`,
+  };
 }
 
 const currency = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });

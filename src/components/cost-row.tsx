@@ -1,20 +1,36 @@
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { entryAmountLabel, type CostEntry } from '@/domain/costs';
+import { entryAmountParts, type CostEntry } from '@/domain/costs';
 import { formatLongDate } from '@/domain/dates';
 import { colors, radius, space } from '@/theme/tokens';
 
 import { CATEGORY_ICONS, Icon } from './icon';
 import { Text } from './text';
 
-/** One entry in "Recent Costs": icon, name, date and amount. */
+/**
+ * One entry in "Recent Costs" and the Costs tab: icon, name, date and amount. Pressing it
+ * opens the entry's details.
+ */
 export function CostRow({ entry }: { entry: CostEntry }) {
   const name = entry.title;
   const date = formatLongDate(entry.date);
-  const amount = entryAmountLabel(entry);
+  const amount = entryAmountParts(entry);
+  const open = () =>
+    router.push(
+      entry.kind === 'medication'
+        ? { pathname: '/entry/medication/[id]', params: { id: entry.id } }
+        : { pathname: '/entry/visit/[id]', params: { id: entry.id } },
+    );
   return (
     // Read as one sentence by screen readers, instead of three separate pieces.
-    <View style={styles.row} accessible accessibilityLabel={`${name}, ${date}, ${amount}`}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${date}, ${amount.spoken}`}
+      accessibilityHint="Opens the details"
+      onPress={open}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       <View style={styles.iconCircle}>
         {/* Medications use the pharmacy's pill icon. */}
         <Icon
@@ -26,8 +42,12 @@ export function CostRow({ entry }: { entry: CostEntry }) {
         <Text>{name}</Text>
         <Text variant="muted">{date}</Text>
       </View>
-      <Text>{amount}</Text>
-    </View>
+      <View style={styles.amount}>
+        <Text>{amount.amount}</Text>
+        {amount.note ? <Text variant="muted">{amount.note}</Text> : null}
+      </View>
+      <Icon name="chevron" size={10} />
+    </Pressable>
   );
 }
 
@@ -42,6 +62,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.card,
   },
+  pressed: { opacity: 0.85 },
   iconCircle: {
     width: 34,
     height: 34,
@@ -51,4 +72,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { flex: 1, gap: 2 },
+  amount: { alignItems: 'flex-end', gap: 2 },
 });

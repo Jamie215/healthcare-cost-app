@@ -149,9 +149,58 @@ describe('Home with entries', () => {
     expect(await screen.findByLabelText('Pharmacy, January 15, 2020, $12.00')).toBeOnTheScreen();
   });
 
+  it('shows a cost not known under the amount, not joined to it', async () => {
+    const withUnknown: Visit = {
+      ...visit('3', '2020-01-10', 1250),
+      expenses: [
+        { type: 'Parking', amountCents: 1250 },
+        { type: 'Meal', amountCents: null },
+      ],
+    };
+    await renderHome(createMockEmpowerClient({ visits: [withUnknown] }));
+    expect(
+      await screen.findByLabelText('Pharmacy, January 10, 2020, $12.50, plus 1 cost not known'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('+1 not known')).toBeOnTheScreen();
+  });
+
+  it("marks this month's total with an asterisk when a cost is not known", async () => {
+    const withUnknown: Visit = {
+      ...visit('3', localToday(), 1250),
+      expenses: [
+        { type: 'Parking', amountCents: 1250 },
+        { type: 'Meal', amountCents: null },
+      ],
+    };
+    await renderHome(createMockEmpowerClient({ visits: [withUnknown] }));
+    const card = await screen.findByLabelText('Out-of-pocket costs this month');
+    expect(card).toHaveTextContent(/\$12\.50\*/);
+    expect(card).toHaveTextContent(/Costs you didn't know aren't included in this total/);
+    expect(screen.getByLabelText("$12.50, not including costs you didn't know")).toBeOnTheScreen();
+  });
+
+  it('shows no asterisk or note when every cost is known', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    const card = await screen.findByLabelText('Out-of-pocket costs this month');
+    expect(card).not.toHaveTextContent(/\*/);
+    expect(card).not.toHaveTextContent(/Costs you didn't know/);
+    expect(screen.queryByText(/\$12\.50 \+ not known/)).not.toBeOnTheScreen();
+  });
+
   it('opens the Costs tab from View details', async () => {
     await renderHome(createMockEmpowerClient({ visits }));
     await fireEvent.press(await screen.findByRole('link', { name: 'View details of your costs' }));
     expect(router.push).toHaveBeenCalledWith('/costs');
+  });
+
+  it("opens an entry's details from Recent Costs", async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Pharmacy, January 15, 2020, $12.00' }),
+    );
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/entry/visit/[id]',
+      params: { id: '2' },
+    });
   });
 });
