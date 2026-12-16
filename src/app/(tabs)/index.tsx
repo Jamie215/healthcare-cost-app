@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAppointments } from '@/api/appointments';
+import { useNearbyPlace } from '@/api/location';
 import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useQuestionnaires } from '@/api/questionnaires';
@@ -29,10 +30,29 @@ import {
   totalAmountParts,
 } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
+import type { ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
+import { localToday } from '@/domain/visit';
 import { colors, space } from '@/theme/tokens';
 
 const RECENT_COUNT = 5;
+
+/** Opens the visit form for the place the participant seems to be at, dated today. */
+function logVisitAt(place: ClosestPlace) {
+  const params = { date: localToday(), place: place.name };
+  if (place.category) {
+    router.push({
+      pathname: '/visit/[category]',
+      params: { ...params, category: place.category, type: place.visitType ?? '' },
+    });
+  } else {
+    // A health place the app has no category for, such as a lab: the participant picks.
+    router.push({ pathname: '/visit', params });
+  }
+}
+
+const samePlace = (a: string | undefined, b: string) =>
+  a !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** The prototype's reminders on Home, shown while each questionnaire is due. */
 const QUESTIONNAIRES = [
@@ -61,6 +81,9 @@ export default function Home() {
   const questionnaires = useQuestionnaires();
   const appointments = useAppointments();
   const [answerError, setAnswerError] = useState<string | null>(null);
+  const location = useNearbyPlace();
+  // "Not a visit": hidden for that place until the app is closed (kept in memory only).
+  const [notAVisit, setNotAVisit] = useState<string[]>([]);
   const entries = costEntries(visits.visits, medications.medications);
   const unreadable = visits.unreadable + medications.unreadable;
   const loading = visits.loading || medications.loading;
@@ -86,6 +109,14 @@ export default function Home() {
   const nextAppointment = upcomingAppointments(allAppointments, appointments.outcomes, now).find(
     (a) => !dueSoon.some((d) => d.ref === a.ref),
   );
+  const here = location.state === 'done' ? location.place : null;
+  // If today's appointment is at this place, its own card already asks about the visit.
+  const placeCard =
+    here &&
+    !notAVisit.includes(here.name) &&
+    !dueSoon.some((a) => a.when === 'today' && samePlace(a.place, here.name))
+      ? here
+      : null;
   const didNotHappen = async (ref: string) => {
     try {
       setAnswerError(null);
@@ -102,7 +133,7 @@ export default function Home() {
         {participant ? `, ${participant.displayName}` : ''}
       </Text>
 
-      {dueSoon.length > 0 || due.length > 0 ? (
+      {dueSoon.length > 0 || placeCard || location.state === 'askPermission' || due.length > 0 ? (
         <View style={styles.cards}>
           {dueSoon.map((a) => {
             const { title, description } = appointmentReminder(a);
@@ -121,6 +152,27 @@ export default function Home() {
             <Text variant="error" accessibilityRole="alert">
               {answerError}
             </Text>
+          ) : null}
+          {placeCard ? (
+            <NotificationCard
+              title="Possible healthcare visit"
+              description={`You seem to be at ${placeCard.name}. If you have a visit or buy something here today, record it and its costs.`}
+              actionLabel="Log visit"
+              onPress={() => logVisitAt(placeCard)}
+              secondary={{
+                label: 'Not a visit',
+                onPress: () => setNotAVisit((names) => [...names, placeCard.name]),
+              }}
+            />
+          ) : null}
+          {location.state === 'askPermission' ? (
+            <NotificationCard
+              title="Notice when you're at a health place?"
+              description="When you open the app, it can check whether you're at a pharmacy, clinic, hospital or other health place, and offer to record the visit. Your location is sent to the study's server to find nearby health places. It isn't saved."
+              actionLabel="Turn on"
+              onPress={location.turnOn}
+              secondary={{ label: 'Not now', onPress: location.notNow }}
+            />
           ) : null}
           {due.map((q) => {
             // Started but not finished: carry on from the step the participant left.

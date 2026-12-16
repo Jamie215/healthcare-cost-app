@@ -3,9 +3,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { demoControls, useEmpower, type DemoControls } from '@/api/empower';
 import { useParticipant } from '@/api/participant';
+import { DEMO_PLACES, usePlaces, type DemoPlaceKind } from '@/api/places';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Choice } from '@/components/fields';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { CHECKIN_INTERVAL_DAYS } from '@/domain/questionnaire';
@@ -15,6 +17,7 @@ import { space } from '@/theme/tokens';
 export default function Account() {
   const participant = useParticipant();
   const demo = demoControls(useEmpower());
+  const placesDemo = usePlaces().demo;
   return (
     <Screen inTabs>
       <Text variant="title" accessibilityRole="header">
@@ -25,6 +28,7 @@ export default function Account() {
         <Text variant="muted">Account settings aren&apos;t available in this version yet.</Text>
       </Card>
       {demo ? <DemoCard demo={demo} /> : null}
+      {placesDemo ? <PlaceDemoCard {...placesDemo} /> : null}
     </Screen>
   );
 }
@@ -69,6 +73,41 @@ function DemoCard({ demo }: { demo: DemoControls }) {
           Done. The 3-Month Check-in is now on Home.
         </Text>
       ) : null}
+    </Card>
+  );
+}
+
+type PretendOption = DemoPlaceKind | 'off';
+
+const PRETEND_OPTIONS: readonly PretendOption[] = [
+  'off',
+  ...(Object.keys(DEMO_PLACES) as DemoPlaceKind[]),
+];
+
+/**
+ * For reviewers of the demo version only: it never shows with the real places server. A
+ * computer's browser rarely knows its position well enough for the location check, so this
+ * pretends the phone is at a fictional health place, and Home then asks about a visit there.
+ */
+function PlaceDemoCard({
+  pretend,
+  setPretend,
+}: {
+  pretend: DemoPlaceKind | null;
+  setPretend: (kind: DemoPlaceKind | null) => void;
+}) {
+  return (
+    <Card style={styles.card}>
+      <Choice
+        label="Pretend I'm at a health place"
+        description="Only in this demo version. Home then asks about a visit at a made-up place, without using your real location."
+        optional
+        layout="list"
+        options={PRETEND_OPTIONS}
+        value={pretend ?? 'off'}
+        getLabel={(o) => (o === 'off' ? 'Off' : DEMO_PLACES[o].name)}
+        onChange={(o) => setPretend(o === 'off' ? null : o)}
+      />
     </Card>
   );
 }

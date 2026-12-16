@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { createHttpEmpowerClient } from '@/api/empower/http-client';
 import { AppointmentsProvider } from '@/api/appointments';
 import { MedicationsProvider } from '@/api/medications';
+import { createMockPlacesClient, PlacesProvider } from '@/api/places';
 import { QuestionnairesProvider } from '@/api/questionnaires';
 import { VisitsProvider } from '@/api/visits';
 import Account from '@/app/(tabs)/account';
@@ -27,16 +28,18 @@ const intakeToday = {
 async function renderTabs(client: EmpowerClient) {
   await render(
     <EmpowerProvider client={client}>
-      <VisitsProvider>
-        <MedicationsProvider>
-          <QuestionnairesProvider>
-            <AppointmentsProvider>
-              <Home />
-              <Account />
-            </AppointmentsProvider>
-          </QuestionnairesProvider>
-        </MedicationsProvider>
-      </VisitsProvider>
+      <PlacesProvider client={createMockPlacesClient}>
+        <VisitsProvider>
+          <MedicationsProvider>
+            <QuestionnairesProvider>
+              <AppointmentsProvider>
+                <Home />
+                <Account />
+              </AppointmentsProvider>
+            </QuestionnairesProvider>
+          </MedicationsProvider>
+        </VisitsProvider>
+      </PlacesProvider>
     </EmpowerProvider>,
   );
 }
@@ -54,6 +57,17 @@ describe('Account demo controls', () => {
     await renderTabs(createMockEmpowerClient());
     expect(await screen.findByText('Finish the intake questions first.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Skip ahead 90 days' })).toBeDisabled();
+  });
+
+  it('pretends to be at a fictional health place, so Home asks about a visit there', async () => {
+    await renderTabs(createMockEmpowerClient());
+    expect(screen.queryByText('Possible healthcare visit')).not.toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Riverside Physiotherapy' }));
+    expect(await screen.findByText(/You seem to be at Riverside Physiotherapy/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Off' }));
+    await waitFor(() =>
+      expect(screen.queryByText('Possible healthcare visit')).not.toBeOnTheScreen(),
+    );
   });
 
   it('is not shown with the real EmPOWER', async () => {

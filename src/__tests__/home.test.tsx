@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { AppointmentsProvider } from '@/api/appointments';
 import { MedicationsProvider } from '@/api/medications';
+import { createMockPlacesClient, PlacesProvider, type PlacesClient } from '@/api/places';
 import { QuestionnairesProvider } from '@/api/questionnaires';
 import { VisitsProvider } from '@/api/visits';
 import Home from '@/app/(tabs)/index';
@@ -16,18 +17,23 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => true,
 }));
 
-async function renderHome(client: EmpowerClient) {
+async function renderHome(
+  client: EmpowerClient,
+  places: PlacesClient | (() => PlacesClient) = createMockPlacesClient,
+) {
   await render(
     <EmpowerProvider client={client}>
-      <VisitsProvider>
-        <MedicationsProvider>
-          <QuestionnairesProvider>
-            <AppointmentsProvider>
-              <Home />
-            </AppointmentsProvider>
-          </QuestionnairesProvider>
-        </MedicationsProvider>
-      </VisitsProvider>
+      <PlacesProvider client={places}>
+        <VisitsProvider>
+          <MedicationsProvider>
+            <QuestionnairesProvider>
+              <AppointmentsProvider>
+                <Home />
+              </AppointmentsProvider>
+            </QuestionnairesProvider>
+          </MedicationsProvider>
+        </VisitsProvider>
+      </PlacesProvider>
     </EmpowerProvider>,
   );
 }
@@ -252,5 +258,121 @@ describe('Home: appointments', () => {
     expect(screen.queryByText('Appointment today')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('link', { name: 'Add or view your appointments' }));
     expect(router.push).toHaveBeenCalledWith('/appointments');
+  });
+});
+
+describe('Home: location check', () => {
+  // A fictional spot, and a fictional pharmacy 20 m away.
+  const spot = { latitude: 45, longitude: -80, accuracy: 12 };
+  const places: PlacesClient = {
+    findNearby: jest.fn(async () => [
+      { name: 'Maple Street Pharmacy', lat: 45.00018, lng: -80, tags: { amenity: 'pharmacy' } },
+    ]),
+  };
+  const setLocation = (allowed: PermissionState) => {
+    Object.defineProperty(globalThis.navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: jest.fn((ok: PositionCallback) =>
+          ok({ coords: spot } as unknown as GeolocationPosition),
+        ),
+      },
+    });
+    Object.defineProperty(globalThis.navigator, 'permissions', {
+      configurable: true,
+      value: { query: async () => ({ state: allowed }) },
+    });
+  };
+  // The test environment has no browser storage; a small stand-in remembers "Not now".
+  beforeEach(() => {
+    const saved = new Map<string, string>();
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => saved.get(k) ?? null,
+        setItem: (k: string, v: string) => saved.set(k, v),
+      },
+    });
+  });
+  afterEach(() => {
+    delete (globalThis.navigator as { geolocation?: unknown }).geolocation;
+    delete (globalThis.navigator as { permissions?: unknown }).permissions;
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('is not offered where the phone has no location feature', async () => {
+    await renderHome(createMockEmpowerClient(), places);
+    await screen.findByText('Upcoming appointments');
+    expect(screen.queryByText(/Notice when you're at a health place/)).not.toBeOnTheScreen();
+  });
+
+  it('asks before using the location, and only reads it after a tap', async () => {
+    setLocation('prompt');
+    await renderHome(createMockEmpowerClient(), places);
+    expect(await screen.findByText("Notice when you're at a health place?")).toBeOnTheScreen();
+    expect(screen.getByText(/Your location is sent to the study's server/)).toBeOnTheScreen();
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Turn on' }));
+    expect(await screen.findByText('Possible healthcare visit')).toBeOnTheScreen();
+  });
+
+  it('suggests a visit at the place, opening the right form', async () => {
+    setLocation('granted');
+    await renderHome(createMockEmpowerClient(), places);
+    expect(await screen.findByText(/You seem to be at Maple Street Pharmacy/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Log visit' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/visit/[category]',
+      params: {
+        category: 'pharmacy',
+        type: 'Pharmacy',
+        date: localToday(),
+        place: 'Maple Street Pharmacy',
+      },
+    });
+  });
+
+  it('hides the suggestion after "Not a visit"', async () => {
+    setLocation('granted');
+    await renderHome(createMockEmpowerClient(), places);
+    await screen.findByText('Possible healthcare visit');
+    await fireEvent.press(screen.getByRole('button', { name: 'Not a visit' }));
+    expect(screen.queryByText('Possible healthcare visit')).not.toBeOnTheScreen();
+  });
+
+  it('remembers "Not now"', async () => {
+    setLocation('prompt');
+    await renderHome(createMockEmpowerClient(), places);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
+    expect(screen.queryByText(/Notice when you're at a health place/)).not.toBeOnTheScreen();
+    expect(globalThis.localStorage.getItem('healthcare-cost-app:location-check-not-now')).toBe('1');
+  });
+
+  it('does not ask again once the participant said "Not now"', async () => {
+    setLocation('prompt');
+    globalThis.localStorage.setItem('healthcare-cost-app:location-check-not-now', '1');
+    await renderHome(createMockEmpowerClient(), places);
+    await screen.findByText('Upcoming appointments');
+    expect(screen.queryByText(/Notice when you're at a health place/)).not.toBeOnTheScreen();
+  });
+
+  it("shows only the appointment card when today's appointment is at that place", async () => {
+    setLocation('granted');
+    const client = createMockEmpowerClient({
+      appointments: [
+        {
+          id: 'appointment-1',
+          createdAt: '2026-12-01T12:00:00Z',
+          category: 'pharmacy',
+          visitType: 'Pharmacy',
+          place: 'maple street pharmacy',
+          date: localToday(),
+        },
+      ],
+    });
+    await renderHome(client, places);
+    expect(await screen.findByText('Appointment today')).toBeOnTheScreen();
+    await waitFor(() => expect(places.findNearby).toHaveBeenCalled());
+    expect(screen.queryByText('Possible healthcare visit')).not.toBeOnTheScreen();
   });
 });

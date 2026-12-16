@@ -109,7 +109,9 @@ they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
   means Home may ask for it again, rather than never asking for the next check-in.
 
 Open questions for EmPOWER: whether it can store appointments and their outcomes (the app's
-placeholder paths are `/appointments` and `/appointments/outcomes`), how sign-in works
+placeholder paths are `/appointments` and `/appointments/outcomes`), whether it can host the
+places lookup for the location check (see
+[Location check: the places server](#location-check-the-places-server)), how sign-in works
 (OAuth/OpenID Connect redirect or credentials),
 whether it can send reminders or push notifications, whether it accepts photo uploads and
 location-derived visit data, and whether the app must work offline and sync later.
@@ -126,8 +128,79 @@ So the app asks at the right moments instead:
 
 - **Appointments.** Participants add upcoming appointments, and Home reminds them on the day
   and afterwards (see [What the app does](#what-the-app-does)).
+- **Location check when the app opens.** With the participant's permission, the app reads
+  the phone's position once each time it opens, and asks the study's server which health
+  places are nearby. If the participant seems to be at one, Home asks about a visit there. It
+  only works while the app is open, so it catches some visits, not all: it is a bonus, not a
+  detector.
 - **Web push** reminders are planned for later, once it is known who sends them (EmPOWER or a
   server of the study's own).
+
+### Location check
+
+How it works:
+
+1. The first time, Home asks "Notice when you're at a health place?", saying plainly that the
+   location is sent to the study's server and isn't saved. The browser's own permission prompt
+   appears only after **Turn on**. **Not now** is remembered in the browser.
+2. Each time the app opens (and when the participant comes back to it after 15 minutes or
+   more), the app reads the position once with the browser's location feature
+   (`src/api/location.ts`) and sends it to the places server (`src/api/places/`).
+3. The server looks up health places nearby in **OpenStreetMap**, the free, community-made world
+   map, and returns them with OpenStreetMap's labels (`amenity=pharmacy`,
+   `healthcare=physiotherapist` and so on).
+4. The app picks the closest health place within 100 m (`NEARBY_RADIUS_METRES` in
+   `src/config/study.ts`, a **placeholder**). Pharmacies and clinics often sit side by side, so
+   the radius is small, and a position less accurate than the radius matches nothing.
+5. Home shows "Possible healthcare visit: You seem to be at …", with **Log visit** and **Not a
+   visit** (hidden for that place until the app is closed). If today's appointment is at the
+   same place, only the appointment's card shows.
+
+Log visit opens the visit form for the place's type, dated today, with the place filled in as
+the hospital's name on hospital visits. The labels map to visit types as follows (`placeVisit`
+in `src/domain/places.ts`, a **draft** for the study team):
+
+| OpenStreetMap label                                                    | Visit                                                |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- |
+| hospital                                                               | Hospital or emergency care (participant picks which) |
+| pharmacy                                                               | Pharmacy                                             |
+| doctors, clinic                                                        | Family doctor or walk-in clinic                      |
+| doctors with a listed speciality (e.g. cardiology)                     | That medical specialist                              |
+| physiotherapist, chiropractor, occupational therapist, massage therapy | Rehabilitation, that type                            |
+| psychotherapist, naturopathy, herbalism                                | Other, that type                                     |
+| any other health place (a lab, a dentist)                              | The participant picks the type from the full list    |
+
+The position is never saved by the app: it is sent once to look up places, then forgotten. Only
+the place's name reaches the visit form, and only if the participant logs a visit. The iOS and
+Android apps don't have the browser's location feature, so they don't offer the check.
+
+**Reviewing it:** a computer's browser usually guesses its position from the internet
+connection, often a kilometre or more out, so the check would find nothing. On the mock, the
+Account tab's **Pretend I'm at a health place** (under "Demo for reviewers") picks a made-up
+place (a pharmacy, a physiotherapist, a walk-in clinic or a hospital). Home then asks about a
+visit there, without using the real location or asking for permission. The mock places client
+finds nothing while this is off, and never contacts OpenStreetMap.
+
+### Location check: the places server
+
+The server isn't built yet. It may be part of EmPOWER or a small server of the study's own.
+Until `EXPO_PUBLIC_PLACES_URL` is set, the app uses the mock. Going through a server, rather than
+asking OpenStreetMap from the phone, means OpenStreetMap never sees the participant's phone or
+internet address, and the study can respect the public servers' usage limits (or run its own).
+
+What the server must do:
+
+- Accept `POST {EXPO_PUBLIC_PLACES_URL}/nearby` with `{ "lat": 45.0, "lng": -80.0,
+"accuracyMetres": 12 }`. The path is a **placeholder**.
+- **Never store or log the position**, nor anything that links it to a participant.
+- Ask OpenStreetMap's query service (**Overpass**) for health places within about 150 m: nodes
+  and buildings with `amenity` = hospital, clinic, doctors, pharmacy or dentist, or with any
+  `healthcare` label.
+- Reply with a list of `{ "name": "…", "lat": 45.0, "lng": -80.0, "tags": { "amenity":
+"pharmacy" } }`, passing OpenStreetMap's labels on unchanged. Leave out places with no name.
+  For a building, use its centre.
+
+The app checks each place it receives, and leaves out any it can't read.
 
 ## What the app does
 
@@ -337,10 +410,10 @@ Carried over from the prototype so far:
 Designed in the prototype (see [The design prototype](#the-design-prototype-reference-only) for
 where):
 
-- Home's "possible healthcare visits detected" reminder (the "appointment today" reminder is
-  built, see Appointments above)
 - The Costs and Account tabs beyond a simple list
-- Detected-visit confirmation flow
+- The prototype's list of detected visits, with times and maps. The app instead asks about one
+  place at a time, when it is open (see [Location check](#location-check)); the "appointment
+  today" reminder is built (see Appointments above).
 
 Ruled out:
 
@@ -361,3 +434,8 @@ Study decisions still open: what counts as a reportable cost, whose expenses and
 included, amounts before or after reimbursement, avoiding double counting, how to tell zero from
 not applicable (unknown amounts are now answered "I don't know"), the scope of pharmacy visit questions, and the earliest date a
 participant can enter (now 1 January 2000).
+
+For appointments and the location check: the consent wording (the location is sent to the
+study's server to find nearby health places), the place-to-visit mapping, the 100 m radius,
+asking "Did you go?" for 14 days, appointments up to a year ahead, and the calendar event's
+wording.
