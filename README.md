@@ -45,6 +45,7 @@ src/
     medications/  Adding medications, refills and label photos
     intake/       The intake questionnaire (2 steps)
     checkin/      The 3-month check-in questionnaire (5 steps)
+    entry/        The details of one saved visit or medication (read only)
   components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
@@ -122,6 +123,13 @@ Carried over from the prototype so far:
 - Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Out-of-pocket costs
   this Month and Recent Costs, with the Home / Costs / Account tab bar. It adds up only
   entries dated this month; the prototype added up every entry.
+- Each entry in Recent Costs and on the Costs tab opens its details when pressed. This is an
+  addition: the prototype only listed entries. The details screen shows what the participant
+  paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
+  worded as the form asked it. A visit shows only the questions its type asks; a question
+  answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank
+  optional answer reads "Not given". It is **read only** for now: editing and deleting an entry
+  are still to build.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.
@@ -266,8 +274,13 @@ Designed in the prototype (see [The design prototype](#the-design-prototype-refe
 where):
 
 - Home's "possible healthcare visits detected" and "appointment today" reminders
-- A details screen for each entry, and the Costs and Account tabs beyond a simple list
+- The Costs and Account tabs beyond a simple list
 - Detected-visit confirmation flow
+
+Not in the prototype:
+
+- Editing and deleting a saved entry, from its details screen (viewing is built). The EmPOWER
+  client can already delete; editing needs an update method in the client.
 
 Before study use (from the handoff document):
 
