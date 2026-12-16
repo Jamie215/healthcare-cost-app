@@ -130,8 +130,8 @@ Carried over from the prototype so far:
   answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank
   optional answer reads "Not given". Amounts answered "I don't know" are named under the total
   ("$12.50", then "plus 1 cost not known: Meal") rather than joined to it, so it doesn't read
-  as part of the sum. It is **read only** for now: editing and deleting an entry
-  are still to build.
+  as part of the sum. It is **read only**: EmPOWER doesn't allow participants to edit or
+  delete a saved entry, so the app offers neither.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.
@@ -286,10 +286,11 @@ where):
 - The Costs and Account tabs beyond a simple list
 - Detected-visit confirmation flow
 
-Not in the prototype:
+Ruled out:
 
-- Editing and deleting a saved entry, from its details screen (viewing is built). The EmPOWER
-  client can already delete; editing needs an update method in the client.
+- Editing and deleting a saved entry. EmPOWER doesn't allow participants to change or remove
+  what they have saved, so the details screen stays read only. (The EmPOWER client still has
+  delete methods; screens don't use them.)
 
 Before study use (from the handoff document):
 
