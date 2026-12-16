@@ -11,3 +11,11 @@ export const STUDY = {
   /** A shorter form, as in "days off … as a result of your knee". */
   eventShort: 'knee',
 } as const;
+
+/**
+ * The location check: how close, in metres, the phone must be to a health place for Home to
+ * ask about a visit there. Pharmacies and clinics often sit side by side, so it is small; a
+ * phone whose position is less accurate than this is not matched. PLACEHOLDER until the study
+ * team sets it, ideally after a pilot.
+ */
+export const NEARBY_RADIUS_METRES = 100;
