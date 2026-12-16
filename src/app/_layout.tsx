@@ -48,6 +48,11 @@ export default function RootLayout() {
                 options={{ title: 'Healthcare visit details' }}
               />
               <Stack.Screen name="visit/saved" options={{ title: 'Visit saved' }} />
+              <Stack.Screen name="entry/visit/[id]" options={{ title: 'Visit details' }} />
+              <Stack.Screen
+                name="entry/medication/[id]"
+                options={{ title: 'Medication details' }}
+              />
               <Stack.Screen name="medications" options={{ title: 'Add medications' }} />
               <Stack.Screen name="intake" options={{ title: 'Intake questionnaire' }} />
               <Stack.Screen name="checkin" options={{ title: 'Check in questionnaire' }} />

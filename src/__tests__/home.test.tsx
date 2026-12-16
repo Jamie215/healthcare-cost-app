@@ -154,4 +154,15 @@ describe('Home with entries', () => {
     await fireEvent.press(await screen.findByRole('link', { name: 'View details of your costs' }));
     expect(router.push).toHaveBeenCalledWith('/costs');
   });
+
+  it("opens an entry's details from Recent Costs", async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Pharmacy, January 15, 2020, $12.00' }),
+    );
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/entry/visit/[id]',
+      params: { id: '2' },
+    });
+  });
 });
