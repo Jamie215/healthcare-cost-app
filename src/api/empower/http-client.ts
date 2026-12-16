@@ -1,5 +1,13 @@
 import type { z } from 'zod';
 
+import {
+  appointmentOutcomeSchema,
+  appointmentSchema,
+  type Appointment,
+  type AppointmentOutcome,
+  type NewAppointment,
+  type NewAppointmentOutcome,
+} from '@/domain/appointment';
 import { medicationSchema, type Medication, type NewMedication } from '@/domain/medication';
 import {
   questionnaireSchema,
@@ -11,6 +19,7 @@ import { visitSchema, type NewVisit } from '@/domain/visit';
 import {
   EmpowerError,
   sessionSchema,
+  type AppointmentList,
   type EmpowerClient,
   type MedicationList,
   type Session,
@@ -65,8 +74,8 @@ function checkList<S extends z.ZodType>(schema: S, reply: unknown, what: string)
  * EmPOWER's API documentation is available. Tokens should move to expo-secure-store
  * once the sign-in flow is known.
  *
- * Every reply is checked against the schemas in `src/domain/` (visit, medication and
- * questionnaire) and `./types` before the app uses it. If EmPOWER's format turns out to differ (other field names,
+ * Every reply is checked against the schemas in `src/domain/` (visit, medication,
+ * questionnaire and appointment) and `./types` before the app uses it. If EmPOWER's format turns out to differ (other field names,
  * null instead of a missing field), convert it here, in one place, before checking.
  */
 export function createHttpEmpowerClient(
@@ -189,6 +198,36 @@ export function createHttpEmpowerClient(
         "Your answers were sent, but EmPOWER's reply wasn't understood. Please let the study " +
           'team know before answering again.',
       );
+    },
+    async listAppointments(): Promise<AppointmentList> {
+      const reply = await send('/appointments');
+      const { records, unreadable } = checkList(appointmentSchema, reply, 'appointment');
+      return { appointments: records, unreadable };
+    },
+    async createAppointment(appointment: NewAppointment): Promise<Appointment> {
+      const reply = await send('/appointments', {
+        method: 'POST',
+        body: JSON.stringify(appointment),
+      });
+      return check(
+        appointmentSchema,
+        reply,
+        "Your appointment was sent, but EmPOWER's reply wasn't understood. Check your " +
+          'appointments before adding it again.',
+      );
+    },
+    async listAppointmentOutcomes(): Promise<AppointmentOutcome[]> {
+      const reply = await send('/appointments/outcomes');
+      // An unreadable outcome is left out: its appointment then shows as still planned, so
+      // Home may ask about it again, rather than hide an appointment nobody answered.
+      return checkList(appointmentOutcomeSchema, reply, 'appointment outcome').records;
+    },
+    async recordAppointmentOutcome(outcome: NewAppointmentOutcome): Promise<AppointmentOutcome> {
+      const reply = await send('/appointments/outcomes', {
+        method: 'POST',
+        body: JSON.stringify(outcome),
+      });
+      return check(appointmentOutcomeSchema, reply);
     },
   };
 }
