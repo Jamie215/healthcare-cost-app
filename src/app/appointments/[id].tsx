@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useAppointments } from '@/api/appointments';
 import { useVisits } from '@/api/visits';
+import { AddToCalendar } from '@/components/add-to-calendar';
 import { logVisitFor } from '@/components/appointment-row';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -35,6 +36,7 @@ export default function AppointmentDetails() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const item = appointmentItems(appointments, visits).find((i) => i.ref === id);
+  const saved = appointments.find((a) => a.id === id);
   const status = item ? appointmentStatus(item.ref, outcomes) : 'planned';
   const referralVisit = id.startsWith('referral:')
     ? visits.find((v) => `referral:${v.id}` === id)
@@ -102,6 +104,7 @@ export default function AppointmentDetails() {
                 onPress={() => logVisitFor(item)}
               />
             ) : null}
+            {status === 'planned' && saved ? <AddToCalendar appointment={saved} /> : null}
             {status === 'planned' ? (
               <>
                 <Button

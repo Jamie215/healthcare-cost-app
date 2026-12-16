@@ -151,6 +151,8 @@ describe('Appointment details', () => {
   it('logs the visit with the details filled in', async () => {
     await renderDetails('appointment-1', createMockEmpowerClient({ appointments: [appointment] }));
     expect(await screen.findByText('December 18, 2026 at 2:30 PM')).toBeOnTheScreen();
+    // Saving a calendar file is offered in the browser only.
+    expect(screen.queryByRole('button', { name: 'Add to calendar' })).toBeNull();
     await press('Log visit');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',

@@ -322,6 +322,16 @@ Carried over from the prototype so far:
     answers "It didn't happen".
   - Under "Add a cost", **Upcoming appointments** shows the next one and links to the list.
 
+  In the browser, an appointment's screen also offers **Add to calendar**. It saves a calendar
+  file (`.ics`, the standard format phone calendars open), so the phone's own calendar reminds
+  the participant: an hour before, or at 9 AM for an appointment with no time. No server is
+  needed. The event links back to the appointment in the app. Its title is only "Healthcare
+  appointment" and the place, not the type of visit, because calendars often sync to Google or
+  iCloud; the wording (`CALENDAR_TITLE` in `src/domain/calendar.ts`) is a **draft** for the
+  study team. A calendar event isn't updated when an appointment moves, so the participant adds
+  the new one. The iOS and Android apps don't offer the button yet: they would need a sharing
+  library.
+
 ## Still to build
 
 Designed in the prototype (see [The design prototype](#the-design-prototype-reference-only) for
