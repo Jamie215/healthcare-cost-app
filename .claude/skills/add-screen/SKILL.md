@@ -52,7 +52,9 @@ Don't copy the prototype here. README "What the app does" explains each change.
 - **"I don't know" is its own answer** for every amount (each expense, the cost
   of a visit, a medication's out-of-pocket cost). The study team asked for it;
   the prototype has no such option. It is saved as `null`, never 0. Totals
-  leave it out and say "plus N cost not known".
+  leave it out: they get an asterisk and a note (`totalAmountParts`,
+  `UNKNOWN_COSTS_FOOTNOTE`); lists say "+1 not known" (`entryAmountParts`);
+  an entry's details name each cost (`paidSummary`). All in `src/domain/costs.ts`.
 - **The cost to the health system is not shown in the app.** The study
   estimates it separately. Don't add a system-cost total, or a total that mixes
   it with out-of-pocket costs.

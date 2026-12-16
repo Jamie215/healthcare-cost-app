@@ -148,9 +148,14 @@ Carried over from the prototype so far:
   Every amount the participant is asked for (each expense, the cost of a visit, a medication's
   out-of-pocket cost) has an "I don't know" box, added after the study team asked for it.
   Ticking it answers the question without an amount: the cost box shows "Not known", the
-  amount is saved as `null`, and totals leave it out and say "plus 1 cost not known". In the
-  lists of costs, the entry's amount shows "+1 not known" on its own line underneath, not
-  joined to the amount.
+  amount is saved as `null`, and totals leave it out. How each place says so:
+
+  - **Totals** (Home's month and the Costs tab): the amount gets an asterisk ("$12.50\*") and a
+    note underneath: "\* Unknown costs are recorded but not included in this total." The
+    wording is a **draft** (`UNKNOWN_COSTS_FOOTNOTE` in `src/domain/costs.ts`).
+  - **Lists of costs:** "+1 not known" on its own line under the entry's amount.
+  - **An entry's details:** "plus 1 cost not known: Meal", naming each cost.
+
 - Each visit type asks the prototype's questions, in its order (`VISIT_QUESTIONS` in
   `src/data/visit-types.ts`). Every visit asks the date first; the second page asks about other
   expenses and help from a relative or friend.

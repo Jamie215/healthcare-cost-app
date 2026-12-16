@@ -141,6 +141,32 @@ function inThisMonth(entries: readonly CostEntry[], now: Date) {
   return entries.filter((e) => e.date.startsWith(month));
 }
 
+/**
+ * The note under a total (Home's month, the Costs tab) when some amounts were answered "I don't
+ * know": the total gets an asterisk, and this line explains it. Totals keep it short; an
+ * entry's details name each cost not known. **Draft wording**, for the study team to review.
+ */
+export const UNKNOWN_COSTS_FOOTNOTE =
+  '* Unknown costs are recorded but not included in this total.';
+
+/**
+ * A total as shown on Home and the Costs tab: "$12.50", or "$12.50*" when some amounts were
+ * answered "I don't know" (see UNKNOWN_COSTS_FOOTNOTE). `spoken` says the same in words, since
+ * screen readers read "*" as "star".
+ */
+export function totalAmountParts(
+  cents: number,
+  unknownCount: number,
+): { amount: string; footnote: string | null; spoken: string } {
+  const amount = formatCents(cents);
+  if (unknownCount === 0) return { amount, footnote: null, spoken: amount };
+  return {
+    amount: `${amount}*`,
+    footnote: UNKNOWN_COSTS_FOOTNOTE,
+    spoken: `${amount}, not including unknown costs`,
+  };
+}
+
 /** "1 cost not known", "2 costs not known". */
 export const unknownCostsLabel = (count: number) =>
   `${count} ${count === 1 ? 'cost' : 'costs'} not known`;

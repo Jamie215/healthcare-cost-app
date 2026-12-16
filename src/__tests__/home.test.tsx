@@ -162,6 +162,28 @@ describe('Home with entries', () => {
       await screen.findByLabelText('Pharmacy, January 10, 2020, $12.50, plus 1 cost not known'),
     ).toBeOnTheScreen();
     expect(screen.getByText('+1 not known')).toBeOnTheScreen();
+  });
+
+  it("marks this month's total with an asterisk when a cost is not known", async () => {
+    const withUnknown: Visit = {
+      ...visit('3', localToday(), 1250),
+      expenses: [
+        { type: 'Parking', amountCents: 1250 },
+        { type: 'Meal', amountCents: null },
+      ],
+    };
+    await renderHome(createMockEmpowerClient({ visits: [withUnknown] }));
+    const card = await screen.findByLabelText('Out-of-pocket costs this month');
+    expect(card).toHaveTextContent(/\$12\.50\*/);
+    expect(card).toHaveTextContent(/Unknown costs are recorded but not included in this total/);
+    expect(screen.getByLabelText('$12.50, not including unknown costs')).toBeOnTheScreen();
+  });
+
+  it('shows no asterisk or note when every cost is known', async () => {
+    await renderHome(createMockEmpowerClient({ visits }));
+    const card = await screen.findByLabelText('Out-of-pocket costs this month');
+    expect(card).not.toHaveTextContent(/\*/);
+    expect(card).not.toHaveTextContent(/Unknown costs/);
     expect(screen.queryByText(/\$12\.50 \+ not known/)).not.toBeOnTheScreen();
   });
 

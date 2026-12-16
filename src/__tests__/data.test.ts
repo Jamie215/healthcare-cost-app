@@ -5,6 +5,7 @@ import { formatDateTyping, isoToTyped, typedToIso } from '@/domain/dates';
 import {
   costEntries,
   entryAmountParts,
+  totalAmountParts,
   formatCents,
   summarizeCosts,
   thisMonthCents,
@@ -126,6 +127,16 @@ describe('"I don\'t know" amounts', () => {
       spoken: 'cost not known',
     });
     expect(entryAmountParts({ cents: 0, unknownCount: 0 }).amount).toBe('$0.00');
+    expect(totalAmountParts(1250, 0)).toEqual({
+      amount: '$12.50',
+      footnote: null,
+      spoken: '$12.50',
+    });
+    expect(totalAmountParts(1250, 2)).toEqual({
+      amount: '$12.50*',
+      footnote: '* Unknown costs are recorded but not included in this total.',
+      spoken: '$12.50, not including unknown costs',
+    });
     expect(unknownCostsLabel(1)).toBe('1 cost not known');
     expect(unknownCostsLabel(2)).toBe('2 costs not known');
   });

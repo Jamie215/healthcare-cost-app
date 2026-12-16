@@ -15,10 +15,9 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import {
   costEntries,
-  formatCents,
   thisMonthCents,
   thisMonthUnknownCount,
-  unknownCostsLabel,
+  totalAmountParts,
 } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
 import { isDue } from '@/domain/questionnaire';
@@ -56,6 +55,10 @@ export default function Home() {
   const loading = visits.loading || medications.loading;
   const error = visits.error ?? medications.error;
   const now = new Date();
+  const monthTotal = totalAmountParts(
+    thisMonthCents(entries, now),
+    thisMonthUnknownCount(entries, now),
+  );
   // Until EmPOWER says which are done, show none, rather than ask for one already answered.
   const due =
     questionnaires.loading || questionnaires.error
@@ -141,15 +144,17 @@ export default function Home() {
           <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.monthCard}>
             <View style={styles.monthText}>
               <Text style={styles.small}>Out-of-pocket costs this Month</Text>
-              <Text style={styles.amount}>{formatCents(thisMonthCents(entries, now))}</Text>
-              {thisMonthUnknownCount(entries, now) > 0 ? (
-                <Text variant="muted" style={styles.small}>
-                  plus {unknownCostsLabel(thisMonthUnknownCount(entries, now))}
-                </Text>
-              ) : null}
+              <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
+                {monthTotal.amount}
+              </Text>
               <Text variant="muted" style={styles.small}>
                 {monthRangeLabel(now)}
               </Text>
+              {monthTotal.footnote ? (
+                <Text variant="muted" style={styles.small}>
+                  {monthTotal.footnote}
+                </Text>
+              ) : null}
             </View>
             <Pressable
               accessibilityRole="link"
