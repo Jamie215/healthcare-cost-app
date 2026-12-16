@@ -6,6 +6,7 @@ import VisitTypes from '@/app/visit/index';
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useIsFocused: () => true,
+  useLocalSearchParams: () => ({}),
 }));
 
 beforeEach(() => jest.mocked(router.push).mockClear());

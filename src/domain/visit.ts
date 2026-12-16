@@ -13,7 +13,7 @@ import {
   type VisitCategory,
 } from '@/data/visit-types';
 
-import { typedToIso } from './dates';
+import { isoToTyped, typedToIso } from './dates';
 import { parseHundredths } from './number-input';
 
 /**
@@ -392,6 +392,31 @@ export function emptyVisitForm(
     expenses: [],
     assistanceHours: '',
     assistanceWorkHours: '',
+  };
+}
+
+/**
+ * What a visit form can start with when it is opened from an appointment, or from a place the
+ * participant seems to be at: the date (YYYY-MM-DD) and the name of the place.
+ */
+export type VisitPrefill = { date?: string; place?: string };
+
+/**
+ * A visit form started from an appointment or a place. The date is filled in only when it can
+ * be a visit date (a real day, not in the future); the place only where the form asks for one,
+ * which is "Name of hospital" on hospital visits. Every question stays unanswered.
+ */
+export function prefilledVisitForm(
+  category: VisitCategory,
+  visitType: string | undefined,
+  { date, place }: VisitPrefill = {},
+): Partial<VisitFormValues> {
+  const usableDate =
+    date && isoDate.safeParse(date).success && date >= EARLIEST_DATE && date <= localToday();
+  return {
+    ...emptyVisitForm(category, visitType),
+    date: usableDate ? isoToTyped(date) : '',
+    hospitalName: asks(category, 'hospitalName') && place ? place.trim() : '',
   };
 }
 

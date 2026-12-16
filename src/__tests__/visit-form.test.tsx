@@ -4,7 +4,7 @@ import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/
 import { VisitsProvider } from '@/api/visits';
 import { VisitForm } from '@/components/visit-form';
 import type { VisitCategory } from '@/data/visit-types';
-import type { Visit } from '@/domain/visit';
+import { localToday, type Visit, type VisitPrefill } from '@/domain/visit';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -13,13 +13,17 @@ jest.mock('expo-router', () => ({
 
 async function renderForm(
   client: EmpowerClient,
-  { category = 'pharmacy', visitType }: { category?: VisitCategory; visitType?: string } = {},
+  {
+    category = 'pharmacy',
+    visitType,
+    prefill,
+  }: { category?: VisitCategory; visitType?: string; prefill?: VisitPrefill } = {},
 ) {
   const onSaved = jest.fn();
   await render(
     <EmpowerProvider client={client}>
       <VisitsProvider>
-        <VisitForm category={category} visitType={visitType} onSaved={onSaved} />
+        <VisitForm category={category} visitType={visitType} prefill={prefill} onSaved={onSaved} />
       </VisitsProvider>
     </EmpowerProvider>,
   );
@@ -96,6 +100,29 @@ describe('VisitForm', () => {
     await renderForm(createMockEmpowerClient(), { category: 'hospital', visitType: 'Hospital' });
     await press('Next');
     expect(await screen.findByText('Enter the name of the hospital')).toBeOnTheScreen();
+  });
+
+  it('starts from an appointment or place: its date and the hospital name', async () => {
+    const today = localToday();
+    await renderForm(createMockEmpowerClient(), {
+      category: 'hospital',
+      visitType: 'Emergency Care',
+      prefill: { date: today, place: 'Lakeview Hospital' },
+    });
+    const [y, m, d] = today.split('-');
+    expect(screen.getByLabelText('Date of visit')).toHaveDisplayValue(`${m}/${d}/${y}`);
+    expect(screen.getByLabelText('Name of hospital')).toHaveDisplayValue('Lakeview Hospital');
+  });
+
+  it('passes the saved visit on, so an appointment can be marked as logged', async () => {
+    const onSaved = await renderForm(createMockEmpowerClient());
+    await answerFirstPage();
+    await answer('No', 0);
+    await answer('No', 1);
+    await press('Save visit');
+    await waitFor(() =>
+      expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String) })),
+    );
   });
 
   it('suggests hospitals from earlier visits first', async () => {

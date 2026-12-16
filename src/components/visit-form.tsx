@@ -20,11 +20,13 @@ import {
 } from '@/data/visit-types';
 import {
   DONT_KNOW_AMOUNT,
-  emptyVisitForm,
   localToday,
+  prefilledVisitForm,
   toNewVisit,
   visitFormSchema,
+  type Visit,
   type VisitFormValues,
+  type VisitPrefill,
 } from '@/domain/visit';
 import { searchHospitals } from '@/data/search';
 import { previousAnswers, withPreviousAnswers, type Suggestion } from '@/domain/suggestions';
@@ -72,7 +74,7 @@ const NO_HOSPITAL_MATCH = 'No suggestions found. You can enter the hospital name
  * Suggests the 51 Ontario hospitals, with the participant's own earlier answers first.
  * Participants can still type an unlisted place.
  */
-const suggestHospitals =
+export const suggestHospitals =
   (previous: readonly string[]) =>
   (typed: string): Suggestion[] =>
     withPreviousAnswers(
@@ -89,12 +91,15 @@ const suggestHospitals =
 export function VisitForm({
   category,
   visitType,
+  prefill,
   onSaved = () => router.replace('/visit/saved'),
 }: {
   category: VisitCategory;
   /** The type picked from the list, such as "Emergency Care". */
   visitType?: string;
-  onSaved?: () => void;
+  /** The date and place, when the form opens from an appointment or a place. */
+  prefill?: VisitPrefill;
+  onSaved?: (visit: Visit) => void;
 }) {
   const { visits, addVisit } = useVisits();
   // The participant's earlier answers, suggested first (the list is newest first).
@@ -107,7 +112,7 @@ export function VisitForm({
   const [saveError, setSaveError] = useState<string | null>(null);
   const { control, handleSubmit, formState, trigger } = useForm<VisitFormValues>({
     resolver: zodResolver(visitFormSchema),
-    defaultValues: emptyVisitForm(category, visitType),
+    defaultValues: prefilledVisitForm(category, visitType, prefill),
   });
   const expenses = useFieldArray({ control, name: 'expenses' });
   // Watched so a row's cost box can give way to "Not known" when its box is ticked.
@@ -154,8 +159,8 @@ export function VisitForm({
   const save = handleSubmit(async (values) => {
     try {
       setSaveError(null);
-      await addVisit(toNewVisit(values));
-      onSaved();
+      const saved = await addVisit(toNewVisit(values));
+      onSaved(saved);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save the visit');
     }
