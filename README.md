@@ -108,9 +108,26 @@ they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
   with an unreadable time is left out like any other unreadable record. For a questionnaire, this
   means Home may ask for it again, rather than never asking for the next check-in.
 
-Open questions for EmPOWER: how sign-in works (OAuth/OpenID Connect redirect or credentials),
+Open questions for EmPOWER: whether it can store appointments and their outcomes (the app's
+placeholder paths are `/appointments` and `/appointments/outcomes`), how sign-in works
+(OAuth/OpenID Connect redirect or credentials),
 whether it can send reminders or push notifications, whether it accepts photo uploads and
 location-derived visit data, and whether the app must work offline and sync later.
+
+## Noticing visits without geofencing
+
+The handoff asked for visits to be detected by **geofencing**: the phone noticing when the
+participant arrives at a hospital or clinic. The app will be used as a **web app**, and a
+browser only knows where the phone is while the app is open on screen. It can't watch for
+places in the background, so geofencing isn't possible. Web push notifications are the most a
+web app can do, and each one has to be sent by a server at the right moment.
+
+So the app asks at the right moments instead:
+
+- **Appointments.** Participants add upcoming appointments, and Home reminds them on the day
+  and afterwards (see [What the app does](#what-the-app-does)).
+- **Web push** reminders are planned for later, once it is known who sends them (EmPOWER or a
+  server of the study's own).
 
 ## What the app does
 
@@ -277,6 +294,25 @@ Carried over from the prototype so far:
     asked to answer one twice. A saved questionnaire the app can't read is left out, so Home
     may then ask for it again.
 
+- **Appointments** (`src/app/appointments/`), added because a web app can't notice visits by
+  itself (see [Noticing visits without geofencing](#noticing-visits-without-geofencing)). The
+  participant adds an upcoming appointment: the type of visit, where (the hospital list is
+  suggested, but any place can be typed), the date (today or later, up to a year ahead) and the
+  time if they know it. "Your appointments" lists the upcoming ones, with referral
+  appointments from earlier visits ("Date of appointment" after a referral) included
+  automatically.
+
+  An appointment's screen offers **Log visit**, which opens the visit form with the date (and,
+  for hospital visits, the hospital) filled in, as well as **It moved to another date** and
+  **It didn't happen**. A referral doesn't know its type of visit, so Log visit opens the list
+  of visit types first, as the prototype's "Log visit" did.
+
+  EmPOWER doesn't let participants change or delete what they saved, so an appointment is never
+  changed. Each answer is saved as a separate **outcome** record next to it: "logged" (with the
+  visit), "didn't happen" or "moved". Moving one saves a new appointment that points to the old
+  one. The latest outcome is the appointment's status. After "It didn't happen", the visit can
+  still be logged, in case it was pressed by mistake.
+
 ## Still to build
 
 Designed in the prototype (see [The design prototype](#the-design-prototype-reference-only) for
@@ -295,8 +331,9 @@ Ruled out:
 Before study use (from the handoff document):
 
 - Participant accounts and sign-in, and secure persistent storage (EmPOWER)
-- Reminders on the study schedule (notifications)
-- Location-based visit detection (needs a development build, not Expo Go)
+- Reminders on the study schedule and for appointments, by web push, which needs a server to
+  send them (see [Noticing visits without geofencing](#noticing-visits-without-geofencing))
+- Location-based visit detection: geofencing isn't possible in a web app (same section)
 - Medication label photo upload
 - Cost history over time, once categories and periods are agreed
 

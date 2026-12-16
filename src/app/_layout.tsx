@@ -58,6 +58,7 @@ export default function RootLayout() {
                 <Stack.Screen name="medications" options={{ title: 'Add medications' }} />
                 <Stack.Screen name="intake" options={{ title: 'Intake questionnaire' }} />
                 <Stack.Screen name="checkin" options={{ title: 'Check in questionnaire' }} />
+                <Stack.Screen name="appointments" options={{ title: 'Your appointments' }} />
               </Stack>
             </AppointmentsProvider>
           </QuestionnairesProvider>

@@ -19,13 +19,15 @@ export type DateFieldProps = Omit<
   onChange: (value: string) => void;
   /** The last day that can be picked, as YYYY-MM-DD, such as today for a visit date. */
   max?: string;
+  /** The first day that can be picked, as YYYY-MM-DD, such as today for an appointment. */
+  min?: string;
 };
 
 /**
  * A date, as in the prototype: typed as MM/DD/YYYY, or picked from a calendar with the button at
  * the end of the box. Typing uses the number keypad and the slashes are added for you.
  */
-export function DateField({ value, onChange, max, label, ...props }: DateFieldProps) {
+export function DateField({ value, onChange, max, min, label, ...props }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -54,6 +56,7 @@ export function DateField({ value, onChange, max, label, ...props }: DateFieldPr
           <Calendar
             selected={typedToIso(value)}
             max={max}
+            min={min}
             onPick={(iso) => {
               onChange(isoToTyped(iso));
               setOpen(false);
@@ -80,12 +83,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function Calendar({
   selected,
   max,
+  min,
   onPick,
   onClose,
 }: {
   /** The chosen day as YYYY-MM-DD, or null. */
   selected: string | null;
   max?: string;
+  min?: string;
   onPick: (iso: string) => void;
   onClose: () => void;
 }) {
@@ -98,19 +103,29 @@ export function Calendar({
   const first = new Date(shown.year, shown.month, 1);
   const daysInMonth = new Date(shown.year, shown.month + 1, 0).getDate();
   const isoOf = (day: number) => `${shown.year}-${pad(shown.month + 1)}-${pad(day)}`;
-  const tooLate = (iso: string) => max !== undefined && iso > max;
+  // Days outside the range allowed can't be picked.
+  const outside = (iso: string) =>
+    (max !== undefined && iso > max) || (min !== undefined && iso < min);
   const move = (by: number) => {
     const d = new Date(shown.year, shown.month + by, 1);
     setShown({ year: d.getFullYear(), month: d.getMonth() });
   };
   // Nothing to pick in a month that starts after the last day allowed.
   const next = new Date(shown.year, shown.month + 1, 1);
-  const nextDisabled = tooLate(`${next.getFullYear()}-${pad(next.getMonth() + 1)}-01`);
+  const nextDisabled =
+    max !== undefined && `${next.getFullYear()}-${pad(next.getMonth() + 1)}-01` > max;
+  // Nor in a month that ends before the first day allowed.
+  const previousDisabled = min !== undefined && isoOf(1).slice(0, 7) <= min.slice(0, 7);
 
   return (
     <View style={styles.calendar}>
       <View style={styles.calendarHeader}>
-        <MonthButton label="Previous month" glyph="‹" onPress={() => move(-1)} />
+        <MonthButton
+          label="Previous month"
+          glyph="‹"
+          onPress={() => move(-1)}
+          disabled={previousDisabled}
+        />
         <Text variant="button" accessibilityLiveRegion="polite">
           {monthTitle.format(first)}
         </Text>
@@ -131,7 +146,7 @@ export function Calendar({
           const day = i + 1;
           const iso = isoOf(day);
           const chosen = iso === selected;
-          const disabled = tooLate(iso);
+          const disabled = outside(iso);
           return (
             <View key={iso} style={styles.cell}>
               <Pressable
@@ -160,7 +175,7 @@ export function Calendar({
           label="Today"
           accessibilityLabel="Choose today"
           onPress={() => onPick(today)}
-          disabled={tooLate(today)}
+          disabled={outside(today)}
         />
         <FooterButton label="Close" accessibilityLabel="Close calendar" onPress={onClose} />
       </View>

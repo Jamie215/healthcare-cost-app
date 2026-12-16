@@ -7,7 +7,7 @@ import {
   type VisitTypeName,
 } from '@/data/visit-types';
 
-import { typedToIso } from './dates';
+import { formatLongDate, typedToIso } from './dates';
 import {
   EARLIEST_DATE,
   EARLIEST_DATE_MESSAGE,
@@ -299,4 +299,10 @@ export function upcomingAppointments(
   return items
     .filter((i) => i.date >= today && appointmentStatus(i.ref, outcomes) === 'planned')
     .sort(byDateAndTime);
+}
+
+/** "December 18, 2026 at 2:30 PM", or just the date when no time was given. */
+export function appointmentWhen(item: Pick<AppointmentItem, 'date' | 'time'>): string {
+  const date = formatLongDate(item.date);
+  return item.time ? `${date} at ${formatTime(item.time)}` : date;
 }
