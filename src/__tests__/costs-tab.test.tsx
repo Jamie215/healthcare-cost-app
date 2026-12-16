@@ -41,7 +41,7 @@ describe('Costs tab total', () => {
     await renderCosts([visit]);
     const card = await screen.findByLabelText('All out-of-pocket costs');
     expect(card).toHaveTextContent(/\$12\.50\*/);
-    expect(card).toHaveTextContent(/Unknown costs are recorded but not included in this total/);
+    expect(card).toHaveTextContent(/Costs you didn't know aren't included in this total/);
     expect(card).not.toHaveTextContent(/plus 1 cost not known/);
   });
 
@@ -49,6 +49,6 @@ describe('Costs tab total', () => {
     await renderCosts([{ ...visit, expenses: [{ type: 'Parking', amountCents: 1250 }] }]);
     const card = await screen.findByLabelText('All out-of-pocket costs');
     expect(card).toHaveTextContent(/\$12\.50/);
-    expect(card).not.toHaveTextContent(/\*|Unknown costs/);
+    expect(card).not.toHaveTextContent(/\*|Costs you didn't know/);
   });
 });

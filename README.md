@@ -151,7 +151,7 @@ Carried over from the prototype so far:
   amount is saved as `null`, and totals leave it out. How each place says so:
 
   - **Totals** (Home's month and the Costs tab): the amount gets an asterisk ("$12.50\*") and a
-    note underneath: "\* Unknown costs are recorded but not included in this total." The
+    note underneath: "\* Costs you didn't know aren't included in this total." The
     wording is a **draft** (`UNKNOWN_COSTS_FOOTNOTE` in `src/domain/costs.ts`).
   - **Lists of costs:** "+1 not known" on its own line under the entry's amount.
   - **An entry's details:** "plus 1 cost not known: Meal", naming each cost.

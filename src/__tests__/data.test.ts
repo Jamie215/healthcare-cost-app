@@ -134,8 +134,8 @@ describe('"I don\'t know" amounts', () => {
     });
     expect(totalAmountParts(1250, 2)).toEqual({
       amount: '$12.50*',
-      footnote: '* Unknown costs are recorded but not included in this total.',
-      spoken: '$12.50, not including unknown costs',
+      footnote: "* Costs you didn't know aren't included in this total.",
+      spoken: "$12.50, not including costs you didn't know",
     });
     expect(unknownCostsLabel(1)).toBe('1 cost not known');
     expect(unknownCostsLabel(2)).toBe('2 costs not known');

@@ -10,6 +10,7 @@ import { ActionSheet } from '@/components/action-sheet';
 import { Button } from '@/components/button';
 import { Card, NotificationCard } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
+import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -142,30 +143,28 @@ export default function Home() {
       {entries.length > 0 ? (
         <>
           <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.monthCard}>
-            <View style={styles.monthText}>
-              <Text style={styles.small}>Out-of-pocket costs this Month</Text>
-              <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
-                {monthTotal.amount}
-              </Text>
-              <Text variant="muted" style={styles.small}>
-                {monthRangeLabel(now)}
-              </Text>
-              {monthTotal.footnote ? (
-                <Text variant="muted" style={styles.small}>
-                  {monthTotal.footnote}
+            <View style={styles.monthRow}>
+              <View style={styles.monthText}>
+                <Text style={styles.small}>Out-of-pocket costs this Month</Text>
+                <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
+                  {monthTotal.amount}
                 </Text>
-              ) : null}
+                <Text variant="muted" style={styles.small}>
+                  {monthRangeLabel(now)}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="View details of your costs"
+                hitSlop={12}
+                onPress={() => router.push('/costs')}
+                style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+              >
+                <Text style={[styles.small, styles.linkText]}>View details</Text>
+                <Icon name="chevron" size={10} />
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="View details of your costs"
-              hitSlop={12}
-              onPress={() => router.push('/costs')}
-              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-            >
-              <Text style={[styles.small, styles.linkText]}>View details</Text>
-              <Icon name="chevron" size={10} />
-            </Pressable>
+            {monthTotal.footnote ? <Footnote>{monthTotal.footnote}</Footnote> : null}
           </Card>
 
           <View style={styles.section}>
@@ -190,7 +189,8 @@ const styles = StyleSheet.create({
   sectionHeader: { gap: space[8] },
   sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 16 },
-  monthCard: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  monthCard: { gap: space[16] },
+  monthRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   monthText: { flex: 1, gap: space[4] },
   amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },

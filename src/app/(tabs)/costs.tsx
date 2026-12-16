@@ -4,6 +4,7 @@ import { useMedications } from '@/api/medications';
 import { useVisits } from '@/api/visits';
 import { Card } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
+import { Footnote } from '@/components/footnote';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { costEntries, summarizeCosts, totalAmountParts } from '@/domain/costs';
@@ -39,7 +40,7 @@ export default function Costs() {
           {summary.medicationCount} {summary.medicationCount === 1 ? 'medication' : 'medications'}
           {summary.hoursOffWork > 0 ? ` · ${summary.hoursOffWork} hours off paid work` : ''}
         </Text>
-        {total.footnote ? <Text variant="muted">{total.footnote}</Text> : null}
+        {total.footnote ? <Footnote>{total.footnote}</Footnote> : null}
       </Card>
       <Text variant="muted">
         Only what you paid yourself. Costs covered by OHIP or insurance aren&apos;t included.

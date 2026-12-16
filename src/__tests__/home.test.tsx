@@ -175,15 +175,15 @@ describe('Home with entries', () => {
     await renderHome(createMockEmpowerClient({ visits: [withUnknown] }));
     const card = await screen.findByLabelText('Out-of-pocket costs this month');
     expect(card).toHaveTextContent(/\$12\.50\*/);
-    expect(card).toHaveTextContent(/Unknown costs are recorded but not included in this total/);
-    expect(screen.getByLabelText('$12.50, not including unknown costs')).toBeOnTheScreen();
+    expect(card).toHaveTextContent(/Costs you didn't know aren't included in this total/);
+    expect(screen.getByLabelText("$12.50, not including costs you didn't know")).toBeOnTheScreen();
   });
 
   it('shows no asterisk or note when every cost is known', async () => {
     await renderHome(createMockEmpowerClient({ visits }));
     const card = await screen.findByLabelText('Out-of-pocket costs this month');
     expect(card).not.toHaveTextContent(/\*/);
-    expect(card).not.toHaveTextContent(/Unknown costs/);
+    expect(card).not.toHaveTextContent(/Costs you didn't know/);
     expect(screen.queryByText(/\$12\.50 \+ not known/)).not.toBeOnTheScreen();
   });
 

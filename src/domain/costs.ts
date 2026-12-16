@@ -146,8 +146,7 @@ function inThisMonth(entries: readonly CostEntry[], now: Date) {
  * know": the total gets an asterisk, and this line explains it. Totals keep it short; an
  * entry's details name each cost not known. **Draft wording**, for the study team to review.
  */
-export const UNKNOWN_COSTS_FOOTNOTE =
-  '* Unknown costs are recorded but not included in this total.';
+export const UNKNOWN_COSTS_FOOTNOTE = "* Costs you didn't know aren't included in this total.";
 
 /**
  * A total as shown on Home and the Costs tab: "$12.50", or "$12.50*" when some amounts were
@@ -163,7 +162,7 @@ export function totalAmountParts(
   return {
     amount: `${amount}*`,
     footnote: UNKNOWN_COSTS_FOOTNOTE,
-    spoken: `${amount}, not including unknown costs`,
+    spoken: `${amount}, not including costs you didn't know`,
   };
 }
 
