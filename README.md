@@ -243,7 +243,8 @@ Carried over from the prototype so far:
   total ("December 2026 · $45.20"). With no costs yet it shows only a short message, not a
   $0.00 card.
 - Each entry on the Costs tab opens its details when pressed. This is an
-  addition: the prototype only listed entries. The details screen shows what the participant
+  addition: the prototype only listed entries. The details screen first says what and when
+  ("Pharmacy · December 1, 2026"; a medication's date is the day it counts on), then what the participant
   paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
   worded as the form asked it. A visit shows only the questions its type asks; a question
   answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank

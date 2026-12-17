@@ -60,6 +60,7 @@ describe('visit details screen', () => {
     await renderEntry(<VisitEntry />, 'visit-1');
     // $40.00 visit + $12.50 parking; the meal was answered "I don't know".
     const paid = await screen.findByLabelText('What you paid');
+    expect(paid).toHaveTextContent(/^Pain Management Clinic · November 20, 2026/);
     expect(paid).toHaveTextContent(/\$52\.50/);
     expect(paid).toHaveTextContent(/plus 1 cost not known: Meal/);
     expect(paid).not.toHaveTextContent(/\+ not known/);
@@ -89,7 +90,10 @@ describe('visit details screen', () => {
 describe('medication details screen', () => {
   it('shows the answers, and $0.00 paid when covered by OHIP', async () => {
     await renderEntry(<MedicationEntry />, 'med-1');
-    expect(await screen.findByLabelText('What you paid')).toHaveTextContent(/\$0\.00/);
+    const paid = await screen.findByLabelText('What you paid');
+    expect(paid).toHaveTextContent(/\$0\.00/);
+    // No start date: it counts on the day it was entered.
+    expect(paid).toHaveTextContent(/^Medication · November 20, 2026/);
     expect(screen.getByRole('header', { name: 'Aspirin 325 mg' })).toBeOnTheScreen();
     expect(screen.getByLabelText('How long, Taken daily')).toBeOnTheScreen();
     expect(screen.getByLabelText('Entered, From a photo of the label')).toBeOnTheScreen();

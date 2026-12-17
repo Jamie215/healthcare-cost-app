@@ -2,7 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { useMedications } from '@/api/medications';
 import { EntryDetailsScreen } from '@/components/detail-list';
-import { medicationCents, medicationUnknownItems } from '@/domain/costs';
+import { medicationCents, medicationDate, medicationUnknownItems } from '@/domain/costs';
+import { formatLongDate } from '@/domain/dates';
 import { medicationDetails } from '@/domain/entry-details';
 import { medicationTitle } from '@/domain/medication';
 
@@ -14,6 +15,9 @@ export default function MedicationEntry() {
   return (
     <EntryDetailsScreen
       title={medication ? medicationTitle(medication) : 'Medication'}
+      subtitle={
+        medication ? `Medication · ${formatLongDate(medicationDate(medication))}` : undefined
+      }
       loading={loading}
       error={error}
       sections={medication ? medicationDetails(medication) : null}
