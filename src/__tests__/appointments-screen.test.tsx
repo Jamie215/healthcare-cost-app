@@ -66,6 +66,8 @@ describe('Your appointments', () => {
     const rows = await screen.findAllByRole('button', {
       name: /Opens the appointment|, (December|January)/,
     });
+    // The explanation is only for an empty list.
+    expect(screen.queryByText(/we'll remind you to record the visit/)).not.toBeOnTheScreen();
     expect(rows.map((r) => r.props.accessibilityLabel)).toEqual([
       'Physiotherapist, Riverside Physiotherapy, December 18, 2026 at 2:30 PM',
       'MRI, January 8, 2027',
@@ -74,7 +76,7 @@ describe('Your appointments', () => {
 
   it('says when there are none', async () => {
     await renderScreen(<Appointments />, createMockEmpowerClient());
-    expect(await screen.findByText(/You have no upcoming appointments/)).toBeOnTheScreen();
+    expect(await screen.findByText(/You have no upcoming appointments. Add your healthcare appointments/)).toBeOnTheScreen();
   });
 });
 

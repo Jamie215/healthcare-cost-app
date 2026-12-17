@@ -406,7 +406,8 @@ Carried over from the prototype so far:
   `src/data/visit-types.ts`), where (the hospital list is
   suggested, but any place can be typed), the date (today or later, up to a year ahead) and the
   time if they know it. The **Appointments** tab, a fourth tab the prototype doesn't have, lists
-  the upcoming ones and has "Add appointment". Referral appointments from earlier visits ("Date
+  the upcoming ones and has "Add appointment" (the same compact button as "Add a cost"; the
+  explanation of reminders shows only while the list is empty). Referral appointments from earlier visits ("Date
   of appointment" after a referral) are included automatically. Appointments have their own tab
   because each tab is a complete section (its list, and a way to add to it), and Home was
   crowded.

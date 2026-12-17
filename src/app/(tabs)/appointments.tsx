@@ -25,11 +25,14 @@ export default function Appointments() {
       <Text variant="title" accessibilityRole="header">
         Your Appointments
       </Text>
-      <Text>
-        Add your upcoming healthcare appointments. On the day, we&apos;ll remind you to record the
-        visit and its costs.
-      </Text>
-      <Button label="Add appointment" icon="add" onPress={() => router.push('/appointment/new')} />
+      <View>
+        <Button
+          label="Add appointment"
+          icon="add"
+          size="compact"
+          onPress={() => router.push('/appointment/new')}
+        />
+      </View>
 
       <View style={styles.list}>
         <Text style={styles.heading} accessibilityRole="header">
@@ -47,7 +50,8 @@ export default function Appointments() {
           <View style={styles.empty}>
             <Icon name="calendar" size={44} color={colors.muted} />
             <Text variant="muted" style={styles.emptyText}>
-              You have no upcoming appointments. Add one to be reminded on the day.
+              You have no upcoming appointments. Add your healthcare appointments, and on the day
+              we&apos;ll remind you to record the visit and its costs.
             </Text>
           </View>
         ) : null}
