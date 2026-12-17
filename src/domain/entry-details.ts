@@ -8,7 +8,7 @@ import {
 
 import { formatCents } from './costs';
 import { formatLongDate } from './dates';
-import type { Medication } from './medication';
+import { medicationTitle, type Medication } from './medication';
 import type { Visit } from './visit';
 
 /** One answer on the details screen: the question as the form asked it, and the answer. */
@@ -16,6 +16,36 @@ export type DetailRow = { label: string; value: string };
 
 /** A group of answers shown in one card, such as "Expenses". */
 export type DetailSection = { title: string; rows: DetailRow[] };
+
+/**
+ * The top of an entry's details screen: the title (as in the list of costs) and a line saying
+ * what and when. The answer rows below leave out whatever these already say, so the name and
+ * date aren't repeated.
+ */
+export type EntryHeading = { title: string; subtitle: string };
+
+/**
+ * A visit's title is the hospital's name when there is one, otherwise its type. The line under
+ * it gives the type (unless that's already the title) and the date: "Pharmacy" over "December
+ * 1, 2026", or "Toronto General Hospital" over "Emergency Care · December 1, 2026".
+ */
+export function visitHeading(visit: Visit): EntryHeading {
+  const title = visit.hospitalName ?? visit.visitType;
+  const date = formatLongDate(visit.date);
+  return { title, subtitle: title === visit.visitType ? date : `${visit.visitType} · ${date}` };
+}
+
+/**
+ * A medication's title is its name and dose ("Aspirin 325 mg"). The line under it says
+ * "Medication", with the day its cost counts on when there is no start date (the day it was
+ * entered); a start date is listed with the end date below instead.
+ */
+export function medicationHeading(m: Medication, countsOn: string): EntryHeading {
+  return {
+    title: medicationTitle(m),
+    subtitle: m.startDate ? 'Medication' : `Medication · entered ${formatLongDate(countsOn)}`,
+  };
+}
 
 /** What an amount answered "I don't know" (saved as `null`) reads as. Never $0. */
 export const NOT_KNOWN = 'Not known';
@@ -32,7 +62,8 @@ const hours = (n: number) => `${plain(n)} ${n === 1 ? 'hour' : 'hours'}`;
  * A saved visit as labelled answers, in the order the form asked them. Only the questions this
  * visit type asks are listed (see VISIT_QUESTIONS). A question that was asked but has no saved
  * follow-up was answered No: the form saves follow-ups only after Yes. Labels use the form's
- * own wording so participants recognise them.
+ * own wording so participants recognise them. The type, the date and the hospital's name are
+ * left out: the screen's title and the line under it already say them (see visitHeading).
  */
 export function visitDetails(visit: Visit): DetailSection[] {
   const c = visit.category;
@@ -42,13 +73,12 @@ export function visitDetails(visit: Visit): DetailSection[] {
     value: yesNo(visit.kneeRelated),
   };
 
-  const rows: DetailRow[] = [
-    { label: 'Type of visit', value: visit.visitType },
-    { label: 'Date of visit', value: formatLongDate(visit.date) },
-  ];
+  const rows: DetailRow[] = [];
 
   const questionRows: Record<VisitQuestion, () => DetailRow[]> = {
-    hospitalName: () => [{ label: 'Name of hospital', value: visit.hospitalName ?? NOT_GIVEN }],
+    // The name is the screen's title; only its absence needs saying.
+    hospitalName: () =>
+      visit.hospitalName ? [] : [{ label: 'Name of hospital', value: NOT_GIVEN }],
     reason: () => [
       { label: 'Reason for visit', value: visit.reason ?? NOT_GIVEN },
       ...(kneeVisit ? [kneeRow] : []),
@@ -128,7 +158,7 @@ export function visitDetails(visit: Visit): DetailSection[] {
         { label: 'Number of hours of assistance', value: hours(visit.assistance.hours) },
         { label: 'Number of hours off paid employment', value: hours(visit.assistance.workHours) },
       ]
-    : [{ label: 'Help from a relative or friend', value: 'None' }];
+    : [{ label: 'Help received', value: 'None' }];
 
   return [
     { title: 'Visit details', rows },
@@ -143,11 +173,12 @@ const SOURCES: Record<Medication['source'], string> = {
   refill: 'Refill of an earlier entry',
 };
 
-/** A saved medication as labelled answers, in the order the form asked them. */
+/**
+ * A saved medication as labelled answers, in the order the form asked them. The name and dose
+ * are left out: they are the screen's title (see medicationHeading).
+ */
 export function medicationDetails(m: Medication): DetailSection[] {
   const rows: DetailRow[] = [
-    { label: 'Medication Name', value: m.name },
-    { label: 'Dose', value: `${plain(m.dose)} ${m.doseUnit}` },
     { label: 'Pills per dose', value: plain(m.pillsPerDose) },
     { label: 'Doses per day', value: plain(m.dosesPerDay) },
     m.takenDaily

@@ -28,6 +28,8 @@ export function DetailSectionCard({ section }: { section: DetailSection }) {
 
 type Props = {
   title: string;
+  /** What and when (see visitHeading, medicationHeading), at the top of the first card. */
+  subtitle?: string;
   loading: boolean;
   error: string | null;
   /** The entry's answers, or null when no saved entry has this id. */
@@ -38,9 +40,9 @@ type Props = {
 
 /**
  * A saved visit or medication, read only: what the participant paid, then every answer.
- * Editing and deleting entries are still to build.
+ * EmPOWER doesn't let participants edit or delete entries, so there is neither.
  */
-export function EntryDetailsScreen({ title, loading, error, sections, paid }: Props) {
+export function EntryDetailsScreen({ title, subtitle, loading, error, sections, paid }: Props) {
   const header = { title, leading: 'back' as const };
   if (loading || error || !sections) {
     return (
@@ -60,6 +62,7 @@ export function EntryDetailsScreen({ title, loading, error, sections, paid }: Pr
   return (
     <Screen header={header}>
       <Card accessibilityLabel="What you paid" style={styles.card}>
+        {subtitle ? <Text>{subtitle}</Text> : null}
         <Text variant="muted">What you paid</Text>
         <Text style={styles.amount}>{summary.amount}</Text>
         {summary.note ? <Text>{summary.note}</Text> : null}

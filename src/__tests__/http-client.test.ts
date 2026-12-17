@@ -103,7 +103,7 @@ describe('checking EmPOWER replies', () => {
     reply({ ...record, id: undefined });
     const { id, createdAt, ...newVisit } = record;
     await expect(client().createVisit(newVisit as never)).rejects.toMatchObject({
-      message: expect.stringContaining('Check Recent Costs before saving it again'),
+      message: expect.stringContaining('Check the Costs tab before saving it again'),
       details: ['id: Invalid input: expected string, received undefined'],
     });
   });
@@ -158,6 +158,55 @@ describe('checking EmPOWER replies', () => {
     reply({ ok: true });
     await expect(client().submitQuestionnaire({ kind: 'intake', answers })).rejects.toThrow(
       /Your answers were sent/,
+    );
+  });
+
+  it('reads appointments and outcomes, skipping unreadable ones', async () => {
+    const appointment = {
+      id: 'appointment-1',
+      category: 'rehab',
+      visitType: 'Physiotherapist',
+      place: 'Riverside Physiotherapy',
+      date: '2026-12-18',
+      time: '14:30',
+      createdAt: '2026-12-01T12:00:00.000Z',
+    };
+    reply([appointment, { ...appointment, id: 'appointment-2', time: '2:30 PM' }]);
+    expect(await client().listAppointments()).toEqual({
+      appointments: [appointment],
+      unreadable: 1,
+    });
+    expect(requestedUrl()).toBe('https://example.org/appointments');
+
+    const outcome = {
+      id: 'outcome-1',
+      appointmentRef: 'appointment-1',
+      outcome: 'didNotHappen',
+      createdAt: '2026-12-18T20:00:00.000Z',
+    };
+    reply([outcome, { ...outcome, id: 'outcome-2', outcome: 'cancelled' }]);
+    expect(await client().listAppointmentOutcomes()).toEqual([outcome]);
+  });
+
+  it('sends a new appointment and an outcome, and checks the replies', async () => {
+    const appointment = {
+      category: 'rehab' as const,
+      visitType: 'Physiotherapist',
+      place: 'Riverside Physiotherapy',
+      date: '2026-12-18',
+    };
+    reply({ ok: true });
+    await expect(client().createAppointment(appointment)).rejects.toThrow(
+      /Your appointment was sent/,
+    );
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual(appointment);
+
+    reply({ id: 'o-1', appointmentRef: 'a-1', outcome: 'moved', createdAt: '2026-12-18' });
+    await client().recordAppointmentOutcome({ appointmentRef: 'a-1', outcome: 'moved' });
+    expect(String(fetchMock.mock.calls.at(-1)![0])).toBe(
+      'https://example.org/appointments/outcomes',
     );
   });
 

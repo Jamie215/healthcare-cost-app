@@ -5,8 +5,16 @@ import { TabBar } from '@/components/tab-bar';
 
 /** Just enough of what the tab navigator passes to its tab bar. */
 function props(selected: number, defaultPrevented = false) {
-  const routes = ['index', 'costs', 'account'].map((name) => ({ key: `${name}-key`, name }));
-  const titles: Record<string, string> = { index: 'Home', costs: 'Costs', account: 'Account' };
+  const routes = ['index', 'costs', 'appointments', 'account'].map((name) => ({
+    key: `${name}-key`,
+    name,
+  }));
+  const titles: Record<string, string> = {
+    index: 'Home',
+    costs: 'Costs',
+    appointments: 'Appointments',
+    account: 'Account',
+  };
   const descriptors = Object.fromEntries(
     routes.map((r) => [r.key, { options: { title: titles[r.name] } }]),
   );
@@ -30,6 +38,12 @@ describe('TabBar', () => {
     await render(<TabBar {...props(1).tabBarProps} />);
     expect(screen.getByRole('tab', { name: 'Costs' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
+  });
+
+  it('has four tabs, Appointments among them', async () => {
+    await render(<TabBar {...props(2).tabBarProps} />);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getByRole('tab', { name: 'Appointments' })).toBeSelected();
   });
 
   it('switches tabs when another tab is pressed', async () => {

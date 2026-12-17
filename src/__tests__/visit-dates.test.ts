@@ -1,4 +1,10 @@
-import { emptyVisitForm, localToday, visitFormSchema, type VisitFormValues } from '@/domain/visit';
+import {
+  emptyVisitForm,
+  localToday,
+  prefilledVisitForm,
+  visitFormSchema,
+  type VisitFormValues,
+} from '@/domain/visit';
 
 // Tests run in Ontario time (jest/global-setup.js). Freeze "now" at 9:30 pm on 23 November
 // 2026: it is already 24 November in UTC, exactly the case a UTC-based check gets wrong.
@@ -119,5 +125,30 @@ describe('referral appointment date', () => {
 
   it('shows only the format error when the date is not valid', () => {
     expect(errorsFor(referral('02/30/2026'), 'appointmentDate')).toEqual(['Enter a valid date']);
+  });
+});
+
+describe('a visit started from an appointment or a place', () => {
+  it('fills in the date and, on hospital visits, the name of the hospital', () => {
+    expect(
+      prefilledVisitForm('hospital', 'Emergency Care', {
+        date: '2026-11-23',
+        place: ' Lakeview Hospital ',
+      }),
+    ).toMatchObject({ date: '11/23/2026', hospitalName: 'Lakeview Hospital' });
+  });
+
+  it('leaves out a date that cannot be a visit date, and a place the form does not ask', () => {
+    expect(
+      prefilledVisitForm('rehab', 'Physiotherapist', { date: '2026-11-24', place: 'Clinic' }),
+    ).toMatchObject({ date: '', hospitalName: '' });
+    expect(prefilledVisitForm('rehab', undefined, { date: 'soon' }).date).toBe('');
+  });
+
+  it('answers nothing else', () => {
+    expect(prefilledVisitForm('primary', 'Family Doctor', { date: '2026-11-20' })).toEqual({
+      ...emptyVisitForm('primary', 'Family Doctor'),
+      date: '11/20/2026',
+    });
   });
 });

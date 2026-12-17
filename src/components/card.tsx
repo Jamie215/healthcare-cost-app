@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -26,6 +26,8 @@ type NotificationCardProps = {
   description: string;
   actionLabel: string;
   onPress: () => void;
+  /** A second, quieter answer, such as "It didn't happen" beside "Record visit costs". */
+  secondary?: { label: string; onPress: () => void; disabled?: boolean };
 };
 
 /**
@@ -37,6 +39,7 @@ export function NotificationCard({
   description,
   actionLabel,
   onPress,
+  secondary,
 }: NotificationCardProps) {
   return (
     <View style={[styles.card, styles.notice]}>
@@ -44,14 +47,28 @@ export function NotificationCard({
         {title}
       </Text>
       <Text style={styles.noticeDescription}>{description}</Text>
-      <Button
-        label={actionLabel}
-        onPress={onPress}
-        variant="secondary"
-        size="compact"
-        icon="chevron"
-        iconPosition="end"
-      />
+      <View style={styles.noticeActions}>
+        <Button
+          label={actionLabel}
+          onPress={onPress}
+          variant="secondary"
+          size="compact"
+          icon="chevron"
+          iconPosition="end"
+        />
+        {secondary ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: secondary.disabled }}
+            disabled={secondary.disabled}
+            hitSlop={8}
+            onPress={secondary.onPress}
+            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+          >
+            <Text style={styles.secondaryText}>{secondary.label}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -67,4 +84,13 @@ const styles = StyleSheet.create({
   notice: { borderRadius: radius.noticeCard },
   noticeTitle: { fontFamily: 'Inter-600', lineHeight: 20, marginBottom: space[12] },
   noticeDescription: { lineHeight: 17, marginBottom: space[20] },
+  noticeActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[16],
+  },
+  secondary: { minHeight: 44, justifyContent: 'center' },
+  secondaryText: { color: colors.blue500, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.6 },
 });

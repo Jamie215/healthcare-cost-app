@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -10,15 +10,17 @@ import { searchVisitTypes } from '@/data/search';
 import { VISIT_CATEGORIES, type VisitCategory } from '@/data/visit-types';
 import { colors, radius, space } from '@/theme/tokens';
 
-const open = (category: VisitCategory, type: string) =>
-  router.push({ pathname: '/visit/[category]', params: { category, type } });
-
 /**
  * The participant picks the type of visit, grouped by category. The search box sits at the
  * top and the list below narrows as they type, the usual pattern on phones. The prototype put
  * the box at the bottom, where a phone's keyboard covers it and its results.
  */
 export default function VisitTypes() {
+  // Opened from an appointment (such as a referral, whose type of visit isn't known): pass its
+  // details on to the visit form.
+  const from = useLocalSearchParams<{ appointment?: string; date?: string; place?: string }>();
+  const open = (category: VisitCategory, type: string) =>
+    router.push({ pathname: '/visit/[category]', params: { ...from, category, type } });
   const [query, setQuery] = useState('');
   const groups = searchVisitTypes(query);
 

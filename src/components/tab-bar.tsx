@@ -7,10 +7,15 @@ import { Icon, type IconName } from './icon';
 import { Text } from './text';
 
 /** Icon for each tab, by route file name in src/app/(tabs)/. */
-const TAB_ICONS: Record<string, IconName> = { index: 'home', costs: 'costs', account: 'account' };
+const TAB_ICONS: Record<string, IconName> = {
+  index: 'home',
+  costs: 'costs',
+  appointments: 'calendar',
+  account: 'account',
+};
 
 /**
- * The prototype's bottom bar: Home, Costs and Account. The selected tab has a pale blue
+ * The prototype's bottom bar: Home, Costs and Account, plus Appointments. The selected tab has a pale blue
  * background with a blue line on top, and a blue icon and label.
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -60,10 +65,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  // The prototype's tabs are 90 points wide, grouped in the middle of the screen.
-  row: { flexDirection: 'row', justifyContent: 'center', gap: space[16] },
+  // The prototype's tabs are 90 points wide, grouped in the middle of the screen. Four fixed
+  // 90-point tabs and their gaps would be wider than a phone, so they share the width, up to 90.
+  row: { flexDirection: 'row', justifyContent: 'center', gap: space[8] },
   tab: {
-    width: 90,
+    flex: 1,
+    maxWidth: 90,
     alignItems: 'center',
     gap: space[8],
     paddingTop: space[16],

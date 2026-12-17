@@ -17,6 +17,21 @@ const visit: NewVisit = {
 };
 
 describe('mock EmPOWER client', () => {
+  it('saves appointments and outcomes, and never changes an appointment', async () => {
+    const client = createMockEmpowerClient();
+    const saved = await client.createAppointment({
+      category: 'rehab',
+      visitType: 'Physiotherapist',
+      place: 'Riverside Physiotherapy',
+      date: '2026-12-18',
+    });
+    await client.recordAppointmentOutcome({ appointmentRef: saved.id, outcome: 'didNotHappen' });
+    expect((await client.listAppointments()).appointments).toEqual([saved]);
+    expect(await client.listAppointmentOutcomes()).toMatchObject([
+      { appointmentRef: saved.id, outcome: 'didNotHappen' },
+    ]);
+  });
+
   it('is used when no API URL is configured', async () => {
     const client = createEmpowerClient(undefined);
     expect(await client.getSession()).not.toBeNull();

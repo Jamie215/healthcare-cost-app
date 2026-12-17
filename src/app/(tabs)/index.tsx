@@ -2,18 +2,25 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { useAppointments } from '@/api/appointments';
+import { useLocationCheck } from '@/api/location';
 import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { useVisits } from '@/api/visits';
-import { ActionSheet } from '@/components/action-sheet';
-import { Button } from '@/components/button';
+import { AddCostButton } from '@/components/add-cost-button';
+import { AppointmentRow, logVisitFor } from '@/components/appointment-row';
 import { Card, NotificationCard } from '@/components/card';
-import { CostRow } from '@/components/cost-row';
 import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import {
+  appointmentItems,
+  appointmentReminder,
+  dueAppointments,
+  upcomingAppointments,
+} from '@/domain/appointment';
 import {
   costEntries,
   thisMonthCents,
@@ -21,10 +28,27 @@ import {
   totalAmountParts,
 } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
+import type { ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
+import { localToday } from '@/domain/visit';
 import { colors, space } from '@/theme/tokens';
 
-const RECENT_COUNT = 5;
+/** Opens the visit form for the place the participant seems to be at, dated today. */
+function logVisitAt(place: ClosestPlace) {
+  const params = { date: localToday(), place: place.name };
+  if (place.category) {
+    router.push({
+      pathname: '/visit/[category]',
+      params: { ...params, category: place.category, type: place.visitType ?? '' },
+    });
+  } else {
+    // A health place the app has no category for, such as a lab: the participant picks.
+    router.push({ pathname: '/visit', params });
+  }
+}
+
+const samePlace = (a: string | undefined, b: string) =>
+  a !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** The prototype's reminders on Home, shown while each questionnaire is due. */
 const QUESTIONNAIRES = [
@@ -46,11 +70,14 @@ const QUESTIONNAIRES = [
 
 export default function Home() {
   const participant = useParticipant();
-  // "Add a cost" asks which kind, in a sheet from the bottom of the screen.
-  const [menuOpen, setMenuOpen] = useState(false);
   const visits = useVisits();
   const medications = useMedications();
   const questionnaires = useQuestionnaires();
+  const appointments = useAppointments();
+  const [answerError, setAnswerError] = useState<string | null>(null);
+  const location = useLocationCheck();
+  // "Not a visit": hidden for that place until the app is closed (kept in memory only).
+  const [notAVisit, setNotAVisit] = useState<string[]>([]);
   const entries = costEntries(visits.visits, medications.medications);
   const unreadable = visits.unreadable + medications.unreadable;
   const loading = visits.loading || medications.loading;
@@ -66,6 +93,33 @@ export default function Home() {
       ? []
       : QUESTIONNAIRES.filter((q) => isDue(q.kind, questionnaires.saved, now));
 
+  // Until both lists have loaded, show no appointment reminders, rather than ask about an
+  // appointment whose outcome hasn't arrived yet.
+  const allAppointments =
+    appointments.loading || appointments.error || visits.loading
+      ? []
+      : appointmentItems(appointments.appointments, visits.visits);
+  const dueSoon = dueAppointments(allAppointments, appointments.outcomes, now);
+  const nextAppointment = upcomingAppointments(allAppointments, appointments.outcomes, now).find(
+    (a) => !dueSoon.some((d) => d.ref === a.ref),
+  );
+  const here = location.check.state === 'done' ? location.check.place : null;
+  // If today's appointment is at this place, its own card already asks about the visit.
+  const placeCard =
+    here &&
+    !notAVisit.includes(here.name) &&
+    !dueSoon.some((a) => a.when === 'today' && samePlace(a.place, here.name))
+      ? here
+      : null;
+  const didNotHappen = async (ref: string) => {
+    try {
+      setAnswerError(null);
+      await appointments.recordOutcome({ appointmentRef: ref, outcome: 'didNotHappen' });
+    } catch (e) {
+      setAnswerError(e instanceof Error ? e.message : 'Could not save your answer');
+    }
+  };
+
   return (
     <Screen inTabs>
       <Text variant="title" accessibilityRole="header">
@@ -73,8 +127,44 @@ export default function Home() {
         {participant ? `, ${participant.displayName}` : ''}
       </Text>
 
-      {due.length > 0 ? (
+      {dueSoon.length > 0 ||
+      placeCard ||
+      location.check.state === 'askPermission' ||
+      due.length > 0 ? (
         <View style={styles.cards}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            To do
+          </Text>
+          {dueSoon.map((a) => {
+            const { title, description, actionLabel, didNotHappenLabel } = appointmentReminder(a);
+            return (
+              <NotificationCard
+                key={a.ref}
+                title={title}
+                description={description}
+                actionLabel={actionLabel}
+                onPress={() => logVisitFor(a)}
+                secondary={{ label: didNotHappenLabel, onPress: () => didNotHappen(a.ref) }}
+              />
+            );
+          })}
+          {answerError ? (
+            <Text variant="error" accessibilityRole="alert">
+              {answerError}
+            </Text>
+          ) : null}
+          {placeCard ? (
+            <NotificationCard
+              title="Possible healthcare visit"
+              description={`You seem to be at ${placeCard.name}. If you have a visit or buy something here today, record it and its costs.`}
+              actionLabel="Log visit"
+              onPress={() => logVisitAt(placeCard)}
+              secondary={{
+                label: 'Not a visit',
+                onPress: () => setNotAVisit((names) => [...names, placeCard.name]),
+              }}
+            />
+          ) : null}
           {due.map((q) => {
             // Started but not finished: carry on from the step the participant left.
             const step = questionnaires.progress(q.kind);
@@ -89,97 +179,110 @@ export default function Home() {
               />
             );
           })}
+          {/* Last: an offer, not something the participant needs to do. */}
+          {location.check.state === 'askPermission' ? (
+            <NotificationCard
+              title="Notice when you're at a health place?"
+              description="When you open the app at a pharmacy, clinic or hospital, it can offer to record the visit. Your location is only used to find the place, and isn't saved. You can change this in Account."
+              actionLabel="Turn on"
+              onPress={location.turnOn}
+              secondary={{ label: 'Not now', onPress: location.turnOff }}
+            />
+          ) : null}
         </View>
       ) : null}
 
       <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Your Healthcare Costs
-          </Text>
-          <Text style={styles.small}>Track your healthcare visits and medications</Text>
-        </View>
-        <View>
-          <Button label="Add a cost" icon="add" size="compact" onPress={() => setMenuOpen(true)} />
-          <ActionSheet
-            visible={menuOpen}
-            title="Add a cost"
-            onClose={() => setMenuOpen(false)}
-            choices={[
-              {
-                label: 'Healthcare visit',
-                description: 'Hospital, doctor, specialist, pharmacy or other visit',
-                icon: 'hospital',
-                onPress: () => router.push('/visit'),
-              },
-              {
-                label: 'Medication',
-                description: 'Typed in, or from a photo of the label',
-                icon: 'medication',
-                onPress: () => router.push('/medications'),
-              },
-            ]}
-          />
-        </View>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          At a glance
+        </Text>
 
-        {loading ? <ActivityIndicator color={colors.blue500} /> : null}
-        {error ? <Text variant="error">{error}</Text> : null}
-        {unreadable > 0 ? (
-          <Text variant="muted">
-            {unreadable === 1
-              ? "1 saved entry couldn't be shown in the app. It's still saved."
-              : `${unreadable} saved entries couldn't be shown in the app. They're still saved.`}{' '}
-            Please let the study team know.
-          </Text>
-        ) : null}
-        {!loading && !error && entries.length === 0 ? (
-          <Text variant="muted">
-            You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
-            listed here.
-          </Text>
-        ) : null}
+        <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.glanceCard}>
+          <View style={styles.glanceHeader}>
+            {/* Always two lines, so the title reads the same on every phone. */}
+            <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
+              {'Out-of-pocket costs\nthis month'}
+            </Text>
+            <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
+          </View>
+          {loading ? <ActivityIndicator color={colors.blue500} /> : null}
+          {error ? <Text variant="error">{error}</Text> : null}
+          {!loading && !error && entries.length === 0 ? (
+            <Text variant="muted" style={styles.small}>
+              You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
+              here.
+            </Text>
+          ) : null}
+          {entries.length > 0 ? (
+            <View style={styles.monthText}>
+              <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
+                {monthTotal.amount}
+              </Text>
+              <Text variant="muted" style={styles.small}>
+                {monthRangeLabel(now)}
+              </Text>
+            </View>
+          ) : null}
+          {entries.length > 0 && monthTotal.footnote ? (
+            <Footnote>{monthTotal.footnote}</Footnote>
+          ) : null}
+          {unreadable > 0 ? (
+            <Text variant="muted" style={styles.small}>
+              {unreadable === 1
+                ? "1 saved entry couldn't be shown in the app. It's still saved."
+                : `${unreadable} saved entries couldn't be shown in the app. They're still saved.`}{' '}
+              Please let the study team know.
+            </Text>
+          ) : null}
+        </Card>
+
+        <Card accessibilityLabel="Your next appointment" style={styles.glanceCard}>
+          <View style={styles.glanceHeader}>
+            <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
+              Next appointment
+            </Text>
+            <SummaryLink
+              label="Appointments"
+              spoken="Add or view your appointments"
+              to="/appointments"
+            />
+          </View>
+          {nextAppointment ? (
+            <AppointmentRow item={nextAppointment} plain />
+          ) : (
+            <Text variant="muted" style={styles.small}>
+              No upcoming appointments. Add one and we&apos;ll remind you on the day.
+            </Text>
+          )}
+        </Card>
       </View>
 
-      {entries.length > 0 ? (
-        <>
-          <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.monthCard}>
-            <View style={styles.monthRow}>
-              <View style={styles.monthText}>
-                <Text style={styles.small}>Out-of-pocket costs this Month</Text>
-                <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
-                  {monthTotal.amount}
-                </Text>
-                <Text variant="muted" style={styles.small}>
-                  {monthRangeLabel(now)}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="View details of your costs"
-                hitSlop={12}
-                onPress={() => router.push('/costs')}
-                style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-              >
-                <Text style={[styles.small, styles.linkText]}>View details</Text>
-                <Icon name="chevron" size={10} />
-              </Pressable>
-            </View>
-            {monthTotal.footnote ? <Footnote>{monthTotal.footnote}</Footnote> : null}
-          </Card>
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              Recent Costs
-            </Text>
-            <View style={styles.rows}>
-              {entries.slice(0, RECENT_COUNT).map((e) => (
-                <CostRow key={e.id} entry={e} />
-              ))}
-            </View>
-          </View>
-        </>
-      ) : null}
+      <AddCostButton />
     </Screen>
+  );
+}
+
+/** "View costs >" at the top right of a summary card, to the tab that has the details. */
+function SummaryLink({
+  label,
+  spoken,
+  to,
+}: {
+  label: string;
+  spoken: string;
+  to: '/costs' | '/appointments';
+}) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={spoken}
+      hitSlop={12}
+      onPress={() => router.push(to)}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+    >
+      <Text style={[styles.small, styles.linkText]}>{label}</Text>
+      <Icon name="chevron" size={10} />
+    </Pressable>
   );
 }
 
@@ -189,12 +292,18 @@ const styles = StyleSheet.create({
   sectionHeader: { gap: space[8] },
   sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 16 },
-  monthCard: { gap: space[16] },
-  monthRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
-  monthText: { flex: 1, gap: space[4] },
+  glanceCard: { gap: space[12], padding: space[16] },
+  glanceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[12],
+  },
+  // A long title wraps rather than pushing its link off the card on narrow phones.
+  glanceTitle: { flex: 1 },
+  monthText: { gap: space[4] },
   amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },
   linkText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
-  rows: { gap: space[8] },
 });

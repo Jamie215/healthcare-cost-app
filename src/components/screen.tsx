@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, space } from '@/theme/tokens';
 
 import { Icon } from './icon';
+import { leaveFlow } from './leave-flow';
 import { Text } from './text';
 
 type Header = {
@@ -69,7 +70,7 @@ function ScreenHeader({ title, leading, onLeading }: Header) {
             accessibilityRole="button"
             accessibilityLabel={back ? 'Go back' : 'Close'}
             hitSlop={8}
-            onPress={onLeading ?? (() => (back ? router.back() : router.dismissTo('/')))}
+            onPress={onLeading ?? (() => (back ? router.back() : leaveFlow()))}
             style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
           >
             <Icon name={back ? 'back' : 'close'} size={back ? 16 : 14} color={colors.text} />

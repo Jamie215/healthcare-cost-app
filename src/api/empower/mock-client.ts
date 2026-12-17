@@ -1,3 +1,9 @@
+import type {
+  Appointment,
+  AppointmentOutcome,
+  NewAppointment,
+  NewAppointmentOutcome,
+} from '@/domain/appointment';
 import type { Medication, NewMedication } from '@/domain/medication';
 import type { NewQuestionnaire, Questionnaire } from '@/domain/questionnaire';
 import type { NewVisit, Visit } from '@/domain/visit';
@@ -16,6 +22,8 @@ type Options = {
   visits?: Visit[];
   medications?: Medication[];
   questionnaires?: Questionnaire[];
+  appointments?: Appointment[];
+  appointmentOutcomes?: AppointmentOutcome[];
   /** Artificial delay in ms, to exercise loading states. */
   latency?: number;
 };
@@ -45,7 +53,15 @@ export function createMockEmpowerClient(options: Options = {}): MockEmpowerClien
   let visits: Visit[] = [...(options.visits ?? [])];
   let medications: Medication[] = [...(options.medications ?? [])];
   let questionnaires: Questionnaire[] = [...(options.questionnaires ?? [])];
-  let nextId = visits.length + medications.length + questionnaires.length + 1;
+  let appointments: Appointment[] = [...(options.appointments ?? [])];
+  let outcomes: AppointmentOutcome[] = [...(options.appointmentOutcomes ?? [])];
+  let nextId =
+    visits.length +
+    medications.length +
+    questionnaires.length +
+    appointments.length +
+    outcomes.length +
+    1;
   const wait = () =>
     options.latency ? new Promise((r) => setTimeout(r, options.latency)) : Promise.resolve();
 
@@ -132,6 +148,38 @@ export function createMockEmpowerClient(options: Options = {}): MockEmpowerClien
         submittedAt: new Date().toISOString(),
       };
       questionnaires = [...questionnaires, saved];
+      return saved;
+    },
+    async listAppointments() {
+      await wait();
+      requireSession();
+      return { appointments: [...appointments], unreadable: 0 };
+    },
+    async createAppointment(appointment: NewAppointment) {
+      await wait();
+      requireSession();
+      const saved: Appointment = {
+        ...appointment,
+        id: `appointment-${nextId++}`,
+        createdAt: new Date().toISOString(),
+      };
+      appointments = [...appointments, saved];
+      return saved;
+    },
+    async listAppointmentOutcomes() {
+      await wait();
+      requireSession();
+      return [...outcomes];
+    },
+    async recordAppointmentOutcome(outcome: NewAppointmentOutcome) {
+      await wait();
+      requireSession();
+      const saved: AppointmentOutcome = {
+        ...outcome,
+        id: `outcome-${nextId++}`,
+        createdAt: new Date().toISOString(),
+      };
+      outcomes = [...outcomes, saved];
       return saved;
     },
     demo: {

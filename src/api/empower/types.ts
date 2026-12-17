@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+import type {
+  Appointment,
+  AppointmentOutcome,
+  NewAppointment,
+  NewAppointmentOutcome,
+} from '@/domain/appointment';
 import type { Medication, NewMedication } from '@/domain/medication';
 import type { NewQuestionnaire, Questionnaire } from '@/domain/questionnaire';
 import type { NewVisit, Visit } from '@/domain/visit';
@@ -29,6 +35,16 @@ export interface EmpowerClient {
   /** Finished questionnaires (intake and check-ins), so Home knows which are still due. */
   listQuestionnaires(): Promise<Questionnaire[]>;
   submitQuestionnaire(questionnaire: NewQuestionnaire): Promise<Questionnaire>;
+
+  /**
+   * Appointments the participant added. There is no update or delete: EmPOWER doesn't let
+   * participants change what they saved, so what happened to an appointment is saved as an
+   * outcome record instead.
+   */
+  listAppointments(): Promise<AppointmentList>;
+  createAppointment(appointment: NewAppointment): Promise<Appointment>;
+  listAppointmentOutcomes(): Promise<AppointmentOutcome[]>;
+  recordAppointmentOutcome(outcome: NewAppointmentOutcome): Promise<AppointmentOutcome>;
 }
 
 /**
@@ -44,6 +60,12 @@ export type VisitList = {
 /** The participant's medications, with unreadable records counted as for visits. */
 export type MedicationList = {
   medications: Medication[];
+  unreadable: number;
+};
+
+/** The participant's appointments, with unreadable records counted as for visits. */
+export type AppointmentList = {
+  appointments: Appointment[];
   unreadable: number;
 };
 

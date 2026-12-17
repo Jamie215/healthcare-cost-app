@@ -81,7 +81,7 @@ export const medicationUnknownCount = (m: Medication) => (m.outOfPocketCents ===
  */
 export const medicationDate = (m: Medication) => m.startDate ?? localToday(new Date(m.createdAt));
 
-/** Visits and medications as one list, newest first, for Recent Costs and the Costs tab. */
+/** Visits and medications as one list, newest first, for the Costs tab. */
 export function costEntries(
   visits: readonly Visit[],
   medications: readonly Medication[],
@@ -134,6 +134,46 @@ export function thisMonthCents(entries: readonly CostEntry[], now = new Date()):
 /** How many amounts dated this month were answered "I don't know". */
 export function thisMonthUnknownCount(entries: readonly CostEntry[], now = new Date()): number {
   return sum(inThisMonth(entries, now).map((e) => e.unknownCount));
+}
+
+/** The costs of one calendar month, for the Costs tab's list. */
+export type CostMonth = {
+  /** "2026-12". */
+  month: string;
+  /** "December 2026". */
+  label: string;
+  /** The month's known amounts, in cents. */
+  cents: number;
+  /** How many of the month's amounts were answered "I don't know". */
+  unknownCount: number;
+  /** Newest first. */
+  entries: CostEntry[];
+};
+
+const monthLabel = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric' });
+
+/**
+ * Entries grouped by the calendar month of their date (the same date the totals use), newest
+ * month first, each with its own total.
+ */
+export function costsByMonth(entries: readonly CostEntry[]): CostMonth[] {
+  const months = new Map<string, CostEntry[]>();
+  for (const entry of [...entries].sort((a, b) => b.date.localeCompare(a.date))) {
+    const month = entry.date.slice(0, 7);
+    months.set(month, [...(months.get(month) ?? []), entry]);
+  }
+  return [...months.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([month, list]) => {
+      const [year, m] = month.split('-').map(Number) as [number, number];
+      return {
+        month,
+        label: monthLabel.format(new Date(year, m - 1, 1)),
+        cents: sum(list.map((e) => e.cents)),
+        unknownCount: sum(list.map((e) => e.unknownCount)),
+        entries: list,
+      };
+    });
 }
 
 function inThisMonth(entries: readonly CostEntry[], now: Date) {

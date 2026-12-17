@@ -40,18 +40,22 @@ To add a package, use `npx expo install <package>` so its version matches the Ex
 ```
 src/
   app/            Screens (Expo Router: every file is a route)
-    (tabs)/       Home, Costs and Account, with the bottom tab bar
+    (tabs)/       Home, Costs, Appointments and Account, with the bottom tab bar
     visit/        Recording a healthcare visit
     medications/  Adding medications, refills and label photos
     intake/       The intake questionnaire (2 steps)
     checkin/      The 3-month check-in questionnaire (5 steps)
     entry/        The details of one saved visit or medication (read only)
+    appointment/  Adding an appointment, and one appointment's details
   components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
     visits.tsx    Loads and saves the participant's visits
     medications.tsx  Loads and saves the participant's medications
     questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
+    appointments.tsx  Loads and saves appointments and what happened to each
+    places/       Places client (nearby health places), mock and HTTP skeleton
+    location.tsx  The location check and its on/off setting, shared by Home and Account
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   config/         Study settings, such as the event of interest (knee replacement)
@@ -108,9 +112,108 @@ they use the `EmpowerClient` interface in `src/api/empower/types.ts`.
   with an unreadable time is left out like any other unreadable record. For a questionnaire, this
   means Home may ask for it again, rather than never asking for the next check-in.
 
-Open questions for EmPOWER: how sign-in works (OAuth/OpenID Connect redirect or credentials),
+Open questions for EmPOWER: whether it can store appointments and their outcomes (the app's
+placeholder paths are `/appointments` and `/appointments/outcomes`), whether it can host the
+places lookup for the location check (see
+[Location check: the places server](#location-check-the-places-server)), how sign-in works
+(OAuth/OpenID Connect redirect or credentials),
 whether it can send reminders or push notifications, whether it accepts photo uploads and
 location-derived visit data, and whether the app must work offline and sync later.
+
+## Noticing visits without geofencing
+
+The handoff asked for visits to be detected by **geofencing**: the phone noticing when the
+participant arrives at a hospital or clinic. The app will be used as a **web app**, and a
+browser only knows where the phone is while the app is open on screen. It can't watch for
+places in the background, so geofencing isn't possible. Web push notifications are the most a
+web app can do, and each one has to be sent by a server at the right moment.
+
+So the app asks at the right moments instead:
+
+- **Appointments.** Participants add upcoming appointments, and Home reminds them on the day
+  and afterwards (see [What the app does](#what-the-app-does)).
+- **Location check when the app opens.** With the participant's permission, the app reads
+  the phone's position once each time it opens, and asks the study's server which health
+  places are nearby. If the participant seems to be at one, Home asks about a visit there. It
+  only works while the app is open, so it catches some visits, not all: it is a bonus, not a
+  detector.
+- **Web push** reminders are planned for later, once it is known who sends them (EmPOWER or a
+  server of the study's own).
+
+### Location check
+
+How it works:
+
+1. The first time, Home asks "Notice when you're at a health place?", briefly: the location is
+   only used to find the place and isn't saved, and the answer can be changed in Account. It
+   comes after the other to-dos, since it's an offer rather than a task. The browser's own permission prompt
+   appears only after **Turn on**. **Not now** turns the check off. Either answer is remembered
+   in the browser.
+
+   The participant can change their answer any time on the Account tab, under **Location
+   check**, which explains in full what happens and has a "Check where I am when I open the
+   app" box. Unticking it stops the app reading the position. A web page can't take back the
+   browser's permission itself, so if the browser blocks location, Account says to allow it
+   in the browser's settings.
+
+2. Each time the app opens (and when the participant comes back to it after 15 minutes or
+   more), the app reads the position once with the browser's location feature
+   (`src/api/location.tsx`) and sends it to the places server (`src/api/places/`).
+3. The server looks up health places nearby in **OpenStreetMap**, the free, community-made world
+   map, and returns them with OpenStreetMap's labels (`amenity=pharmacy`,
+   `healthcare=physiotherapist` and so on).
+4. The app picks the closest health place within 100 m (`NEARBY_RADIUS_METRES` in
+   `src/config/study.ts`, a **placeholder**). Pharmacies and clinics often sit side by side, so
+   the radius is small, and a position less accurate than the radius matches nothing.
+5. Home shows "Possible healthcare visit: You seem to be at …", with **Log visit** and **Not a
+   visit** (hidden for that place until the app is closed). If today's appointment is at the
+   same place, only the appointment's card shows.
+
+Log visit opens the visit form for the place's type, dated today, with the place filled in as
+the hospital's name on hospital visits. The labels map to visit types as follows (`placeVisit`
+in `src/domain/places.ts`, a **draft** for the study team):
+
+| OpenStreetMap label                                                    | Visit                                                |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- |
+| hospital                                                               | Hospital or emergency care (participant picks which) |
+| pharmacy                                                               | Pharmacy                                             |
+| doctors, clinic                                                        | Family doctor or walk-in clinic                      |
+| doctors with a listed speciality (e.g. cardiology)                     | That medical specialist                              |
+| physiotherapist, chiropractor, occupational therapist, massage therapy | Rehabilitation, that type                            |
+| psychotherapist, naturopathy, herbalism                                | Other, that type                                     |
+| any other health place (a lab, a dentist)                              | The participant picks the type from the full list    |
+
+The position is never saved by the app: it is sent once to look up places, then forgotten. Only
+the place's name reaches the visit form, and only if the participant logs a visit. The iOS and
+Android apps don't have the browser's location feature, so they don't offer the check.
+
+**Reviewing it:** a computer's browser usually guesses its position from the internet
+connection, often a kilometre or more out, so the check would find nothing. On the mock, the
+Account tab's **Pretend I'm at a health place** (under "Demo for reviewers") picks a made-up
+place (a pharmacy, a physiotherapist, a walk-in clinic or a hospital). Home then asks about a
+visit there, without using the real location or asking for permission. The mock places client
+finds nothing while this is off, and never contacts OpenStreetMap.
+
+### Location check: the places server
+
+The server isn't built yet. It may be part of EmPOWER or a small server of the study's own.
+Until `EXPO_PUBLIC_PLACES_URL` is set, the app uses the mock. Going through a server, rather than
+asking OpenStreetMap from the phone, means OpenStreetMap never sees the participant's phone or
+internet address, and the study can respect the public servers' usage limits (or run its own).
+
+What the server must do:
+
+- Accept `POST {EXPO_PUBLIC_PLACES_URL}/nearby` with `{ "lat": 45.0, "lng": -80.0,
+"accuracyMetres": 12 }`. The path is a **placeholder**.
+- **Never store or log the position**, nor anything that links it to a participant.
+- Ask OpenStreetMap's query service (**Overpass**) for health places within about 150 m: nodes
+  and buildings with `amenity` = hospital, clinic, doctors, pharmacy or dentist, or with any
+  `healthcare` label.
+- Reply with a list of `{ "name": "…", "lat": 45.0, "lng": -80.0, "tags": { "amenity":
+"pharmacy" } }`, passing OpenStreetMap's labels on unchanged. Leave out places with no name.
+  For a building, use its centre.
+
+The app checks each place it receives, and leaves out any it can't read.
 
 ## What the app does
 
@@ -120,21 +223,47 @@ Carried over from the prototype so far:
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income, caregiving, assistance, living status)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
-- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Out-of-pocket costs
-  this Month and Recent Costs, with the Home / Costs / Account tab bar. It adds up only
-  entries dated this month; the prototype added up every entry.
-- Each entry in Recent Costs and on the Costs tab opens its details when pressed. This is an
-  addition: the prototype only listed entries. The details screen shows what the participant
-  paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
-  worded as the form asked it. A visit shows only the questions its type asks; a question
+- Home is a **dashboard**, which differs from the prototype's Home. From the top:
+  - the greeting
+  - **To do**: the reminder cards (appointments, a possible visit, questionnaires)
+  - **At a glance**: "Out-of-pocket costs this month" (on two lines) linking to the Costs tab, and the next
+    appointment (drawn plainly inside its card, not as a box within a box) linking to the
+    Appointments tab
+  - **Add a cost**
+
+  The prototype's Recent Costs list moved to the Costs tab, which lists every entry. Why: each
+  tab is a complete section (its list, and a way to add to it), and Home had become crowded
+  once appointments were added. Home keeps "Add a cost" as a shortcut, because recording a cost
+  is the app's main job. The month's total adds up only entries dated this month; the prototype
+  added up every entry.
+
+- The **Costs tab** has "Add a cost", then a card with this month's and all recorded
+  out-of-pocket costs (with the counts of visits and medications, and the note that OHIP and
+  insurance aren't included), then every entry under a heading for its month with that month's
+  total ("December 2026 · $45.20"). With no costs yet it shows only a short message, not a
+  $0.00 card.
+- Each entry on the Costs tab opens its details when pressed. This is an
+  addition: the prototype only listed entries. The screen's title is the entry's name (the
+  hospital, the type of visit, or the medication and its dose), and the first line under it
+  says what and when ("Emergency Care · December 1, 2026"; just the date when the type is
+  already the title; for a medication with no start date, the day it was entered). Then comes
+  what the participant paid themselves (the same out-of-pocket rule as the totals), then every
+  other answer they gave, worded as the form asked it. Answers the title and first line already
+  give (type, date, hospital name, medication name and dose) aren't repeated. A visit shows only the questions its type asks; a question
   answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank
   optional answer reads "Not given". Amounts answered "I don't know" are named under the total
   ("$12.50", then "plus 1 cost not known: Meal") rather than joined to it, so it doesn't read
-  as part of the sum. It is **read only** for now: editing and deleting an entry
-  are still to build.
+  as part of the sum. It is **read only**: EmPOWER doesn't allow participants to edit or
+  delete a saved entry, so the app offers neither.
+- The saved screens ("Visit saved", "Medication saved", the questionnaires' "completed"
+  screens) say **Done** instead of the prototype's "Back to Home", and a form's ✕ works the
+  same way: both return to the tab the participant started from (Home, Costs, Appointments or
+  Account), since costs can now be added from more than one tab.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.
+  "Add a cost" is on the Costs tab as well as Home, so the tab where costs are listed can also
+  add one; the prototype's Costs screen only listed them.
 - The list of visit types has its search box at the top, and the list narrows as the
   participant types (by type, by group such as "hospital", or by everyday words such as "GP"
   or "ER"). The prototype put the box at the bottom of the screen, where a phone's keyboard
@@ -150,7 +279,7 @@ Carried over from the prototype so far:
   Ticking it answers the question without an amount: the cost box shows "Not known", the
   amount is saved as `null`, and totals leave it out. How each place says so:
 
-  - **Totals** (Home's month and the Costs tab): the amount gets an asterisk ("$12.50\*") and a
+  - **Totals** (Home's month, and the Costs tab's totals and month headings): the amount gets an asterisk ("$12.50\*") and a
     note underneath: "\* Costs you didn't know aren't included in this total." The
     wording is a **draft** (`UNKNOWN_COSTS_FOOTNOTE` in `src/domain/costs.ts`).
   - **Lists of costs:** "+1 not known" on its own line under the entry's amount.
@@ -201,7 +330,7 @@ Carried over from the prototype so far:
   The knee-replacement checkboxes sit under the reason or the type of cost (and under the test
   for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
   Participants see only what they paid themselves (out-of-pocket): Home's "Out-of-pocket costs
-  this Month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a
+  this month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a
   specialty clinic or other visit counts only when its type of cost is "Out of pocket" (the
   prototype counted it whoever paid). The cost to the health system is estimated separately
   for the study, not shown in the app.
@@ -277,25 +406,75 @@ Carried over from the prototype so far:
     asked to answer one twice. A saved questionnaire the app can't read is left out, so Home
     may then ask for it again.
 
+- **Appointments** (`src/app/(tabs)/appointments.tsx` and `src/app/appointment/`), added because a web app can't notice visits by
+  itself (see [Noticing visits without geofencing](#noticing-visits-without-geofencing)). The
+  participant adds an upcoming appointment: the type of visit (only types arranged ahead:
+  Emergency Care and Walk-In Clinic aren't offered, while Pharmacy and home care stay because
+  vaccines, medication reviews and nurse visits are booked; `BY_APPOINTMENT` in
+  `src/data/visit-types.ts`), where (the hospital list is
+  suggested, but any place can be typed), the date (today or later, up to a year ahead) and the
+  time if they know it. The **Appointments** tab, a fourth tab the prototype doesn't have, lists
+  the upcoming ones and has "Add appointment" (the same compact button as "Add a cost"; the
+  explanation of reminders shows only while the list is empty). Referral appointments from earlier visits ("Date
+  of appointment" after a referral) are included automatically. Appointments have their own tab
+  because each tab is a complete section (its list, and a way to add to it), and Home was
+  crowded.
+
+  An appointment's screen offers **Record visit costs**, which opens the visit form with the
+  date (and, for hospital visits, the hospital) filled in, as well as **It moved to another
+  date** and **It didn't happen**. A referral doesn't know its type of visit, so Record visit
+  costs opens the list of visit types first, as the prototype's "Log visit" did. Appointment
+  buttons say "Record visit costs" rather than "Log visit": the participant already added the
+  appointment, so "Log visit" read as adding it a second time. Visits not tied to an
+  appointment, such as the location check's, keep "Log visit".
+
+  EmPOWER doesn't let participants change or delete what they saved, so an appointment is never
+  changed. Each answer is saved as a separate **outcome** record next to it: "logged" (with the
+  visit), "didn't happen" or "moved". Moving one saves a new appointment that points to the old
+  one. The latest outcome is the appointment's status. After "It didn't happen", the visit can
+  still be recorded ("I went: record visit costs"), in case it was pressed by mistake.
+
+  Home reminds the participant above the questionnaire reminders:
+
+  - **On the day:** "Appointment today", or for a referral the prototype's "Test/procedure
+    appointment today", with **Record visit costs** and **It didn't happen**.
+  - **Afterwards:** "Did you go to your appointment?", for up to 14 days
+    (`APPOINTMENT_FOLLOW_UP_DAYS`, a **placeholder**), with **Yes, record costs** and **No, it
+    didn't happen**, until the participant answers.
+  - Under **At a glance**, Home shows the next appointment and links to the Appointments tab.
+
+  In the browser, an appointment's screen also offers **Add to calendar**. It saves a calendar
+  file (`.ics`, the standard format phone calendars open), so the phone's own calendar reminds
+  the participant: an hour before, or at 9 AM for an appointment with no time. No server is
+  needed. The event links back to the appointment in the app. Its title is only "Healthcare
+  appointment" and the place, not the type of visit, because calendars often sync to Google or
+  iCloud; the wording (`CALENDAR_TITLE` in `src/domain/calendar.ts`) is a **draft** for the
+  study team. A calendar event isn't updated when an appointment moves, so the participant adds
+  the new one. The iOS and Android apps don't offer the button yet: they would need a sharing
+  library.
+
 ## Still to build
 
 Designed in the prototype (see [The design prototype](#the-design-prototype-reference-only) for
 where):
 
-- Home's "possible healthcare visits detected" and "appointment today" reminders
 - The Costs and Account tabs beyond a simple list
-- Detected-visit confirmation flow
+- The prototype's list of detected visits, with times and maps. The app instead asks about one
+  place at a time, when it is open (see [Location check](#location-check)); the "appointment
+  today" reminder is built (see Appointments above).
 
-Not in the prototype:
+Ruled out:
 
-- Editing and deleting a saved entry, from its details screen (viewing is built). The EmPOWER
-  client can already delete; editing needs an update method in the client.
+- Editing and deleting a saved entry. EmPOWER doesn't allow participants to change or remove
+  what they have saved, so the details screen stays read only. (The EmPOWER client still has
+  delete methods; screens don't use them.)
 
 Before study use (from the handoff document):
 
 - Participant accounts and sign-in, and secure persistent storage (EmPOWER)
-- Reminders on the study schedule (notifications)
-- Location-based visit detection (needs a development build, not Expo Go)
+- Reminders on the study schedule and for appointments, by web push, which needs a server to
+  send them (see [Noticing visits without geofencing](#noticing-visits-without-geofencing))
+- Location-based visit detection: geofencing isn't possible in a web app (same section)
 - Medication label photo upload
 - Cost history over time, once categories and periods are agreed
 
@@ -303,3 +482,8 @@ Study decisions still open: what counts as a reportable cost, whose expenses and
 included, amounts before or after reimbursement, avoiding double counting, how to tell zero from
 not applicable (unknown amounts are now answered "I don't know"), the scope of pharmacy visit questions, and the earliest date a
 participant can enter (now 1 January 2000).
+
+For appointments and the location check: the consent wording (the location is sent to the
+study's server to find nearby health places), the place-to-visit mapping, the 100 m radius,
+asking "Did you go?" for 14 days, appointments up to a year ahead, and the calendar event's
+wording.
