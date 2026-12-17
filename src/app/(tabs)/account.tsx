@@ -29,17 +29,38 @@ export default function Account() {
         <Text variant="muted">Account settings aren&apos;t available in this version yet.</Text>
       </Card>
       <LocationCard />
-      {demo ? <DemoCard demo={demo} /> : null}
-      {placesDemo ? <PlaceDemoCard {...placesDemo} /> : null}
+      {demo || placesDemo ? <DemoCard demo={demo} placesDemo={placesDemo} /> : null}
     </Screen>
   );
 }
 
+type PlacesDemo = {
+  pretend: DemoPlaceKind | null;
+  setPretend: (kind: DemoPlaceKind | null) => void;
+};
+
 /**
- * For reviewers of the demo version only: it never shows with the real EmPOWER. The check-in
- * is asked 90 days after the intake, so this lets a reviewer see it on Home without waiting.
+ * For reviewers of the demo version only. Each part shows only while its service is the mock
+ * (skip ahead: the mock EmPOWER; pretend: the mock places client), so with the real services
+ * the card never appears.
  */
-function DemoCard({ demo }: { demo: DemoControls }) {
+function DemoCard({ demo, placesDemo }: { demo?: DemoControls; placesDemo?: PlacesDemo }) {
+  return (
+    <Card style={styles.card}>
+      <Text variant="label" accessibilityRole="header">
+        Demo for reviewers
+      </Text>
+      <Text variant="muted">
+        Only in this demo version. These controls never appear for participants.
+      </Text>
+      {demo ? <SkipAhead demo={demo} /> : null}
+      {placesDemo ? <PretendPlace {...placesDemo} /> : null}
+    </Card>
+  );
+}
+
+/** The check-in is asked 90 days after the intake; this shows it on Home without waiting. */
+function SkipAhead({ demo }: { demo: DemoControls }) {
   const questionnaires = useQuestionnaires();
   const [skipped, setSkipped] = useState(false);
   const intakeDone = questionnaires.saved.some((q) => q.kind === 'intake');
@@ -51,13 +72,13 @@ function DemoCard({ demo }: { demo: DemoControls }) {
   };
 
   return (
-    <Card style={styles.card}>
-      <Text variant="label" accessibilityRole="header">
-        Demo for reviewers
+    <View style={styles.part}>
+      <Text style={styles.partTitle} accessibilityRole="header">
+        Skip ahead
       </Text>
       <Text variant="muted">
-        Only in this demo version. The 3-Month Check-in is asked {CHECKIN_INTERVAL_DAYS} days after
-        the intake questions. Skip ahead to see it on Home now.
+        The 3-Month Check-in is asked {CHECKIN_INTERVAL_DAYS} days after the intake questions. Skip
+        ahead to see it on Home now.
       </Text>
       <View style={styles.action}>
         <Button
@@ -75,7 +96,7 @@ function DemoCard({ demo }: { demo: DemoControls }) {
           Done. The 3-Month Check-in is now on Home.
         </Text>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -121,34 +142,34 @@ const PRETEND_OPTIONS: readonly PretendOption[] = [
 ];
 
 /**
- * For reviewers of the demo version only: it never shows with the real places server. A
- * computer's browser rarely knows its position well enough for the location check, so this
- * pretends the phone is at a fictional health place, and Home then asks about a visit there.
+ * A computer's browser rarely knows its position well enough for the location check, so this
+ * pretends the phone is at a made-up health place, and Home then asks about a visit there.
  */
-function PlaceDemoCard({
-  pretend,
-  setPretend,
-}: {
-  pretend: DemoPlaceKind | null;
-  setPretend: (kind: DemoPlaceKind | null) => void;
-}) {
+function PretendPlace({ pretend, setPretend }: PlacesDemo) {
   return (
-    <Card style={styles.card}>
+    <View style={styles.part}>
+      <Text style={styles.partTitle} accessibilityRole="header">
+        Pretend I&apos;m at a health place
+      </Text>
+      <Text variant="muted">
+        Home then asks about a visit at a made-up place, without using your real location.
+      </Text>
       <Choice
         label="Pretend I'm at a health place"
-        description="Only in this demo version. Home then asks about a visit at a made-up place, without using your real location."
-        optional
+        labelHidden
         layout="list"
         options={PRETEND_OPTIONS}
         value={pretend ?? 'off'}
         getLabel={(o) => (o === 'off' ? 'Off' : DEMO_PLACES[o].name)}
         onChange={(o) => setPretend(o === 'off' ? null : o)}
       />
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: space[8] },
   action: { alignItems: 'flex-start' },
+  part: { gap: space[8], marginTop: space[8] },
+  partTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
 });

@@ -56,6 +56,14 @@ describe('Account demo controls', () => {
     expect(screen.getByText('Done. The 3-Month Check-in is now on Home.')).toBeOnTheScreen();
   });
 
+  it('puts both demo controls in one card', async () => {
+    await renderTabs(createMockEmpowerClient());
+    expect(await screen.findAllByText('Demo for reviewers')).toHaveLength(1);
+    expect(screen.getByRole('header', { name: 'Skip ahead' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: "Pretend I'm at a health place" })).toBeOnTheScreen();
+    expect(screen.queryByText(/\(optional\)/)).not.toBeOnTheScreen();
+  });
+
   it('asks for the intake first', async () => {
     await renderTabs(createMockEmpowerClient());
     expect(await screen.findByText('Finish the intake questions first.')).toBeOnTheScreen();
@@ -73,7 +81,7 @@ describe('Account demo controls', () => {
     );
   });
 
-  it('is not shown with the real EmPOWER', async () => {
+  it('leaves out Skip ahead with the real EmPOWER', async () => {
     const client = createHttpEmpowerClient('https://example.org');
     jest.spyOn(client, 'getSession').mockResolvedValue(null);
     jest.spyOn(client, 'listVisits').mockResolvedValue({ visits: [], unreadable: 0 });
@@ -81,7 +89,10 @@ describe('Account demo controls', () => {
     jest.spyOn(client, 'listQuestionnaires').mockResolvedValue([]);
     await renderTabs(client);
     expect(await screen.findByText('Not signed in')).toBeOnTheScreen();
-    expect(screen.queryByText('Demo for reviewers')).not.toBeOnTheScreen();
+    // Skip ahead needs the mock EmPOWER; the places client here is still the mock.
+    expect(screen.queryByRole('button', { name: 'Skip ahead 90 days' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Demo for reviewers')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Off' })).toBeOnTheScreen();
   });
 });
 
