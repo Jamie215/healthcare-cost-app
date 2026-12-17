@@ -119,7 +119,7 @@ describe('visitDetails', () => {
       date: '2026-12-01',
     };
     expect(section(visitDetails(visit), 'Help from a relative or friend')).toEqual({
-      'Help from a relative or friend': 'None',
+      'Help received': 'None',
     });
     expect(
       section(

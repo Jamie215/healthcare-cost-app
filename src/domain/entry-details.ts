@@ -158,7 +158,7 @@ export function visitDetails(visit: Visit): DetailSection[] {
         { label: 'Number of hours of assistance', value: hours(visit.assistance.hours) },
         { label: 'Number of hours off paid employment', value: hours(visit.assistance.workHours) },
       ]
-    : [{ label: 'Help from a relative or friend', value: 'None' }];
+    : [{ label: 'Help received', value: 'None' }];
 
   return [
     { title: 'Visit details', rows },
