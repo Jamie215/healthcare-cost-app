@@ -199,8 +199,9 @@ export default function Home() {
 
         <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
+            {/* Always two lines, so the title reads the same on every phone. */}
             <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
-              Out-of-pocket costs this Month
+              {'Out-of-pocket costs\nthis month'}
             </Text>
             <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
           </View>

@@ -71,7 +71,7 @@ describe('Home', () => {
   it('titles the At a glance cards', async () => {
     await renderHome(createMockEmpowerClient());
     expect(
-      await screen.findByRole('header', { name: 'Out-of-pocket costs this Month' }),
+      await screen.findByRole('header', { name: /^Out-of-pocket costs\sthis month$/ }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Next appointment' })).toBeOnTheScreen();
   });
@@ -158,7 +158,7 @@ describe('Home with entries', () => {
   });
   const visits = [visit('1', localToday(), 1850), visit('2', '2020-01-15', 1200)];
 
-  it('adds up only this month in Out-of-pocket costs this Month', async () => {
+  it('adds up only this month in Out-of-pocket costs this month', async () => {
     await renderHome(createMockEmpowerClient({ visits }));
     const card = await screen.findByLabelText('Out-of-pocket costs this month');
     expect(card).toHaveTextContent(/\$18\.50/);

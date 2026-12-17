@@ -226,7 +226,7 @@ Carried over from the prototype so far:
 - Home is a **dashboard**, which differs from the prototype's Home. From the top:
   - the greeting
   - **To do**: the reminder cards (appointments, a possible visit, questionnaires)
-  - **At a glance**: "Out-of-pocket costs this Month" linking to the Costs tab, and the next
+  - **At a glance**: "Out-of-pocket costs this month" (on two lines) linking to the Costs tab, and the next
     appointment (drawn plainly inside its card, not as a box within a box) linking to the
     Appointments tab
   - **Add a cost**
@@ -327,7 +327,7 @@ Carried over from the prototype so far:
   The knee-replacement checkboxes sit under the reason or the type of cost (and under the test
   for hospital visits), and the study team has confirmed they stay. Unticked is saved as "no".
   Participants see only what they paid themselves (out-of-pocket): Home's "Out-of-pocket costs
-  this Month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a
+  this month" and the Costs tab leave out anything paid by OHIP or insurance. The cost of a
   specialty clinic or other visit counts only when its type of cost is "Out of pocket" (the
   prototype counted it whoever paid). The cost to the health system is estimated separately
   for the study, not shown in the app.

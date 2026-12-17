@@ -41,7 +41,7 @@ Screens never call `fetch`. New backend needs go through the EmPOWER client
 Don't copy the prototype here. README "What the app does" explains each change.
 
 - **Totals show only what the participant paid themselves (out of pocket).**
-  Home's "Out-of-pocket costs this Month" and the Costs tab leave out anything
+  Home's "Out-of-pocket costs this month" and the Costs tab leave out anything
   paid by OHIP or insurance. The prototype counted the cost of a visit whoever
   paid.
   - A visit's own cost counts only when its type of cost is "Out of pocket";
