@@ -144,8 +144,9 @@ So the app asks at the right moments instead:
 
 How it works:
 
-1. The first time, Home asks "Notice when you're at a health place?", saying plainly that the
-   location is sent to the study's server and isn't saved. The browser's own permission prompt
+1. The first time, Home asks "Notice when you're at a health place?", briefly: the location is
+   only used to find the place and isn't saved, and the answer can be changed in Account. It
+   comes after the other to-dos, since it's an offer rather than a task. The browser's own permission prompt
    appears only after **Turn on**. **Not now** turns the check off. Either answer is remembered
    in the browser.
 
@@ -226,7 +227,8 @@ Carried over from the prototype so far:
   - the greeting
   - **To do**: the reminder cards (appointments, a possible visit, questionnaires)
   - **At a glance**: "Out-of-pocket costs this Month" linking to the Costs tab, and the next
-    appointment linking to the Appointments tab
+    appointment (drawn plainly inside its card, not as a box within a box) linking to the
+    Appointments tab
   - **Add a cost**
 
   The prototype's Recent Costs list moved to the Costs tab, which lists every entry. Why: each

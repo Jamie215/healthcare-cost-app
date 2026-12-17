@@ -284,7 +284,16 @@ describe('Home: location check', () => {
     setLocation('prompt');
     await renderHome(createMockEmpowerClient(), places);
     expect(await screen.findByText("Notice when you're at a health place?")).toBeOnTheScreen();
-    expect(screen.getByText(/Your location is sent to the study's server/)).toBeOnTheScreen();
+    expect(screen.getByText(/Your location is only used to find the place/)).toBeOnTheScreen();
+    expect(screen.getByText(/You can change this in Account/)).toBeOnTheScreen();
+    // It comes after the things to do, such as the intake questions.
+    const titles = screen
+      .getAllByRole('header')
+      .map((h) => h.props.children)
+      .filter((t) => typeof t === 'string');
+    expect(titles.indexOf("Notice when you're at a health place?")).toBeGreaterThan(
+      titles.indexOf('Complete your intake questions'),
+    );
     expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Turn on' }));
     expect(await screen.findByText('Possible healthcare visit')).toBeOnTheScreen();

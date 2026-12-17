@@ -165,15 +165,6 @@ export default function Home() {
               }}
             />
           ) : null}
-          {location.check.state === 'askPermission' ? (
-            <NotificationCard
-              title="Notice when you're at a health place?"
-              description="When you open the app, it can check whether you're at a pharmacy, clinic, hospital or other health place, and offer to record the visit. Your location is sent to the study's server to find nearby health places. It isn't saved."
-              actionLabel="Turn on"
-              onPress={location.turnOn}
-              secondary={{ label: 'Not now', onPress: location.turnOff }}
-            />
-          ) : null}
           {due.map((q) => {
             // Started but not finished: carry on from the step the participant left.
             const step = questionnaires.progress(q.kind);
@@ -188,6 +179,16 @@ export default function Home() {
               />
             );
           })}
+          {/* Last: an offer, not something the participant needs to do. */}
+          {location.check.state === 'askPermission' ? (
+            <NotificationCard
+              title="Notice when you're at a health place?"
+              description="When you open the app at a pharmacy, clinic or hospital, it can offer to record the visit. Your location is only used to find the place, and isn't saved. You can change this in Account."
+              actionLabel="Turn on"
+              onPress={location.turnOn}
+              secondary={{ label: 'Not now', onPress: location.turnOff }}
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -242,7 +243,7 @@ export default function Home() {
             />
           </View>
           {nextAppointment ? (
-            <AppointmentRow item={nextAppointment} />
+            <AppointmentRow item={nextAppointment} plain />
           ) : (
             <Text variant="muted" style={styles.small}>
               No upcoming appointments. Add one and we&apos;ll remind you on the day.

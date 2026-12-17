@@ -28,8 +28,17 @@ export function logVisitFor(item: AppointmentItem) {
   }
 }
 
-/** One appointment in a list: icon, what and where, and when. Pressing it opens its details. */
-export function AppointmentRow({ item }: { item: AppointmentItem }) {
+/**
+ * One appointment in a list: icon, what and where, and when. Pressing it opens its details.
+ * `plain` drops the row's own box, for use inside a card (Home's "Next appointment").
+ */
+export function AppointmentRow({
+  item,
+  plain = false,
+}: {
+  item: AppointmentItem;
+  plain?: boolean;
+}) {
   const when = appointmentWhen(item);
   const where = item.place ? `, ${item.place}` : '';
   return (
@@ -38,7 +47,7 @@ export function AppointmentRow({ item }: { item: AppointmentItem }) {
       accessibilityLabel={`${item.title}${where}, ${when}`}
       accessibilityHint="Opens the appointment"
       onPress={() => openAppointment(item.ref)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, !plain && styles.boxed, pressed && styles.pressed]}
     >
       <View style={styles.iconCircle}>
         <Icon name={item.category ? CATEGORY_ICONS[item.category] : 'calendar'} size={20} />
@@ -54,10 +63,8 @@ export function AppointmentRow({ item }: { item: AppointmentItem }) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[12],
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  boxed: {
     padding: space[12],
     backgroundColor: colors.surface,
     borderWidth: 1,
