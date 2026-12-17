@@ -237,6 +237,11 @@ Carried over from the prototype so far:
   is the app's main job. The month's total adds up only entries dated this month; the prototype
   added up every entry.
 
+- The **Costs tab** has "Add a cost", then a card with this month's and all recorded
+  out-of-pocket costs (with the counts of visits and medications, and the note that OHIP and
+  insurance aren't included), then every entry under a heading for its month with that month's
+  total ("December 2026 · $45.20"). With no costs yet it shows only a short message, not a
+  $0.00 card.
 - Each entry on the Costs tab opens its details when pressed. This is an
   addition: the prototype only listed entries. The details screen shows what the participant
   paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
@@ -266,7 +271,7 @@ Carried over from the prototype so far:
   Ticking it answers the question without an amount: the cost box shows "Not known", the
   amount is saved as `null`, and totals leave it out. How each place says so:
 
-  - **Totals** (Home's month and the Costs tab): the amount gets an asterisk ("$12.50\*") and a
+  - **Totals** (Home's month, and the Costs tab's totals and month headings): the amount gets an asterisk ("$12.50\*") and a
     note underneath: "\* Costs you didn't know aren't included in this total." The
     wording is a **draft** (`UNKNOWN_COSTS_FOOTNOTE` in `src/domain/costs.ts`).
   - **Lists of costs:** "+1 not known" on its own line under the entry's amount.
