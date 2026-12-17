@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { AppointmentsProvider } from '@/api/appointments';
+import { LocationProvider } from '@/api/location';
 import { MedicationsProvider } from '@/api/medications';
 import { createMockPlacesClient, PlacesProvider, type PlacesClient } from '@/api/places';
 import { QuestionnairesProvider } from '@/api/questionnaires';
@@ -24,15 +25,17 @@ async function renderHome(
   await render(
     <EmpowerProvider client={client}>
       <PlacesProvider client={places}>
-        <VisitsProvider>
-          <MedicationsProvider>
-            <QuestionnairesProvider>
-              <AppointmentsProvider>
-                <Home />
-              </AppointmentsProvider>
-            </QuestionnairesProvider>
-          </MedicationsProvider>
-        </VisitsProvider>
+        <LocationProvider>
+          <VisitsProvider>
+            <MedicationsProvider>
+              <QuestionnairesProvider>
+                <AppointmentsProvider>
+                  <Home />
+                </AppointmentsProvider>
+              </QuestionnairesProvider>
+            </MedicationsProvider>
+          </VisitsProvider>
+        </LocationProvider>
       </PlacesProvider>
     </EmpowerProvider>,
   );
@@ -316,10 +319,10 @@ describe('Home: location check', () => {
     await renderHome(createMockEmpowerClient(), places);
     await fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
     expect(screen.queryByText(/Notice when you're at a health place/)).not.toBeOnTheScreen();
-    expect(globalThis.localStorage.getItem('healthcare-cost-app:location-check-not-now')).toBe('1');
+    expect(globalThis.localStorage.getItem('healthcare-cost-app:location-check')).toBe('off');
   });
 
-  it('does not ask again once the participant said "Not now"', async () => {
+  it('does not ask again after an earlier "Not now"', async () => {
     setLocation('prompt');
     globalThis.localStorage.setItem('healthcare-cost-app:location-check-not-now', '1');
     await renderHome(createMockEmpowerClient(), places);

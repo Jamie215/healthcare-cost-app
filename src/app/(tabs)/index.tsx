@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAppointments } from '@/api/appointments';
-import { useNearbyPlace } from '@/api/location';
+import { useLocationCheck } from '@/api/location';
 import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useQuestionnaires } from '@/api/questionnaires';
@@ -75,7 +75,7 @@ export default function Home() {
   const questionnaires = useQuestionnaires();
   const appointments = useAppointments();
   const [answerError, setAnswerError] = useState<string | null>(null);
-  const location = useNearbyPlace();
+  const location = useLocationCheck();
   // "Not a visit": hidden for that place until the app is closed (kept in memory only).
   const [notAVisit, setNotAVisit] = useState<string[]>([]);
   const entries = costEntries(visits.visits, medications.medications);
@@ -103,7 +103,7 @@ export default function Home() {
   const nextAppointment = upcomingAppointments(allAppointments, appointments.outcomes, now).find(
     (a) => !dueSoon.some((d) => d.ref === a.ref),
   );
-  const here = location.state === 'done' ? location.place : null;
+  const here = location.check.state === 'done' ? location.check.place : null;
   // If today's appointment is at this place, its own card already asks about the visit.
   const placeCard =
     here &&
@@ -127,7 +127,10 @@ export default function Home() {
         {participant ? `, ${participant.displayName}` : ''}
       </Text>
 
-      {dueSoon.length > 0 || placeCard || location.state === 'askPermission' || due.length > 0 ? (
+      {dueSoon.length > 0 ||
+      placeCard ||
+      location.check.state === 'askPermission' ||
+      due.length > 0 ? (
         <View style={styles.cards}>
           <Text style={styles.sectionTitle} accessibilityRole="header">
             To do
@@ -162,13 +165,13 @@ export default function Home() {
               }}
             />
           ) : null}
-          {location.state === 'askPermission' ? (
+          {location.check.state === 'askPermission' ? (
             <NotificationCard
               title="Notice when you're at a health place?"
               description="When you open the app, it can check whether you're at a pharmacy, clinic, hospital or other health place, and offer to record the visit. Your location is sent to the study's server to find nearby health places. It isn't saved."
               actionLabel="Turn on"
               onPress={location.turnOn}
-              secondary={{ label: 'Not now', onPress: location.notNow }}
+              secondary={{ label: 'Not now', onPress: location.turnOff }}
             />
           ) : null}
           {due.map((q) => {

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { demoControls, useEmpower, type DemoControls } from '@/api/empower';
+import { useLocationCheck } from '@/api/location';
 import { useParticipant } from '@/api/participant';
 import { DEMO_PLACES, usePlaces, type DemoPlaceKind } from '@/api/places';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Choice } from '@/components/fields';
+import { Checkbox, Choice } from '@/components/fields';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { CHECKIN_INTERVAL_DAYS } from '@/domain/questionnaire';
@@ -27,6 +28,7 @@ export default function Account() {
         <Text variant="label">{participant?.displayName ?? 'Not signed in'}</Text>
         <Text variant="muted">Account settings aren&apos;t available in this version yet.</Text>
       </Card>
+      <LocationCard />
       {demo ? <DemoCard demo={demo} /> : null}
       {placesDemo ? <PlaceDemoCard {...placesDemo} /> : null}
     </Screen>
@@ -71,6 +73,40 @@ function DemoCard({ demo }: { demo: DemoControls }) {
       ) : skipped ? (
         <Text variant="muted" accessibilityLiveRegion="polite">
           Done. The 3-Month Check-in is now on Home.
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * The location check's full explanation and its on/off switch. Home asks once, briefly; this
+ * is where the participant can read more and change their answer at any time.
+ */
+function LocationCard() {
+  const location = useLocationCheck();
+  if (!location.available) return null;
+  const on = location.setting !== 'off' && location.check.state !== 'askPermission';
+  return (
+    <Card style={styles.card}>
+      <Text variant="label" accessibilityRole="header">
+        Location check
+      </Text>
+      <Text variant="muted">
+        When you open the app, it can check whether you&apos;re at a pharmacy, clinic, hospital or
+        other health place, and offer to record the visit. To find the place, your location is sent
+        to the study&apos;s server, which looks up nearby health places. Your location isn&apos;t
+        saved, and it is only read while the app is open.
+      </Text>
+      <Checkbox
+        label="Check where I am when I open the app"
+        value={on && !location.browserBlocked}
+        onChange={(checked) => (checked ? location.turnOn() : location.turnOff())}
+      />
+      {location.browserBlocked ? (
+        <Text variant="muted" accessibilityLiveRegion="polite">
+          Your browser blocks location for this app. To use this, allow location in your
+          browser&apos;s settings.
         </Text>
       ) : null}
     </Card>

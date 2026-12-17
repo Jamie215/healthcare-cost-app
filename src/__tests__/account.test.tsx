@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { createHttpEmpowerClient } from '@/api/empower/http-client';
 import { AppointmentsProvider } from '@/api/appointments';
+import { LocationProvider } from '@/api/location';
 import { MedicationsProvider } from '@/api/medications';
 import { createMockPlacesClient, PlacesProvider } from '@/api/places';
 import { QuestionnairesProvider } from '@/api/questionnaires';
@@ -29,16 +30,18 @@ async function renderTabs(client: EmpowerClient) {
   await render(
     <EmpowerProvider client={client}>
       <PlacesProvider client={createMockPlacesClient}>
-        <VisitsProvider>
-          <MedicationsProvider>
-            <QuestionnairesProvider>
-              <AppointmentsProvider>
-                <Home />
-                <Account />
-              </AppointmentsProvider>
-            </QuestionnairesProvider>
-          </MedicationsProvider>
-        </VisitsProvider>
+        <LocationProvider>
+          <VisitsProvider>
+            <MedicationsProvider>
+              <QuestionnairesProvider>
+                <AppointmentsProvider>
+                  <Home />
+                  <Account />
+                </AppointmentsProvider>
+              </QuestionnairesProvider>
+            </MedicationsProvider>
+          </VisitsProvider>
+        </LocationProvider>
       </PlacesProvider>
     </EmpowerProvider>,
   );
@@ -79,5 +82,69 @@ describe('Account demo controls', () => {
     await renderTabs(client);
     expect(await screen.findByText('Not signed in')).toBeOnTheScreen();
     expect(screen.queryByText('Demo for reviewers')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Account: location check', () => {
+  // A fictional spot, with the browser's answer to "may this app use location?".
+  const setLocation = (allowed: PermissionState) => {
+    Object.defineProperty(globalThis.navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: jest.fn((ok: PositionCallback) =>
+          ok({ coords: { latitude: 45, longitude: -80, accuracy: 12 } } as GeolocationPosition),
+        ),
+      },
+    });
+    Object.defineProperty(globalThis.navigator, 'permissions', {
+      configurable: true,
+      value: { query: async () => ({ state: allowed }) },
+    });
+  };
+  beforeEach(() => {
+    const saved = new Map<string, string>();
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => saved.get(k) ?? null,
+        setItem: (k: string, v: string) => saved.set(k, v),
+      },
+    });
+  });
+  afterEach(() => {
+    delete (globalThis.navigator as { geolocation?: unknown }).geolocation;
+    delete (globalThis.navigator as { permissions?: unknown }).permissions;
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('is not shown where the phone has no location feature', async () => {
+    await renderTabs(createMockEmpowerClient());
+    await screen.findByText('Demo for reviewers');
+    expect(screen.queryByText('Location check')).not.toBeOnTheScreen();
+  });
+
+  it('explains the check, and turns it on and off', async () => {
+    setLocation('prompt');
+    await renderTabs(createMockEmpowerClient());
+    expect(await screen.findByText('Location check')).toBeOnTheScreen();
+    expect(screen.getByText(/your location is sent to the study's server/)).toBeOnTheScreen();
+    const box = screen.getByRole('checkbox', { name: 'Check where I am when I open the app' });
+    expect(box).not.toBeChecked();
+
+    await fireEvent.press(box);
+    expect(navigator.geolocation.getCurrentPosition).toHaveBeenCalled();
+    await waitFor(() => expect(box).toBeChecked());
+    // Home no longer asks, now it's on.
+    expect(screen.queryByText("Notice when you're at a health place?")).not.toBeOnTheScreen();
+
+    await fireEvent.press(box);
+    await waitFor(() => expect(box).not.toBeChecked());
+    expect(globalThis.localStorage.getItem('healthcare-cost-app:location-check')).toBe('off');
+  });
+
+  it('says when the browser blocks location', async () => {
+    setLocation('denied');
+    await renderTabs(createMockEmpowerClient());
+    expect(await screen.findByText(/Your browser blocks location for this app/)).toBeOnTheScreen();
   });
 });

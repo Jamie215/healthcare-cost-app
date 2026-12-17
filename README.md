@@ -55,7 +55,7 @@ src/
     questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
     appointments.tsx  Loads and saves appointments and what happened to each
     places/       Places client (nearby health places), mock and HTTP skeleton
-    location.ts   The location check: reads the position once and finds the place
+    location.tsx  The location check and its on/off setting, shared by Home and Account
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   config/         Study settings, such as the event of interest (knee replacement)
@@ -146,10 +146,18 @@ How it works:
 
 1. The first time, Home asks "Notice when you're at a health place?", saying plainly that the
    location is sent to the study's server and isn't saved. The browser's own permission prompt
-   appears only after **Turn on**. **Not now** is remembered in the browser.
+   appears only after **Turn on**. **Not now** turns the check off. Either answer is remembered
+   in the browser.
+
+   The participant can change their answer any time on the Account tab, under **Location
+   check**, which explains in full what happens and has a "Check where I am when I open the
+   app" box. Unticking it stops the app reading the position. A web page can't take back the
+   browser's permission itself, so if the browser blocks location, Account says to allow it
+   in the browser's settings.
+
 2. Each time the app opens (and when the participant comes back to it after 15 minutes or
    more), the app reads the position once with the browser's location feature
-   (`src/api/location.ts`) and sends it to the places server (`src/api/places/`).
+   (`src/api/location.tsx`) and sends it to the places server (`src/api/places/`).
 3. The server looks up health places nearby in **OpenStreetMap**, the free, community-made world
    map, and returns them with OpenStreetMap's labels (`amenity=pharmacy`,
    `healthcare=physiotherapist` and so on).
