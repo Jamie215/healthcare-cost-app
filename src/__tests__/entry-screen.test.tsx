@@ -60,12 +60,14 @@ describe('visit details screen', () => {
     await renderEntry(<VisitEntry />, 'visit-1');
     // $40.00 visit + $12.50 parking; the meal was answered "I don't know".
     const paid = await screen.findByLabelText('What you paid');
-    expect(paid).toHaveTextContent(/^Pain Management Clinic · November 20, 2026/);
+    expect(paid).toHaveTextContent(/^November 20, 2026/);
     expect(paid).toHaveTextContent(/\$52\.50/);
     expect(paid).toHaveTextContent(/plus 1 cost not known: Meal/);
     expect(paid).not.toHaveTextContent(/\+ not known/);
     expect(screen.getByRole('header', { name: 'Pain Management Clinic' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Date of visit, November 20, 2026')).toBeOnTheScreen();
+    // Said once, at the top; not repeated as answers.
+    expect(screen.queryByLabelText(/^Date of visit,/)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Type of visit,/)).not.toBeOnTheScreen();
     expect(screen.getByLabelText('How much did you pay for this visit?, $40.00')).toBeOnTheScreen();
     expect(screen.getByLabelText('Meal, Not known')).toBeOnTheScreen();
   });
@@ -93,7 +95,7 @@ describe('medication details screen', () => {
     const paid = await screen.findByLabelText('What you paid');
     expect(paid).toHaveTextContent(/\$0\.00/);
     // No start date: it counts on the day it was entered.
-    expect(paid).toHaveTextContent(/^Medication · November 20, 2026/);
+    expect(paid).toHaveTextContent(/^Medication · entered November 20, 2026/);
     expect(screen.getByRole('header', { name: 'Aspirin 325 mg' })).toBeOnTheScreen();
     expect(screen.getByLabelText('How long, Taken daily')).toBeOnTheScreen();
     expect(screen.getByLabelText('Entered, From a photo of the label')).toBeOnTheScreen();

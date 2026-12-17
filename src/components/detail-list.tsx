@@ -28,7 +28,7 @@ export function DetailSectionCard({ section }: { section: DetailSection }) {
 
 type Props = {
   title: string;
-  /** What and when, such as "Pharmacy · December 1, 2026", at the top of the first card. */
+  /** What and when (see visitHeading, medicationHeading), at the top of the first card. */
   subtitle?: string;
   loading: boolean;
   error: string | null;

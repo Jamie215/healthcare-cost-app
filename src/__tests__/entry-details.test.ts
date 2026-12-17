@@ -1,5 +1,11 @@
 import { paidSummary, visitUnknownItems } from '@/domain/costs';
-import { medicationDetails, visitDetails, type DetailSection } from '@/domain/entry-details';
+import {
+  medicationDetails,
+  medicationHeading,
+  visitDetails,
+  visitHeading,
+  type DetailSection,
+} from '@/domain/entry-details';
 import type { Medication } from '@/domain/medication';
 import type { Visit } from '@/domain/visit';
 
@@ -21,8 +27,6 @@ describe('visitDetails', () => {
       date: '2026-12-01',
     };
     expect(labels(visitDetails(visit), 'Visit details')).toEqual([
-      'Type of visit',
-      'Date of visit',
       'Did you have any tests/imaging done?',
     ]);
   });
@@ -37,9 +41,6 @@ describe('visitDetails', () => {
       reason: 'Fall',
     };
     expect(section(visitDetails(visit), 'Visit details')).toEqual({
-      'Type of visit': 'Emergency Care',
-      'Date of visit': 'December 1, 2026',
-      'Name of hospital': 'Fictional General Hospital',
       'Reason for visit': 'Fall',
       'Were you admitted overnight?': 'No',
       'Did you have any tests/imaging done?': 'No',
@@ -151,8 +152,6 @@ describe('medicationDetails', () => {
 
   it('lists the answers, with Not given for blank optional dates', () => {
     expect(section(medicationDetails(medication), 'Medication details')).toEqual({
-      'Medication Name': 'Aspirin',
-      Dose: '325 mg',
       'Pills per dose': '1',
       'Doses per day': '2',
       'How many days?': '3 days',
@@ -225,5 +224,51 @@ describe('visitUnknownItems', () => {
       ],
     };
     expect(visitUnknownItems(visit)).toEqual(['Cost of visit', 'Meal']);
+  });
+});
+
+describe('the top of an entry', () => {
+  const visit: Visit = { ...base, category: 'pharmacy', visitType: 'Pharmacy', date: '2026-12-01' };
+
+  it('does not repeat the type when it is the title', () => {
+    expect(visitHeading(visit)).toEqual({ title: 'Pharmacy', subtitle: 'December 1, 2026' });
+  });
+
+  it('titles a hospital visit by the hospital, and lists the name only when missing', () => {
+    const hospital: Visit = {
+      ...visit,
+      category: 'hospital',
+      visitType: 'Emergency Care',
+      hospitalName: 'Fictional General Hospital',
+    };
+    expect(visitHeading(hospital)).toEqual({
+      title: 'Fictional General Hospital',
+      subtitle: 'Emergency Care · December 1, 2026',
+    });
+    expect(section(visitDetails(hospital), 'Visit details')).not.toHaveProperty('Name of hospital');
+    const { hospitalName: _, ...unnamed } = hospital;
+    expect(section(visitDetails(unnamed), 'Visit details')['Name of hospital']).toBe('Not given');
+  });
+
+  it('gives a medication its name and dose, and the entry day only without a start date', () => {
+    const medication: Medication = {
+      id: 'med-1',
+      createdAt: '2026-12-01T12:00:00Z',
+      name: 'Aspirin',
+      dose: 325,
+      doseUnit: 'mg',
+      pillsPerDose: 1,
+      dosesPerDay: 1,
+      takenDaily: true,
+      costTypes: ['OHIP'],
+      source: 'typed',
+    };
+    expect(medicationHeading(medication, '2026-12-01')).toEqual({
+      title: 'Aspirin 325 mg',
+      subtitle: 'Medication · entered December 1, 2026',
+    });
+    expect(
+      medicationHeading({ ...medication, startDate: '2026-11-15' }, '2026-11-15').subtitle,
+    ).toBe('Medication');
   });
 });

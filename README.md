@@ -243,10 +243,13 @@ Carried over from the prototype so far:
   total ("December 2026 · $45.20"). With no costs yet it shows only a short message, not a
   $0.00 card.
 - Each entry on the Costs tab opens its details when pressed. This is an
-  addition: the prototype only listed entries. The details screen first says what and when
-  ("Pharmacy · December 1, 2026"; a medication's date is the day it counts on), then what the participant
-  paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
-  worded as the form asked it. A visit shows only the questions its type asks; a question
+  addition: the prototype only listed entries. The screen's title is the entry's name (the
+  hospital, the type of visit, or the medication and its dose), and the first line under it
+  says what and when ("Emergency Care · December 1, 2026"; just the date when the type is
+  already the title; for a medication with no start date, the day it was entered). Then comes
+  what the participant paid themselves (the same out-of-pocket rule as the totals), then every
+  other answer they gave, worded as the form asked it. Answers the title and first line already
+  give (type, date, hospital name, medication name and dose) aren't repeated. A visit shows only the questions its type asks; a question
   answered No reads "No", an amount answered "I don't know" reads "Not known", and a blank
   optional answer reads "Not given". Amounts answered "I don't know" are named under the total
   ("$12.50", then "plus 1 cost not known: Meal") rather than joined to it, so it doesn't read
