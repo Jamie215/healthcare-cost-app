@@ -76,7 +76,11 @@ describe('Your appointments', () => {
 
   it('says when there are none', async () => {
     await renderScreen(<Appointments />, createMockEmpowerClient());
-    expect(await screen.findByText(/You have no upcoming appointments. Add your healthcare appointments/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        /You have no upcoming appointments. Add your healthcare appointments/,
+      ),
+    ).toBeOnTheScreen();
   });
 });
 
