@@ -240,6 +240,8 @@ describe('reminder wording', () => {
       title: 'Appointment today',
       description:
         'Physiotherapist at Riverside Physiotherapy at 2:30 PM. Afterwards, record the visit and its costs.',
+      actionLabel: 'Record visit costs',
+      didNotHappenLabel: "It didn't happen",
     });
   });
 
@@ -248,6 +250,8 @@ describe('reminder wording', () => {
       title: 'Did you go to your appointment?',
       description:
         'Physiotherapist at Riverside Physiotherapy, December 10, 2026 at 2:30 PM. If you went, record the visit and its costs.',
+      actionLabel: 'Yes, record costs',
+      didNotHappenLabel: "No, it didn't happen",
     });
   });
 

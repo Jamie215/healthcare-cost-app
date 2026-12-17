@@ -396,24 +396,27 @@ Carried over from the prototype so far:
   because each tab is a complete section (its list, and a way to add to it), and Home was
   crowded.
 
-  An appointment's screen offers **Log visit**, which opens the visit form with the date (and,
-  for hospital visits, the hospital) filled in, as well as **It moved to another date** and
-  **It didn't happen**. A referral doesn't know its type of visit, so Log visit opens the list
-  of visit types first, as the prototype's "Log visit" did.
+  An appointment's screen offers **Record visit costs**, which opens the visit form with the
+  date (and, for hospital visits, the hospital) filled in, as well as **It moved to another
+  date** and **It didn't happen**. A referral doesn't know its type of visit, so Record visit
+  costs opens the list of visit types first, as the prototype's "Log visit" did. Appointment
+  buttons say "Record visit costs" rather than "Log visit": the participant already added the
+  appointment, so "Log visit" read as adding it a second time. Visits not tied to an
+  appointment, such as the location check's, keep "Log visit".
 
   EmPOWER doesn't let participants change or delete what they saved, so an appointment is never
   changed. Each answer is saved as a separate **outcome** record next to it: "logged" (with the
   visit), "didn't happen" or "moved". Moving one saves a new appointment that points to the old
   one. The latest outcome is the appointment's status. After "It didn't happen", the visit can
-  still be logged, in case it was pressed by mistake.
+  still be recorded ("I went: record visit costs"), in case it was pressed by mistake.
 
   Home reminds the participant above the questionnaire reminders:
 
   - **On the day:** "Appointment today", or for a referral the prototype's "Test/procedure
-    appointment today", with **Log visit**.
+    appointment today", with **Record visit costs** and **It didn't happen**.
   - **Afterwards:** "Did you go to your appointment?", for up to 14 days
-    (`APPOINTMENT_FOLLOW_UP_DAYS`, a **placeholder**), until the participant logs the visit or
-    answers "It didn't happen".
+    (`APPOINTMENT_FOLLOW_UP_DAYS`, a **placeholder**), with **Yes, record costs** and **No, it
+    didn't happen**, until the participant answers.
   - Under **At a glance**, Home shows the next appointment and links to the Appointments tab.
 
   In the browser, an appointment's screen also offers **Add to calendar**. It saves a calendar

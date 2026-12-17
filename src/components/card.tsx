@@ -26,7 +26,7 @@ type NotificationCardProps = {
   description: string;
   actionLabel: string;
   onPress: () => void;
-  /** A second, quieter answer, such as "It didn't happen" beside "Log visit". */
+  /** A second, quieter answer, such as "It didn't happen" beside "Record visit costs". */
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
 };
 

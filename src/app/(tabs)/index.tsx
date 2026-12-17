@@ -133,15 +133,15 @@ export default function Home() {
             To do
           </Text>
           {dueSoon.map((a) => {
-            const { title, description } = appointmentReminder(a);
+            const { title, description, actionLabel, didNotHappenLabel } = appointmentReminder(a);
             return (
               <NotificationCard
                 key={a.ref}
                 title={title}
                 description={description}
-                actionLabel="Log visit"
+                actionLabel={actionLabel}
                 onPress={() => logVisitFor(a)}
-                secondary={{ label: "It didn't happen", onPress: () => didNotHappen(a.ref) }}
+                secondary={{ label: didNotHappenLabel, onPress: () => didNotHappen(a.ref) }}
               />
             );
           })}

@@ -14,6 +14,7 @@ import {
   appointmentItems,
   appointmentStatus,
   appointmentWhen,
+  RECORD_VISIT_COSTS,
   type AppointmentStatus,
 } from '@/domain/appointment';
 import { formatLongDate } from '@/domain/dates';
@@ -99,7 +100,7 @@ export default function AppointmentDetails() {
             ) : null}
             {status !== 'logged' ? (
               <Button
-                label={status === 'planned' ? 'Log visit' : 'I went: log the visit'}
+                label={status === 'planned' ? RECORD_VISIT_COSTS : 'I went: record visit costs'}
                 variant={status === 'planned' ? 'primary' : 'secondary'}
                 onPress={() => logVisitFor(item)}
               />

@@ -153,7 +153,7 @@ describe('Appointment details', () => {
     expect(await screen.findByText('December 18, 2026 at 2:30 PM')).toBeOnTheScreen();
     // Saving a calendar file is offered in the browser only.
     expect(screen.queryByRole('button', { name: 'Add to calendar' })).toBeNull();
-    await press('Log visit');
+    await press('Record visit costs');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',
       params: {
@@ -169,7 +169,7 @@ describe('Appointment details', () => {
   it('opens the list of visit types for a referral, whose type is unknown', async () => {
     await renderDetails('referral:visit-1', createMockEmpowerClient({ visits: [referralVisit] }));
     expect(await screen.findByText(/From the referral you recorded/)).toBeOnTheScreen();
-    await press('Log visit');
+    await press('Record visit costs');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit',
       params: { appointment: 'referral:visit-1', date: '2027-01-08', place: '' },
@@ -183,7 +183,7 @@ describe('Appointment details', () => {
     await press("It didn't happen");
     expect(await screen.findByText("You said this appointment didn't happen.")).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'It moved to another date' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'I went: log the visit' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'I went: record visit costs' })).toBeOnTheScreen();
     expect((await client.listAppointments()).appointments).toEqual([appointment]);
   });
 

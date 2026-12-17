@@ -12,9 +12,9 @@ export const openAppointment = (ref: string) =>
   router.push({ pathname: '/appointment/[id]', params: { id: ref } });
 
 /**
- * Opens the visit form for an appointment, with its date and place filled in. A referral only
- * knows its test, not the type of visit, so it opens the list of visit types first, as the
- * prototype's "Log visit" did.
+ * "Record visit costs": opens the visit form for an appointment, with its date and place filled
+ * in. A referral only knows its test, not the type of visit, so it opens the list of visit types
+ * first, as the prototype's "Log visit" did.
  */
 export function logVisitFor(item: AppointmentItem) {
   const params = { appointment: item.ref, date: item.date, place: item.place ?? '' };

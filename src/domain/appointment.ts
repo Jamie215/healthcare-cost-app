@@ -319,28 +319,41 @@ export function appointmentWhen(item: Pick<AppointmentItem, 'date' | 'time'>): s
 }
 
 /**
- * The words of an appointment's reminder on Home. A referral appointment today keeps the
- * prototype's wording ("Test/procedure appointment today").
+ * The button that records the visit for an appointment already added. Not "Log visit": the
+ * participant has already told us about the visit, so what is left is its costs.
+ */
+export const RECORD_VISIT_COSTS = 'Record visit costs';
+
+/**
+ * The words of an appointment's reminder on Home, with its two buttons. A referral
+ * appointment today keeps the prototype's title ("Test/procedure appointment today").
  */
 export function appointmentReminder(item: AppointmentItem & { when: 'today' | 'past' }): {
   title: string;
   description: string;
+  actionLabel: string;
+  didNotHappenLabel: string;
 } {
   const what = item.place ? `${item.title} at ${item.place}` : item.title;
   if (item.when === 'past') {
     return {
       title: 'Did you go to your appointment?',
       description: `${what}, ${appointmentWhen(item)}. If you went, record the visit and its costs.`,
+      actionLabel: 'Yes, record costs',
+      didNotHappenLabel: "No, it didn't happen",
     };
   }
+  const buttons = { actionLabel: RECORD_VISIT_COSTS, didNotHappenLabel: "It didn't happen" };
   if (item.source === 'referral') {
     return {
       title: 'Test/procedure appointment today',
       description: `You previously logged a referral for ${item.title}. Your appointment is scheduled for today.`,
+      ...buttons,
     };
   }
   return {
     title: 'Appointment today',
     description: `${what}${item.time ? ` at ${formatTime(item.time)}` : ''}. Afterwards, record the visit and its costs.`,
+    ...buttons,
   };
 }

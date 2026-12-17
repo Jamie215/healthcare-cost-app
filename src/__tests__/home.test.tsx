@@ -201,7 +201,7 @@ describe('Home: appointments', () => {
     const today = localToday();
     await renderHome(createMockEmpowerClient({ appointments: [appointment(today)] }));
     expect(await screen.findByText('Appointment today')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Log visit' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Record visit costs' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',
       params: expect.objectContaining({ appointment: 'appointment-1', date: today }),
@@ -214,7 +214,7 @@ describe('Home: appointments', () => {
     const client = createMockEmpowerClient({ appointments: [appointment(localToday(d))] });
     await renderHome(client);
     expect(await screen.findByText('Did you go to your appointment?')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: "It didn't happen" }));
+    await fireEvent.press(screen.getByRole('button', { name: "No, it didn't happen" }));
     expect(screen.queryByText('Did you go to your appointment?')).not.toBeOnTheScreen();
     expect(await client.listAppointmentOutcomes()).toMatchObject([{ outcome: 'didNotHappen' }]);
   });
