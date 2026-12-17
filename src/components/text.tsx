@@ -2,7 +2,7 @@ import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
 import { colors, fontSize } from '@/theme/tokens';
 
-type Variant = 'body' | 'label' | 'button' | 'muted' | 'title' | 'heading' | 'error';
+type Variant = 'body' | 'label' | 'button' | 'muted' | 'title' | 'cardTitle' | 'heading' | 'error';
 
 export function Text({ variant = 'body', style, ...props }: TextProps & { variant?: Variant }) {
   return <RNText {...props} style={[styles.base, styles[variant], style]} />;
@@ -15,6 +15,8 @@ const styles = StyleSheet.create({
   button: { fontFamily: 'Inter-600', fontSize: fontSize.label, lineHeight: 20 },
   muted: { color: colors.muted },
   title: { fontFamily: 'Inter-600', fontSize: fontSize.title },
+  /** A card's title, as on Home's cards ("Complete your intake questions"). */
+  cardTitle: { fontFamily: 'Inter-600', fontSize: fontSize.body, lineHeight: 20 },
   heading: { fontFamily: 'Inter-700', fontSize: fontSize.heading, color: colors.blue500 },
   error: { color: colors.error, fontSize: 13 },
 });

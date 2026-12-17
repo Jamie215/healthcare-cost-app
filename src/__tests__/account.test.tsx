@@ -59,6 +59,9 @@ describe('Account demo controls', () => {
   it('puts both demo controls in one card', async () => {
     await renderTabs(createMockEmpowerClient());
     expect(await screen.findAllByText('Demo for reviewers')).toHaveLength(1);
+    // Each card has a title: the participant's name, and Demo for reviewers.
+    expect(screen.getByRole('header', { name: 'Alex' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Demo for reviewers' })).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Skip ahead' })).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: "Pretend I'm at a health place" })).toBeOnTheScreen();
     expect(screen.queryByText(/\(optional\)/)).not.toBeOnTheScreen();

@@ -25,7 +25,9 @@ export default function Account() {
         Account
       </Text>
       <Card style={styles.card}>
-        <Text variant="label">{participant?.displayName ?? 'Not signed in'}</Text>
+        <Text variant="cardTitle" accessibilityRole="header">
+          {participant?.displayName ?? 'Not signed in'}
+        </Text>
         <Text variant="muted">Account settings aren&apos;t available in this version yet.</Text>
       </Card>
       <LocationCard />
@@ -47,7 +49,7 @@ type PlacesDemo = {
 function DemoCard({ demo, placesDemo }: { demo?: DemoControls; placesDemo?: PlacesDemo }) {
   return (
     <Card style={styles.card}>
-      <Text variant="label" accessibilityRole="header">
+      <Text variant="cardTitle" accessibilityRole="header">
         Demo for reviewers
       </Text>
       <Text variant="muted">
@@ -110,7 +112,7 @@ function LocationCard() {
   const on = location.setting !== 'off' && location.check.state !== 'askPermission';
   return (
     <Card style={styles.card}>
-      <Text variant="label" accessibilityRole="header">
+      <Text variant="cardTitle" accessibilityRole="header">
         Location check
       </Text>
       <Text variant="muted">
@@ -171,5 +173,6 @@ const styles = StyleSheet.create({
   card: { gap: space[8] },
   action: { alignItems: 'flex-start' },
   part: { gap: space[8], marginTop: space[8] },
-  partTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
+  // A part within a card: smaller and lighter than the card's title.
+  partTitle: { fontFamily: 'Inter-500', fontSize: 13, lineHeight: 18 },
 });
