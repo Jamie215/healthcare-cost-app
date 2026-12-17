@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  BY_APPOINTMENT,
   VISIT_CATEGORIES,
   VISIT_CATEGORY_KEYS,
   type VisitCategory,
@@ -40,9 +41,17 @@ export const APPOINTMENT_MAX_DAYS_AHEAD = 365;
  */
 export const APPOINTMENT_FOLLOW_UP_DAYS = 14;
 
-/** Every visit type, in the order of the visit-type list, for the "Type of visit" question. */
+/** Every visit type, in the order of the visit-type list. */
 export const ALL_VISIT_TYPES: readonly VisitTypeName[] = VISIT_CATEGORY_KEYS.flatMap(
   (c) => VISIT_CATEGORIES[c].types,
+);
+
+/**
+ * The visit types arranged by appointment (see BY_APPOINTMENT), for "Add an appointment".
+ * Saved appointments may still have any type, so earlier records stay readable.
+ */
+export const APPOINTMENT_VISIT_TYPES: readonly VisitTypeName[] = ALL_VISIT_TYPES.filter(
+  (t) => BY_APPOINTMENT[t],
 );
 
 /** The category a visit type belongs to, such as "hospital" for "Emergency Care". */
@@ -102,7 +111,9 @@ export const appointmentFormSchema = z
   .superRefine((v, ctx) => {
     const fail = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
-    if (!v.visitType || !categoryOfType(v.visitType)) fail('visitType', 'Select the type of visit');
+    if (!(APPOINTMENT_VISIT_TYPES as readonly string[]).includes(v.visitType ?? '')) {
+      fail('visitType', 'Select the type of visit');
+    }
     if (!v.place?.trim()) fail('place', 'Enter where the appointment is');
 
     const typed = v.date?.trim() ?? '';

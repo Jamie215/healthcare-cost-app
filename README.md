@@ -385,7 +385,10 @@ Carried over from the prototype so far:
 
 - **Appointments** (`src/app/(tabs)/appointments.tsx` and `src/app/appointment/`), added because a web app can't notice visits by
   itself (see [Noticing visits without geofencing](#noticing-visits-without-geofencing)). The
-  participant adds an upcoming appointment: the type of visit, where (the hospital list is
+  participant adds an upcoming appointment: the type of visit (only types arranged ahead:
+  Emergency Care and Walk-In Clinic aren't offered, while Pharmacy and home care stay because
+  vaccines, medication reviews and nurse visits are booked; `BY_APPOINTMENT` in
+  `src/data/visit-types.ts`), where (the hospital list is
   suggested, but any place can be typed), the date (today or later, up to a year ahead) and the
   time if they know it. The **Appointments** tab, a fourth tab the prototype doesn't have, lists
   the upcoming ones and has "Add appointment". Referral appointments from earlier visits ("Date

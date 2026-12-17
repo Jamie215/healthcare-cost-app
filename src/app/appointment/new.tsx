@@ -18,7 +18,7 @@ import { Text } from '@/components/text';
 import { suggestHospitals } from '@/components/visit-form';
 import {
   addDays,
-  ALL_VISIT_TYPES,
+  APPOINTMENT_VISIT_TYPES,
   APPOINTMENT_MAX_DAYS_AHEAD,
   appointmentFormSchema,
   emptyAppointmentForm,
@@ -95,7 +95,7 @@ function NewAppointment({ replaces }: { replaces?: string }) {
         name="visitType"
         label="Type of visit"
         number={1}
-        options={ALL_VISIT_TYPES}
+        options={APPOINTMENT_VISIT_TYPES}
         placeholder="Select a type"
       />
       <FormSuggestionField

@@ -60,6 +60,39 @@ export const VISIT_CATEGORY_KEYS = Object.keys(VISIT_CATEGORIES) as VisitCategor
 export type VisitTypeName = (typeof VISIT_CATEGORIES)[VisitCategory]['types'][number];
 
 /**
+ * Whether each type of visit is arranged ahead by appointment, so "Add an appointment" offers
+ * only those. Emergency care and walk-in clinics aren't booked ahead. Pharmacy and home care
+ * stay: vaccines, medication reviews and nurse visits are booked. Every type must be listed, so
+ * a new type can't be forgotten.
+ */
+export const BY_APPOINTMENT: Record<VisitTypeName, boolean> = {
+  'Emergency Care': false,
+  Hospital: true,
+  Pharmacy: true,
+  'Family Doctor': true,
+  'Walk-In Clinic': false,
+  Allergist: true,
+  Cardiologist: true,
+  'Ear, Nose & Throat (ENT) Specialist': true,
+  Gastroenterologist: true,
+  Hematologist: true,
+  Respirologist: true,
+  Surgeon: true,
+  Chiropractor: true,
+  'Massage Therapist': true,
+  'Occupational Therapist': true,
+  Physiotherapist: true,
+  'Nutrition Clinic': true,
+  'Pain Management Clinic': true,
+  'Sleep Disorder Clinic': true,
+  Herbalist: true,
+  'Home Care or Community Nurse (CCAC)': true,
+  Naturopath: true,
+  Psychologist: true,
+  'Social Worker': true,
+};
+
+/**
  * DRAFT for the study team to review: everyday words participants might search with, so
  * "GP" finds Family Doctor and "ER" finds Emergency Care. Words already in a type's name
  * ("physio", "chiro") don't need listing. A typed word matches the start of any word here.

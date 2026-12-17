@@ -1,9 +1,11 @@
 import {
   addDays,
   ALL_VISIT_TYPES,
+  APPOINTMENT_VISIT_TYPES,
   appointmentFormSchema,
   appointmentItems,
   appointmentReminder,
+  appointmentSchema,
   appointmentStatus,
   categoryOfType,
   dueAppointments,
@@ -130,6 +132,29 @@ describe('visit types', () => {
     for (const type of ALL_VISIT_TYPES) expect(categoryOfType(type)).toBeDefined();
     expect(new Set(ALL_VISIT_TYPES).size).toBe(ALL_VISIT_TYPES.length);
     expect(categoryOfType('Emergency Care')).toBe('hospital');
+  });
+});
+
+describe('visit types arranged by appointment', () => {
+  it('leaves out emergency care and walk-in clinics, and keeps every other type', () => {
+    expect(APPOINTMENT_VISIT_TYPES).not.toContain('Emergency Care');
+    expect(APPOINTMENT_VISIT_TYPES).not.toContain('Walk-In Clinic');
+    expect(APPOINTMENT_VISIT_TYPES).toHaveLength(ALL_VISIT_TYPES.length - 2);
+    expect(APPOINTMENT_VISIT_TYPES).toEqual(expect.arrayContaining(['Pharmacy', 'Hospital']));
+  });
+
+  it('does not accept a type that is not booked ahead', () => {
+    expect(errors(form({ visitType: 'Emergency Care' })).visitType).toBe(
+      'Select the type of visit',
+    );
+  });
+
+  it('still reads an earlier appointment of any type', () => {
+    expect(
+      appointmentSchema.safeParse(
+        appointment({ category: 'hospital', visitType: 'Emergency Care' }),
+      ).success,
+    ).toBe(true);
   });
 });
 
