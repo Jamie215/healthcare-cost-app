@@ -5,7 +5,7 @@ import { AppointmentsProvider } from '@/api/appointments';
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { VisitsProvider } from '@/api/visits';
 import AppointmentDetails from '@/app/appointment/[id]';
-import Appointments from '@/app/appointment/index';
+import Appointments from '@/app/(tabs)/appointments';
 import NewAppointment from '@/app/appointment/new';
 import type { Appointment } from '@/domain/appointment';
 import type { Visit } from '@/domain/visit';

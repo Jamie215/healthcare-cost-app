@@ -12,7 +12,7 @@ import { appointmentItems, upcomingAppointments } from '@/domain/appointment';
 import { colors, space } from '@/theme/tokens';
 
 /**
- * The participant's upcoming appointments, and "Add appointment". Home reminds them on the
+ * The Appointments tab: the participant's upcoming appointments, and "Add appointment". Home reminds them on the
  * day of each one. Referral appointments from earlier visits are listed too.
  */
 export default function Appointments() {
@@ -21,7 +21,10 @@ export default function Appointments() {
   const upcoming = upcomingAppointments(appointmentItems(appointments, visits), outcomes);
 
   return (
-    <Screen header={{ title: 'Your appointments', leading: 'back' }}>
+    <Screen inTabs>
+      <Text variant="title" accessibilityRole="header">
+        Your Appointments
+      </Text>
       <Text>
         Add your upcoming healthcare appointments. On the day, we&apos;ll remind you to record the
         visit and its costs.

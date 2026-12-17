@@ -206,7 +206,7 @@ export default function Home() {
               accessibilityRole="link"
               accessibilityLabel="Add or view your appointments"
               hitSlop={12}
-              onPress={() => router.push('/appointment')}
+              onPress={() => router.push('/appointments')}
               style={({ pressed }) => [styles.link, pressed && styles.pressed]}
             >
               <Text style={[styles.small, styles.linkText]}>

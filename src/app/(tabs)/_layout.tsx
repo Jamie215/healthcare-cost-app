@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/tabs';
 import { TabBar } from '@/components/tab-bar';
 import { colors } from '@/theme/tokens';
 
-/** Home, Costs and Account, with the prototype's bottom tab bar. */
+/** Home, Costs, Appointments and Account, with the prototype's bottom tab bar. */
 export default function TabsLayout() {
   return (
     <Tabs
@@ -12,6 +12,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="costs" options={{ title: 'Costs' }} />
+      <Tabs.Screen name="appointments" options={{ title: 'Appointments' }} />
       <Tabs.Screen name="account" options={{ title: 'Account' }} />
     </Tabs>
   );

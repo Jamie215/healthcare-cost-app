@@ -257,7 +257,7 @@ describe('Home: appointments', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText('Appointment today')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('link', { name: 'Add or view your appointments' }));
-    expect(router.push).toHaveBeenCalledWith('/appointment');
+    expect(router.push).toHaveBeenCalledWith('/appointments');
   });
 });
 

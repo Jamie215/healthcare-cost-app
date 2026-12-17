@@ -40,7 +40,7 @@ To add a package, use `npx expo install <package>` so its version matches the Ex
 ```
 src/
   app/            Screens (Expo Router: every file is a route)
-    (tabs)/       Home, Costs and Account, with the bottom tab bar
+    (tabs)/       Home, Costs, Appointments and Account, with the bottom tab bar
     visit/        Recording a healthcare visit
     medications/  Adding medications, refills and label photos
     intake/       The intake questionnaire (2 steps)
@@ -373,13 +373,15 @@ Carried over from the prototype so far:
     asked to answer one twice. A saved questionnaire the app can't read is left out, so Home
     may then ask for it again.
 
-- **Appointments** (`src/app/appointment/`), added because a web app can't notice visits by
+- **Appointments** (`src/app/(tabs)/appointments.tsx` and `src/app/appointment/`), added because a web app can't notice visits by
   itself (see [Noticing visits without geofencing](#noticing-visits-without-geofencing)). The
   participant adds an upcoming appointment: the type of visit, where (the hospital list is
   suggested, but any place can be typed), the date (today or later, up to a year ahead) and the
-  time if they know it. "Your appointments" lists the upcoming ones, with referral
-  appointments from earlier visits ("Date of appointment" after a referral) included
-  automatically.
+  time if they know it. The **Appointments** tab, a fourth tab the prototype doesn't have, lists
+  the upcoming ones and has "Add appointment". Referral appointments from earlier visits ("Date
+  of appointment" after a referral) are included automatically. Appointments have their own tab
+  because each tab is a complete section (its list, and a way to add to it), and Home was
+  crowded.
 
   An appointment's screen offers **Log visit**, which opens the visit form with the date (and,
   for hospital visits, the hospital) filled in, as well as **It moved to another date** and
