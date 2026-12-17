@@ -199,7 +199,7 @@ export default function Home() {
 
         <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
+            <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
               Out-of-pocket costs this Month
             </Text>
             <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
@@ -237,7 +237,7 @@ export default function Home() {
 
         <Card accessibilityLabel="Your next appointment" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
+            <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
               Next appointment
             </Text>
             <SummaryLink
@@ -292,7 +292,14 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 16 },
   glanceCard: { gap: space[12], padding: space[16] },
-  glanceHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  glanceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[12],
+  },
+  // A long title wraps rather than pushing its link off the card on narrow phones.
+  glanceTitle: { flex: 1 },
   monthText: { gap: space[4] },
   amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },
