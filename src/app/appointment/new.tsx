@@ -71,7 +71,7 @@ function NewAppointment({ replaces }: { replaces?: string }) {
       setSaveError(null);
       const saved = await addAppointment(toNewAppointment(values, replaces));
       if (replaces) await recordOutcome({ appointmentRef: replaces, outcome: 'moved' });
-      router.replace({ pathname: '/appointments/[id]', params: { id: saved.id, added: '1' } });
+      router.replace({ pathname: '/appointment/[id]', params: { id: saved.id, added: '1' } });
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save the appointment');
     }

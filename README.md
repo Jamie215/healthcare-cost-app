@@ -46,12 +46,16 @@ src/
     intake/       The intake questionnaire (2 steps)
     checkin/      The 3-month check-in questionnaire (5 steps)
     entry/        The details of one saved visit or medication (read only)
+    appointment/  Adding an appointment, and one appointment's details
   components/     Shared UI: icons, buttons, cards, tab bar, fields, screen layout, forms
   api/
     empower/      EmPOWER client interface, in-memory mock, HTTP skeleton
     visits.tsx    Loads and saves the participant's visits
     medications.tsx  Loads and saves the participant's medications
     questionnaires.tsx  Finished questionnaires, and answers so far on unfinished ones
+    appointments.tsx  Loads and saves appointments and what happened to each
+    places/       Places client (nearby health places), mock and HTTP skeleton
+    location.ts   The location check: reads the position once and finds the place
   domain/         Records, validation rules (Zod) and cost summary
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   config/         Study settings, such as the event of interest (knee replacement)
@@ -367,7 +371,7 @@ Carried over from the prototype so far:
     asked to answer one twice. A saved questionnaire the app can't read is left out, so Home
     may then ask for it again.
 
-- **Appointments** (`src/app/appointments/`), added because a web app can't notice visits by
+- **Appointments** (`src/app/appointment/`), added because a web app can't notice visits by
   itself (see [Noticing visits without geofencing](#noticing-visits-without-geofencing)). The
   participant adds an upcoming appointment: the type of visit, where (the hospital list is
   suggested, but any place can be typed), the date (today or later, up to a year ahead) and the

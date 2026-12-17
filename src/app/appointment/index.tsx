@@ -26,7 +26,7 @@ export default function Appointments() {
         Add your upcoming healthcare appointments. On the day, we&apos;ll remind you to record the
         visit and its costs.
       </Text>
-      <Button label="Add appointment" icon="add" onPress={() => router.push('/appointments/new')} />
+      <Button label="Add appointment" icon="add" onPress={() => router.push('/appointment/new')} />
 
       <View style={styles.list}>
         <Text style={styles.heading} accessibilityRole="header">

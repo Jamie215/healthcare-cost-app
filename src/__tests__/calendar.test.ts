@@ -10,7 +10,7 @@ const appointment: Appointment = {
   place: 'Riverside Physiotherapy, Unit 2; side door',
   date: '2026-12-31',
 };
-const URL = 'https://app.example.org/appointments/appointment-1';
+const URL = 'https://app.example.org/appointment/appointment-1';
 const NOW = new Date('2026-12-16T17:05:09Z');
 
 /** The file's lines, with folded lines joined back together. */

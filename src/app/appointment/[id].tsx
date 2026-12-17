@@ -111,7 +111,7 @@ export default function AppointmentDetails() {
                   label="It moved to another date"
                   variant="secondary"
                   onPress={() =>
-                    router.push({ pathname: '/appointments/new', params: { replaces: item.ref } })
+                    router.push({ pathname: '/appointment/new', params: { replaces: item.ref } })
                   }
                 />
                 <Button

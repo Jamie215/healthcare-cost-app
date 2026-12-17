@@ -15,7 +15,7 @@ import { Button } from './button';
 export function AddToCalendar({ appointment }: { appointment: Appointment }) {
   if (Platform.OS !== 'web') return null;
   const save = () => {
-    const url = `${window.location.origin}/appointments/${encodeURIComponent(appointment.id)}`;
+    const url = `${window.location.origin}/appointment/${encodeURIComponent(appointment.id)}`;
     const file = new Blob([appointmentToIcs(appointment, url)], { type: 'text/calendar' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);

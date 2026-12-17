@@ -9,7 +9,7 @@ import { Text } from './text';
 
 /** Opens the details of an appointment, whether added or from a referral. */
 export const openAppointment = (ref: string) =>
-  router.push({ pathname: '/appointments/[id]', params: { id: ref } });
+  router.push({ pathname: '/appointment/[id]', params: { id: ref } });
 
 /**
  * Opens the visit form for an appointment, with its date and place filled in. A referral only

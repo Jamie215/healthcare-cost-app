@@ -4,9 +4,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { AppointmentsProvider } from '@/api/appointments';
 import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { VisitsProvider } from '@/api/visits';
-import AppointmentDetails from '@/app/appointments/[id]';
-import Appointments from '@/app/appointments/index';
-import NewAppointment from '@/app/appointments/new';
+import AppointmentDetails from '@/app/appointment/[id]';
+import Appointments from '@/app/appointment/index';
+import NewAppointment from '@/app/appointment/new';
 import type { Appointment } from '@/domain/appointment';
 import type { Visit } from '@/domain/visit';
 
@@ -117,7 +117,7 @@ describe('Add an appointment', () => {
       time: '14:30',
     });
     expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/appointments/[id]',
+      pathname: '/appointment/[id]',
       params: { id: saved!.id, added: '1' },
     });
   });
@@ -192,7 +192,7 @@ describe('Appointment details', () => {
     await screen.findByText('Physiotherapist');
     await press('It moved to another date');
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/appointments/new',
+      pathname: '/appointment/new',
       params: { replaces: 'appointment-1' },
     });
   });
