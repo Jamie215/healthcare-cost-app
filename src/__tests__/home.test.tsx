@@ -68,6 +68,14 @@ describe('Home', () => {
     expect(screen.queryByText(/You haven't added any costs yet/)).not.toBeOnTheScreen();
   });
 
+  it('titles the At a glance cards', async () => {
+    await renderHome(createMockEmpowerClient());
+    expect(
+      await screen.findByRole('header', { name: 'Out-of-pocket costs this Month' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Next appointment' })).toBeOnTheScreen();
+  });
+
   it('greets the participant by name', async () => {
     await renderHome(createMockEmpowerClient());
     expect(await screen.findByText(/^Good (morning|afternoon|evening), Alex$/)).toBeOnTheScreen();

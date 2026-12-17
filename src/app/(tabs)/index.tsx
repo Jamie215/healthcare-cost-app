@@ -199,7 +199,9 @@ export default function Home() {
 
         <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
-            <Text style={styles.small}>Out-of-pocket costs this Month</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Out-of-pocket costs this Month
+            </Text>
             <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
           </View>
           {loading ? <ActivityIndicator color={colors.blue500} /> : null}
@@ -235,7 +237,9 @@ export default function Home() {
 
         <Card accessibilityLabel="Your next appointment" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
-            <Text style={styles.small}>Next appointment</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Next appointment
+            </Text>
             <SummaryLink
               label="Appointments"
               spoken="Add or view your appointments"
