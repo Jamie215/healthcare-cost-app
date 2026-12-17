@@ -1,17 +1,18 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme/tokens';
 
 import { Button } from './button';
+import { leaveFlow } from './leave-flow';
 import { Screen } from './screen';
 import { Text } from './text';
 
 /**
  * The prototype's confirmation pages ("Visit saved", "Medication saved", "Intake complete"):
- * the tick illustration, a short message, and a way on (Back to Home unless given).
+ * the tick illustration, a short message, and a way on ("Done" unless given), which returns to
+ * the tab the participant started from. The prototype said "Back to Home".
  */
 export function DoneScreen({
   title,
@@ -26,10 +27,7 @@ export function DoneScreen({
   children?: ReactNode;
 }) {
   return (
-    <Screen
-      header={{ title }}
-      footer={footer ?? <Button label="Back to Home" onPress={() => router.dismissTo('/')} />}
-    >
+    <Screen header={{ title }} footer={footer ?? <Button label="Done" onPress={leaveFlow} />}>
       <View style={styles.body}>
         {/* Decorative: the heading says what happened. */}
         <Image

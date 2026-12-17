@@ -252,6 +252,10 @@ Carried over from the prototype so far:
   ("$12.50", then "plus 1 cost not known: Meal") rather than joined to it, so it doesn't read
   as part of the sum. It is **read only**: EmPOWER doesn't allow participants to edit or
   delete a saved entry, so the app offers neither.
+- The saved screens ("Visit saved", "Medication saved", the questionnaires' "completed"
+  screens) say **Done** instead of the prototype's "Back to Home", and a form's ✕ works the
+  same way: both return to the tab the participant started from (Home, Costs, Appointments or
+  Account), since costs can now be added from more than one tab.
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.

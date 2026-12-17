@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { DoneScreen } from '@/components/done-screen';
+import { leaveFlow } from '@/components/leave-flow';
 import { Text } from '@/components/text';
 import { colors, space } from '@/theme/tokens';
 
@@ -17,11 +18,11 @@ export default function MedicationSaved() {
           <Button label="Add another medication" onPress={() => router.dismissTo('/medications')} />
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.dismissTo('/')}
+            onPress={leaveFlow}
             style={({ pressed }) => [styles.link, pressed && styles.pressed]}
           >
             <Text variant="button" style={styles.linkText}>
-              Back to Home
+              Done
             </Text>
           </Pressable>
         </View>
