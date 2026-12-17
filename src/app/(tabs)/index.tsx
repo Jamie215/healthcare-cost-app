@@ -11,7 +11,6 @@ import { useVisits } from '@/api/visits';
 import { AddCostButton } from '@/components/add-cost-button';
 import { AppointmentRow, logVisitFor } from '@/components/appointment-row';
 import { Card, NotificationCard } from '@/components/card';
-import { CostRow } from '@/components/cost-row';
 import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
@@ -33,8 +32,6 @@ import type { ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
 import { localToday } from '@/domain/visit';
 import { colors, space } from '@/theme/tokens';
-
-const RECENT_COUNT = 5;
 
 /** Opens the visit form for the place the participant seems to be at, dated today. */
 function logVisitAt(place: ClosestPlace) {
@@ -132,6 +129,9 @@ export default function Home() {
 
       {dueSoon.length > 0 || placeCard || location.state === 'askPermission' || due.length > 0 ? (
         <View style={styles.cards}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            To do
+          </Text>
           {dueSoon.map((a) => {
             const { title, description } = appointmentReminder(a);
             return (
@@ -189,99 +189,91 @@ export default function Home() {
       ) : null}
 
       <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Your Healthcare Costs
-          </Text>
-          <Text style={styles.small}>Track your healthcare visits and medications</Text>
-        </View>
-        <AddCostButton />
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          At a glance
+        </Text>
 
-        <View style={styles.appointments}>
-          <View style={styles.appointmentsHeader}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              Upcoming appointments
+        <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.glanceCard}>
+          <View style={styles.glanceHeader}>
+            <Text style={styles.small}>Out-of-pocket costs this Month</Text>
+            <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
+          </View>
+          {loading ? <ActivityIndicator color={colors.blue500} /> : null}
+          {error ? <Text variant="error">{error}</Text> : null}
+          {!loading && !error && entries.length === 0 ? (
+            <Text variant="muted" style={styles.small}>
+              You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
+              here.
             </Text>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Add or view your appointments"
-              hitSlop={12}
-              onPress={() => router.push('/appointments')}
-              style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-            >
-              <Text style={[styles.small, styles.linkText]}>
-                {nextAppointment ? 'View all' : 'Add'}
+          ) : null}
+          {entries.length > 0 ? (
+            <View style={styles.monthText}>
+              <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
+                {monthTotal.amount}
               </Text>
-              <Icon name="chevron" size={10} />
-            </Pressable>
+              <Text variant="muted" style={styles.small}>
+                {monthRangeLabel(now)}
+              </Text>
+            </View>
+          ) : null}
+          {entries.length > 0 && monthTotal.footnote ? (
+            <Footnote>{monthTotal.footnote}</Footnote>
+          ) : null}
+          {unreadable > 0 ? (
+            <Text variant="muted" style={styles.small}>
+              {unreadable === 1
+                ? "1 saved entry couldn't be shown in the app. It's still saved."
+                : `${unreadable} saved entries couldn't be shown in the app. They're still saved.`}{' '}
+              Please let the study team know.
+            </Text>
+          ) : null}
+        </Card>
+
+        <Card accessibilityLabel="Your next appointment" style={styles.glanceCard}>
+          <View style={styles.glanceHeader}>
+            <Text style={styles.small}>Next appointment</Text>
+            <SummaryLink
+              label="Appointments"
+              spoken="Add or view your appointments"
+              to="/appointments"
+            />
           </View>
           {nextAppointment ? (
             <AppointmentRow item={nextAppointment} />
           ) : (
             <Text variant="muted" style={styles.small}>
-              Add an upcoming appointment and we&apos;ll remind you on the day.
+              No upcoming appointments. Add one and we&apos;ll remind you on the day.
             </Text>
           )}
-        </View>
-
-        {loading ? <ActivityIndicator color={colors.blue500} /> : null}
-        {error ? <Text variant="error">{error}</Text> : null}
-        {unreadable > 0 ? (
-          <Text variant="muted">
-            {unreadable === 1
-              ? "1 saved entry couldn't be shown in the app. It's still saved."
-              : `${unreadable} saved entries couldn't be shown in the app. They're still saved.`}{' '}
-            Please let the study team know.
-          </Text>
-        ) : null}
-        {!loading && !error && entries.length === 0 ? (
-          <Text variant="muted">
-            You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
-            listed here.
-          </Text>
-        ) : null}
+        </Card>
       </View>
 
-      {entries.length > 0 ? (
-        <>
-          <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.monthCard}>
-            <View style={styles.monthRow}>
-              <View style={styles.monthText}>
-                <Text style={styles.small}>Out-of-pocket costs this Month</Text>
-                <Text style={styles.amount} accessibilityLabel={monthTotal.spoken}>
-                  {monthTotal.amount}
-                </Text>
-                <Text variant="muted" style={styles.small}>
-                  {monthRangeLabel(now)}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="View details of your costs"
-                hitSlop={12}
-                onPress={() => router.push('/costs')}
-                style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-              >
-                <Text style={[styles.small, styles.linkText]}>View details</Text>
-                <Icon name="chevron" size={10} />
-              </Pressable>
-            </View>
-            {monthTotal.footnote ? <Footnote>{monthTotal.footnote}</Footnote> : null}
-          </Card>
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              Recent Costs
-            </Text>
-            <View style={styles.rows}>
-              {entries.slice(0, RECENT_COUNT).map((e) => (
-                <CostRow key={e.id} entry={e} />
-              ))}
-            </View>
-          </View>
-        </>
-      ) : null}
+      <AddCostButton />
     </Screen>
+  );
+}
+
+/** "View costs >" at the top right of a summary card, to the tab that has the details. */
+function SummaryLink({
+  label,
+  spoken,
+  to,
+}: {
+  label: string;
+  spoken: string;
+  to: '/costs' | '/appointments';
+}) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={spoken}
+      hitSlop={12}
+      onPress={() => router.push(to)}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+    >
+      <Text style={[styles.small, styles.linkText]}>{label}</Text>
+      <Icon name="chevron" size={10} />
+    </Pressable>
   );
 }
 
@@ -291,18 +283,11 @@ const styles = StyleSheet.create({
   sectionHeader: { gap: space[8] },
   sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 16 },
-  monthCard: { gap: space[16] },
-  monthRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
-  monthText: { flex: 1, gap: space[4] },
+  glanceCard: { gap: space[12], padding: space[16] },
+  glanceHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  monthText: { gap: space[4] },
   amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },
   linkText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
-  rows: { gap: space[8] },
-  appointments: { gap: space[8] },
-  appointmentsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
 });

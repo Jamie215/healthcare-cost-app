@@ -156,7 +156,7 @@ export function createHttpEmpowerClient(
       return check(
         visitSchema,
         reply,
-        "Your visit was sent, but EmPOWER's reply wasn't understood. Check Recent Costs " +
+        "Your visit was sent, but EmPOWER's reply wasn't understood. Check the Costs tab " +
           'before saving it again.',
       );
     },

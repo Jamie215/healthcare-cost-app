@@ -15,7 +15,7 @@ export const colors = {
   success: '#008839',
   divider: '#eaeaea', // line above the tab bar
   selectedTab: 'rgba(0, 85, 134, 0.1)', // blue500 at 10%, behind the selected tab
-  iconCircle: '#e6f3fa', // circle behind the icons in Recent Costs
+  iconCircle: '#e6f3fa', // circle behind the icons in lists of costs
 } as const;
 
 export const space = { 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32 } as const;

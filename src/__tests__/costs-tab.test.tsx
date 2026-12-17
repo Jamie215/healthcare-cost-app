@@ -63,3 +63,24 @@ describe('Costs tab: adding', () => {
     expect(router.push).toHaveBeenCalledWith('/visit');
   });
 });
+
+describe('Costs tab: the list', () => {
+  it('lists each cost with a readable date, and a cost not known under the amount', async () => {
+    await renderCosts([visit]);
+    expect(
+      await screen.findByLabelText('Pharmacy, November 20, 2026, $12.50, plus 1 cost not known'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('+1 not known')).toBeOnTheScreen();
+  });
+
+  it("opens an entry's details", async () => {
+    await renderCosts([visit]);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: /^Pharmacy, November 20, 2026/ }),
+    );
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/entry/visit/[id]',
+      params: { id: 'visit-1' },
+    });
+  });
+});

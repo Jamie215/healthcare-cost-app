@@ -214,10 +214,20 @@ Carried over from the prototype so far:
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income, caregiving, assistance, living status)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
-- Home as in the prototype: greeting, questionnaire reminders, "Add a cost", Out-of-pocket costs
-  this Month and Recent Costs, with the Home / Costs / Account tab bar. It adds up only
-  entries dated this month; the prototype added up every entry.
-- Each entry in Recent Costs and on the Costs tab opens its details when pressed. This is an
+- Home is a **dashboard**, which differs from the prototype's Home. From the top:
+  - the greeting
+  - **To do**: the reminder cards (appointments, a possible visit, questionnaires)
+  - **At a glance**: "Out-of-pocket costs this Month" linking to the Costs tab, and the next
+    appointment linking to the Appointments tab
+  - **Add a cost**
+
+  The prototype's Recent Costs list moved to the Costs tab, which lists every entry. Why: each
+  tab is a complete section (its list, and a way to add to it), and Home had become crowded
+  once appointments were added. Home keeps "Add a cost" as a shortcut, because recording a cost
+  is the app's main job. The month's total adds up only entries dated this month; the prototype
+  added up every entry.
+
+- Each entry on the Costs tab opens its details when pressed. This is an
   addition: the prototype only listed entries. The details screen shows what the participant
   paid themselves (the same out-of-pocket rule as the totals), then every answer they gave,
   worded as the form asked it. A visit shows only the questions its type asks; a question
@@ -401,7 +411,7 @@ Carried over from the prototype so far:
   - **Afterwards:** "Did you go to your appointment?", for up to 14 days
     (`APPOINTMENT_FOLLOW_UP_DAYS`, a **placeholder**), until the participant logs the visit or
     answers "It didn't happen".
-  - Under "Add a cost", **Upcoming appointments** shows the next one and links to the list.
+  - Under **At a glance**, Home shows the next appointment and links to the Appointments tab.
 
   In the browser, an appointment's screen also offers **Add to calendar**. It saves a calendar
   file (`.ics`, the standard format phone calendars open), so the phone's own calendar reminds

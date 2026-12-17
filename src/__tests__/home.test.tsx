@@ -154,26 +154,6 @@ describe('Home with entries', () => {
     expect(card).not.toHaveTextContent(/\$30\.50/);
   });
 
-  it('lists recent costs with a readable date', async () => {
-    await renderHome(createMockEmpowerClient({ visits }));
-    expect(await screen.findByLabelText('Pharmacy, January 15, 2020, $12.00')).toBeOnTheScreen();
-  });
-
-  it('shows a cost not known under the amount, not joined to it', async () => {
-    const withUnknown: Visit = {
-      ...visit('3', '2020-01-10', 1250),
-      expenses: [
-        { type: 'Parking', amountCents: 1250 },
-        { type: 'Meal', amountCents: null },
-      ],
-    };
-    await renderHome(createMockEmpowerClient({ visits: [withUnknown] }));
-    expect(
-      await screen.findByLabelText('Pharmacy, January 10, 2020, $12.50, plus 1 cost not known'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('+1 not known')).toBeOnTheScreen();
-  });
-
   it("marks this month's total with an asterisk when a cost is not known", async () => {
     const withUnknown: Visit = {
       ...visit('3', localToday(), 1250),
@@ -197,21 +177,12 @@ describe('Home with entries', () => {
     expect(screen.queryByText(/\$12\.50 \+ not known/)).not.toBeOnTheScreen();
   });
 
-  it('opens the Costs tab from View details', async () => {
+  it("opens the Costs tab from this month's summary, and leaves the list of costs to it", async () => {
     await renderHome(createMockEmpowerClient({ visits }));
-    await fireEvent.press(await screen.findByRole('link', { name: 'View details of your costs' }));
+    await fireEvent.press(await screen.findByRole('link', { name: 'View all your costs' }));
     expect(router.push).toHaveBeenCalledWith('/costs');
-  });
-
-  it("opens an entry's details from Recent Costs", async () => {
-    await renderHome(createMockEmpowerClient({ visits }));
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Pharmacy, January 15, 2020, $12.00' }),
-    );
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/entry/visit/[id]',
-      params: { id: '2' },
-    });
+    expect(screen.queryByLabelText('Pharmacy, January 15, 2020, $12.00')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Recent Costs')).not.toBeOnTheScreen();
   });
 });
 
@@ -248,7 +219,7 @@ describe('Home: appointments', () => {
     expect(await client.listAppointmentOutcomes()).toMatchObject([{ outcome: 'didNotHappen' }]);
   });
 
-  it('shows the next appointment, and links to the list', async () => {
+  it('shows the next appointment, and links to the Appointments tab', async () => {
     const d = new Date();
     d.setDate(d.getDate() + 5);
     await renderHome(createMockEmpowerClient({ appointments: [appointment(localToday(d))] }));
@@ -302,7 +273,7 @@ describe('Home: location check', () => {
 
   it('is not offered where the phone has no location feature', async () => {
     await renderHome(createMockEmpowerClient(), places);
-    await screen.findByText('Upcoming appointments');
+    await screen.findByText('At a glance');
     expect(screen.queryByText(/Notice when you're at a health place/)).not.toBeOnTheScreen();
   });
 
@@ -352,7 +323,7 @@ describe('Home: location check', () => {
     setLocation('prompt');
     globalThis.localStorage.setItem('healthcare-cost-app:location-check-not-now', '1');
     await renderHome(createMockEmpowerClient(), places);
-    await screen.findByText('Upcoming appointments');
+    await screen.findByText('At a glance');
     expect(screen.queryByText(/Notice when you're at a health place/)).not.toBeOnTheScreen();
   });
 

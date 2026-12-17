@@ -81,7 +81,7 @@ export const medicationUnknownCount = (m: Medication) => (m.outOfPocketCents ===
  */
 export const medicationDate = (m: Medication) => m.startDate ?? localToday(new Date(m.createdAt));
 
-/** Visits and medications as one list, newest first, for Recent Costs and the Costs tab. */
+/** Visits and medications as one list, newest first, for the Costs tab. */
 export function costEntries(
   visits: readonly Visit[],
   medications: readonly Medication[],

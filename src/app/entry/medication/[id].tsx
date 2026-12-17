@@ -6,7 +6,7 @@ import { medicationCents, medicationUnknownItems } from '@/domain/costs';
 import { medicationDetails } from '@/domain/entry-details';
 import { medicationTitle } from '@/domain/medication';
 
-/** A saved medication, opened from Recent Costs or the Costs tab. Read only for now. */
+/** A saved medication, opened from the Costs tab. Read only. */
 export default function MedicationEntry() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { medications, loading, error } = useMedications();

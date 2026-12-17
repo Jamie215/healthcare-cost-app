@@ -9,7 +9,7 @@ import { CATEGORY_ICONS, Icon } from './icon';
 import { Text } from './text';
 
 /**
- * One entry in "Recent Costs" and the Costs tab: icon, name, date and amount. Pressing it
+ * One entry on the Costs tab: icon, name, date and amount. Pressing it
  * opens the entry's details.
  */
 export function CostRow({ entry }: { entry: CostEntry }) {
