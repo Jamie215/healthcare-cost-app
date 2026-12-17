@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { createMockEmpowerClient, EmpowerProvider } from '@/api/empower';
 import { MedicationsProvider } from '@/api/medications';
@@ -50,5 +51,15 @@ describe('Costs tab total', () => {
     const card = await screen.findByLabelText('All out-of-pocket costs');
     expect(card).toHaveTextContent(/\$12\.50/);
     expect(card).not.toHaveTextContent(/\*|Costs you didn't know/);
+  });
+});
+
+describe('Costs tab: adding', () => {
+  it('adds a cost from here too, with the same choices as Home', async () => {
+    await renderCosts([]);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a cost' }));
+    expect(screen.getByRole('button', { name: 'Medication' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Healthcare visit' }));
+    expect(router.push).toHaveBeenCalledWith('/visit');
   });
 });

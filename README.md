@@ -229,6 +229,8 @@ Carried over from the prototype so far:
 - "Add a cost" (Healthcare visit or Medication) and "Add medication" (New medication or
   Refill) ask in a sheet that slides up from the bottom of the screen, the usual pattern on
   phones. The prototype opens a list under the button, as websites on a computer do.
+  "Add a cost" is on the Costs tab as well as Home, so the tab where costs are listed can also
+  add one; the prototype's Costs screen only listed them.
 - The list of visit types has its search box at the top, and the list narrows as the
   participant types (by type, by group such as "hospital", or by everyday words such as "GP"
   or "ER"). The prototype put the box at the bottom of the screen, where a phone's keyboard

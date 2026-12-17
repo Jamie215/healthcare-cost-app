@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useMedications } from '@/api/medications';
 import { useVisits } from '@/api/visits';
+import { AddCostButton } from '@/components/add-cost-button';
 import { Card } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Footnote } from '@/components/footnote';
@@ -11,7 +12,7 @@ import { costEntries, summarizeCosts, totalAmountParts } from '@/domain/costs';
 import { colors, space } from '@/theme/tokens';
 
 /**
- * Every recorded entry and the overall total of what the participant paid themselves (costs
+ * "Add a cost", every recorded entry and the overall total of what the participant paid themselves (costs
  * paid by OHIP or insurance are left out). The prototype has no Costs screen yet; a fuller
  * view of costs over time waits on the study's choice of categories and periods (handoff 4.1).
  */
@@ -29,6 +30,7 @@ export default function Costs() {
       <Text variant="title" accessibilityRole="header">
         Your Costs
       </Text>
+      <AddCostButton />
 
       <Card accessibilityLabel="All out-of-pocket costs" style={styles.total}>
         <Text variant="muted">Out-of-pocket costs recorded</Text>

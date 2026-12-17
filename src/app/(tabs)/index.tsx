@@ -8,9 +8,8 @@ import { useMedications } from '@/api/medications';
 import { useParticipant } from '@/api/participant';
 import { useQuestionnaires } from '@/api/questionnaires';
 import { useVisits } from '@/api/visits';
-import { ActionSheet } from '@/components/action-sheet';
+import { AddCostButton } from '@/components/add-cost-button';
 import { AppointmentRow, logVisitFor } from '@/components/appointment-row';
-import { Button } from '@/components/button';
 import { Card, NotificationCard } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Footnote } from '@/components/footnote';
@@ -74,8 +73,6 @@ const QUESTIONNAIRES = [
 
 export default function Home() {
   const participant = useParticipant();
-  // "Add a cost" asks which kind, in a sheet from the bottom of the screen.
-  const [menuOpen, setMenuOpen] = useState(false);
   const visits = useVisits();
   const medications = useMedications();
   const questionnaires = useQuestionnaires();
@@ -198,28 +195,7 @@ export default function Home() {
           </Text>
           <Text style={styles.small}>Track your healthcare visits and medications</Text>
         </View>
-        <View>
-          <Button label="Add a cost" icon="add" size="compact" onPress={() => setMenuOpen(true)} />
-          <ActionSheet
-            visible={menuOpen}
-            title="Add a cost"
-            onClose={() => setMenuOpen(false)}
-            choices={[
-              {
-                label: 'Healthcare visit',
-                description: 'Hospital, doctor, specialist, pharmacy or other visit',
-                icon: 'hospital',
-                onPress: () => router.push('/visit'),
-              },
-              {
-                label: 'Medication',
-                description: 'Typed in, or from a photo of the label',
-                icon: 'medication',
-                onPress: () => router.push('/medications'),
-              },
-            ]}
-          />
-        </View>
+        <AddCostButton />
 
         <View style={styles.appointments}>
           <View style={styles.appointmentsHeader}>
