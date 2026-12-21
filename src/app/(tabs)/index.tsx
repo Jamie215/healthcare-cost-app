@@ -13,6 +13,8 @@ import { AppointmentRow, logVisitFor } from '@/components/appointment-row';
 import { Card, NotificationCard } from '@/components/card';
 import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
+import { LoadError } from '@/components/load-error';
+import { OsmCredit } from '@/components/osm-credit';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import {
@@ -27,15 +29,19 @@ import {
   thisMonthUnknownCount,
   totalAmountParts,
 } from '@/domain/costs';
+import { matchHospital } from '@/data/search';
 import { greeting, monthRangeLabel } from '@/domain/dates';
-import type { ClosestPlace } from '@/domain/places';
+import { placeAddress, type ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
 import { localToday } from '@/domain/visit';
 import { colors, fontSize, space } from '@/theme/tokens';
 
 /** Opens the visit form for the place the participant seems to be at, dated today. */
 function logVisitAt(place: ClosestPlace) {
-  const params = { date: localToday(), place: place.name };
+  // A hospital takes the hospital list's spelling when it is on the list, so the same
+  // hospital isn't saved under OpenStreetMap's name one time and the list's the next.
+  const name = place.category === 'hospital' ? matchHospital(place.name) : place.name;
+  const params = { date: localToday(), place: name };
   if (place.category) {
     router.push({
       pathname: '/visit/[category]',
@@ -46,6 +52,10 @@ function logVisitAt(place: ClosestPlace) {
     router.push({ pathname: '/visit', params });
   }
 }
+
+/** The place's name, and its address when OpenStreetMap has one: "Maple Street Pharmacy, 120 Maple Street, Northgate". */
+const placeWhere = (place: ClosestPlace) =>
+  [place.name, placeAddress(place.tags)].filter(Boolean).join(', ');
 
 const samePlace = (a: string | undefined, b: string) =>
   a !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -82,6 +92,11 @@ export default function Home() {
   const unreadable = visits.unreadable + medications.unreadable;
   const loading = visits.loading || medications.loading;
   const error = visits.error ?? medications.error;
+  // Download again only the lists that failed.
+  const retry = () => {
+    if (visits.error) visits.reload();
+    if (medications.error) medications.reload();
+  };
   const now = new Date();
   const monthTotal = totalAmountParts(
     thisMonthCents(entries, now),
@@ -134,6 +149,7 @@ export default function Home() {
       {dueSoon.length > 0 ||
       placeCard ||
       location.check.state === 'askPermission' ||
+      questionnaires.error ||
       due.length > 0 ? (
         <View style={styles.cards}>
           <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -160,13 +176,23 @@ export default function Home() {
           {placeCard ? (
             <NotificationCard
               title="Possible healthcare visit"
-              description={`You seem to be at ${placeCard.name}. If you have a visit or buy something here today, record it and its costs.`}
+              description={`You seem to be at ${placeWhere(placeCard)}. If you have a visit or buy something here today, record it and its costs.`}
               actionLabel="Log visit"
               onPress={() => logVisitAt(placeCard)}
               secondary={{
                 label: 'Not a visit',
                 onPress: () => setNotAVisit((names) => [...names, placeCard.name]),
               }}
+              credit={<OsmCredit />}
+            />
+          ) : null}
+          {/* Without the list, Home can't tell which questionnaires are due, so it asks for
+              none; say why, so a due questionnaire isn't silently missed. */}
+          {questionnaires.error ? (
+            <LoadError
+              message={`Couldn't check which questionnaires are due. ${questionnaires.error}`}
+              onRetry={questionnaires.reload}
+              retrying={questionnaires.loading}
             />
           ) : null}
           {due.map((q) => {
@@ -210,7 +236,7 @@ export default function Home() {
             <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
           </View>
           {loading ? <ActivityIndicator color={colors.blue500} /> : null}
-          {error ? <Text variant="error">{error}</Text> : null}
+          {error ? <LoadError message={error} onRetry={retry} retrying={loading} /> : null}
           {!loading && !error && entries.length === 0 ? (
             <Text variant="muted" style={styles.small}>
               You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
@@ -251,7 +277,14 @@ export default function Home() {
               to="/appointments"
             />
           </View>
-          {nextAppointment ? (
+          {/* If appointments didn't load, say so, rather than "No upcoming appointments". */}
+          {appointments.error ? (
+            <LoadError
+              message={appointments.error}
+              onRetry={appointments.reload}
+              retrying={appointments.loading}
+            />
+          ) : nextAppointment ? (
             <AppointmentRow item={nextAppointment} plain />
           ) : (
             <Text variant="muted" style={styles.small}>

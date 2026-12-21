@@ -104,11 +104,6 @@ export function createMockEmpowerClient(options: Options = {}): MockEmpowerClien
       visits = [...visits, saved];
       return saved;
     },
-    async deleteVisit(id: string) {
-      await wait();
-      requireSession();
-      visits = visits.filter((v) => v.id !== id);
-    },
     async listMedications() {
       await wait();
       requireSession();
@@ -128,11 +123,6 @@ export function createMockEmpowerClient(options: Options = {}): MockEmpowerClien
       };
       medications = [...medications, saved];
       return saved;
-    },
-    async deleteMedication(id: string) {
-      await wait();
-      requireSession();
-      medications = medications.filter((m) => m.id !== id);
     },
     async listQuestionnaires() {
       await wait();

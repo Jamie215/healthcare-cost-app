@@ -4,10 +4,37 @@ import type { PlacesClient } from './types';
 
 /** The kinds of fictional place a reviewer can pretend to be at. */
 export const DEMO_PLACES = {
-  pharmacy: { name: 'Maple Street Pharmacy', tags: { amenity: 'pharmacy' } },
+  // Fictional addresses, in OpenStreetMap's address labels. The physiotherapist has none, as
+  // many small clinics in OpenStreetMap don't.
+  pharmacy: {
+    name: 'Maple Street Pharmacy',
+    tags: {
+      amenity: 'pharmacy',
+      'addr:housenumber': '120',
+      'addr:street': 'Maple Street',
+      'addr:city': 'Northgate',
+    },
+  },
   physio: { name: 'Riverside Physiotherapy', tags: { healthcare: 'physiotherapist' } },
-  clinic: { name: 'Lakeside Walk-In Clinic', tags: { amenity: 'clinic', healthcare: 'clinic' } },
-  hospital: { name: 'Northgate Community Hospital', tags: { amenity: 'hospital' } },
+  clinic: {
+    name: 'Lakeside Walk-In Clinic',
+    tags: {
+      amenity: 'clinic',
+      healthcare: 'clinic',
+      'addr:housenumber': '45',
+      'addr:street': 'Lakeshore Road',
+      'addr:city': 'Northgate',
+    },
+  },
+  hospital: {
+    name: 'Northgate Community Hospital',
+    tags: {
+      amenity: 'hospital',
+      'addr:housenumber': '900',
+      'addr:street': 'Hospital Drive',
+      'addr:city': 'Northgate',
+    },
+  },
 } as const satisfies Record<string, { name: string; tags: PlaceTags }>;
 
 export type DemoPlaceKind = keyof typeof DEMO_PLACES;

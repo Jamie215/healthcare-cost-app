@@ -11,6 +11,14 @@ import type { VisitCategory, VisitTypeName } from '@/data/visit-types';
  * which type of visit each one suggests.
  */
 
+/**
+ * The credit OpenStreetMap's licence (the Open Database License, ODbL) asks for wherever its
+ * data is shown, since the place names come from it: "© OpenStreetMap", linked to its
+ * copyright page (`OsmCredit` in src/components shows both).
+ */
+export const OSM_CREDIT = '© OpenStreetMap';
+export const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+
 /** OpenStreetMap labels, as key=value pairs. */
 export const placeTagsSchema = z.record(z.string(), z.string());
 
@@ -98,6 +106,19 @@ export function placeVisit(tags: PlaceTags): PlaceVisit | null {
     return { category: 'primary' };
   }
   return {};
+}
+
+/**
+ * A short address from a place's OpenStreetMap address labels, such as "800 Commissioners Rd
+ * E, London", to help the participant recognise the place. Null when OpenStreetMap has no
+ * street for it, which is common for smaller clinics.
+ */
+export function placeAddress(tags: PlaceTags): string | null {
+  const street = tags['addr:street']?.trim();
+  if (!street) return null;
+  const number = tags['addr:housenumber']?.trim();
+  const city = tags['addr:city']?.trim();
+  return [number ? `${number} ${street}` : street, city].filter(Boolean).join(', ');
 }
 
 const EARTH_RADIUS_METRES = 6_371_000;

@@ -14,6 +14,11 @@ import type { Questionnaire } from '@/domain/questionnaire';
 import { localToday, type Visit } from '@/domain/visit';
 
 jest.mock('expo-router', () => ({
+  // Links render as text with the link's address, so tests can check where they go.
+  Link: ({ children, ...props }: { children: React.ReactNode }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text {...props}>{children}</Text>;
+  },
   router: { push: jest.fn(), back: jest.fn() },
   useIsFocused: () => true,
 }));
@@ -153,6 +158,35 @@ describe('Home', () => {
     await renderHome(client);
     await screen.findByText(/You haven't added any costs yet/);
     expect(screen.queryByRole('button', { name: 'Start questionnaire' })).not.toBeOnTheScreen();
+    expect(screen.getByText(/Couldn't check which questionnaires are due/)).toBeOnTheScreen();
+  });
+
+  it('loads the costs again after Try again', async () => {
+    const mock = createMockEmpowerClient();
+    const listVisits = jest
+      .fn<ReturnType<EmpowerClient['listVisits']>, []>()
+      .mockRejectedValueOnce(new Error('Could not reach EmPOWER'))
+      .mockImplementation(() => mock.listVisits());
+    await renderHome({ ...mock, listVisits });
+    await screen.findByText('Could not reach EmPOWER');
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/You haven't added any costs yet/)).toBeOnTheScreen();
+    expect(screen.queryByText('Could not reach EmPOWER')).not.toBeOnTheScreen();
+    expect(listVisits).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when appointments could not be loaded, instead of "No upcoming appointments"', async () => {
+    const mock = createMockEmpowerClient();
+    const listAppointments = jest
+      .fn<ReturnType<EmpowerClient['listAppointments']>, []>()
+      .mockRejectedValueOnce(new Error('Could not reach EmPOWER'))
+      .mockImplementation(() => mock.listAppointments());
+    await renderHome({ ...mock, listAppointments });
+    const card = await screen.findByLabelText('Your next appointment');
+    await waitFor(() => expect(card).toHaveTextContent(/Could not reach EmPOWER/));
+    expect(card).not.toHaveTextContent(/No upcoming appointments/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(card).toHaveTextContent(/No upcoming appointments/));
   });
 });
 
@@ -322,6 +356,11 @@ describe('Home: location check', () => {
     setLocation('granted');
     await renderHome(createMockEmpowerClient(), places);
     expect(await screen.findByText(/You seem to be at Maple Street Pharmacy/)).toBeOnTheScreen();
+    // The place's name comes from OpenStreetMap, whose licence asks for a credit.
+    const credit = screen.getByRole('link', { name: '© OpenStreetMap' });
+    expect(credit).toHaveProp('href', 'https://www.openstreetmap.org/copyright');
+    // A new tab on the web, so the app stays open.
+    expect(credit).toHaveProp('target', '_blank');
     await fireEvent.press(screen.getByRole('button', { name: 'Log visit' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',
@@ -330,6 +369,56 @@ describe('Home: location check', () => {
         type: 'Pharmacy',
         date: localToday(),
         place: 'Maple Street Pharmacy',
+      },
+    });
+  });
+
+  it("shows the place's address when OpenStreetMap has one", async () => {
+    setLocation('granted');
+    const withAddress: PlacesClient = {
+      findNearby: async () => [
+        {
+          name: 'Maple Street Pharmacy',
+          lat: 45.00018,
+          lng: -80,
+          tags: {
+            amenity: 'pharmacy',
+            'addr:housenumber': '120',
+            'addr:street': 'Maple Street',
+            'addr:city': 'Northgate',
+          },
+        },
+      ],
+    };
+    await renderHome(createMockEmpowerClient(), withAddress);
+    expect(
+      await screen.findByText(
+        /You seem to be at Maple Street Pharmacy, 120 Maple Street, Northgate\./,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("fills in a hospital under the hospital list's name", async () => {
+    setLocation('granted');
+    const atHospital: PlacesClient = {
+      findNearby: async () => [
+        {
+          name: 'Hospital for Sick Children',
+          lat: 45.00018,
+          lng: -80,
+          tags: { amenity: 'hospital' },
+        },
+      ],
+    };
+    await renderHome(createMockEmpowerClient(), atHospital);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Log visit' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/visit/[category]',
+      params: {
+        category: 'hospital',
+        type: '',
+        date: localToday(),
+        place: 'The Hospital for Sick Children',
       },
     });
   });

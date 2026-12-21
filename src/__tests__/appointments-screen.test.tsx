@@ -57,6 +57,19 @@ async function renderScreen(element: React.ReactElement, client: EmpowerClient) 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Your appointments', () => {
+  it('shows the error with Try again, and the list after it is pressed', async () => {
+    const mock = createMockEmpowerClient({ appointments: [appointment] });
+    const listAppointmentOutcomes = jest
+      .fn<ReturnType<EmpowerClient['listAppointmentOutcomes']>, []>()
+      .mockRejectedValueOnce(new Error('Could not reach EmPOWER'))
+      .mockImplementation(() => mock.listAppointmentOutcomes());
+    await renderScreen(<Appointments />, { ...mock, listAppointmentOutcomes });
+    await screen.findByText('Could not reach EmPOWER');
+    await press('Try again');
+    expect(await screen.findByText('Riverside Physiotherapy')).toBeOnTheScreen();
+    expect(screen.queryByText('Could not reach EmPOWER')).not.toBeOnTheScreen();
+  });
+
   it('lists upcoming appointments, including referrals, soonest first', async () => {
     const client = createMockEmpowerClient({
       appointments: [appointment, { ...appointment, id: 'past', date: '2026-12-01' }],

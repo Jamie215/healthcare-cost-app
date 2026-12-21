@@ -21,8 +21,8 @@ describe('HTTP EmPOWER client', () => {
   });
 
   it('works with an API URL that has no path', async () => {
-    await createHttpEmpowerClient('https://example.org').deleteVisit('a/b');
-    expect(requestedUrl()).toBe('https://example.org/visits/a%2Fb');
+    await createHttpEmpowerClient('https://example.org').listVisits();
+    expect(requestedUrl()).toBe('https://example.org/visits');
   });
 });
 

@@ -1,7 +1,9 @@
+import { matchHospital } from '@/data/search';
 import {
   closestPlace,
   distanceMetres,
   isHealthPlace,
+  placeAddress,
   placeVisit,
   type NearbyPlace,
 } from '@/domain/places';
@@ -80,5 +82,53 @@ describe('the place the participant seems to be at', () => {
   it('finds nothing when the position is less accurate than the radius', () => {
     expect(closestPlace({ ...here, accuracyMetres: 1500 }, [physio])).toBeNull();
     expect(closestPlace({ ...here, accuracyMetres: NaN }, [physio])).toBeNull();
+  });
+});
+
+describe("matching OpenStreetMap's hospital names to the hospital list", () => {
+  it.each([
+    // The same name, written differently.
+    ['Toronto General Hospital', 'Toronto General Hospital'],
+    ['toronto general hospital', 'Toronto General Hospital'],
+    ['Hospital for Sick Children', 'The Hospital for Sick Children'],
+    ['The Ottawa Hospital - General Campus', 'The Ottawa Hospital – General Campus'],
+    ['Hopital Montfort', 'Hôpital Montfort'],
+    // Two or more words found in exactly one hospital's name.
+    ['University Hospital', 'University Hospital – London Health Sciences Centre'],
+  ])('%s → %s', (osmName, listName) => {
+    expect(matchHospital(osmName)).toBe(listName);
+  });
+
+  it.each([
+    // Not on the list.
+    'Northgate Community Hospital',
+    // Contains a listed name ("Victoria Hospital", London), but is another hospital.
+    'Royal Victoria Hospital',
+    // In several hospitals' names, so it could be any of them.
+    "Children's Hospital",
+    // One word is too little to go on.
+    'Hospital',
+    '',
+  ])('keeps "%s" as OpenStreetMap names it', (osmName) => {
+    expect(matchHospital(osmName)).toBe(osmName);
+  });
+});
+
+describe('the address shown for a place', () => {
+  it.each([
+    [
+      { 'addr:housenumber': '120', 'addr:street': 'Maple Street', 'addr:city': 'Northgate' },
+      '120 Maple Street, Northgate',
+    ],
+    [{ 'addr:street': 'Maple Street', 'addr:city': 'Northgate' }, 'Maple Street, Northgate'],
+    [{ 'addr:housenumber': '120', 'addr:street': 'Maple Street' }, '120 Maple Street'],
+  ])('%j → %s', (tags, address) => {
+    expect(placeAddress({ amenity: 'pharmacy', ...tags })).toBe(address);
+  });
+
+  it('shows none without a street, since a number or town alone says little', () => {
+    expect(placeAddress({ amenity: 'pharmacy' })).toBeNull();
+    expect(placeAddress({ 'addr:housenumber': '120', 'addr:city': 'Northgate' })).toBeNull();
+    expect(placeAddress({ 'addr:street': '  ' })).toBeNull();
   });
 });

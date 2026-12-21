@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { createMockEmpowerClient, EmpowerProvider } from '@/api/empower';
+import { createMockEmpowerClient, EmpowerProvider, type EmpowerClient } from '@/api/empower';
 import { MedicationsProvider } from '@/api/medications';
 import { VisitsProvider } from '@/api/visits';
 import Costs from '@/app/(tabs)/costs';
@@ -114,5 +114,28 @@ describe('Costs tab: layout', () => {
     const card = await screen.findByLabelText('Your out-of-pocket costs');
     expect(card).toHaveTextContent(/Costs covered by OHIP or insurance aren't included/);
     expect(card).toHaveTextContent(/All recorded/);
+  });
+});
+
+describe('Costs tab: loading', () => {
+  it('shows the error with Try again, and loads the costs after it is pressed', async () => {
+    const mock = createMockEmpowerClient({ visits: [visit] });
+    const listMedications = jest
+      .fn<ReturnType<EmpowerClient['listMedications']>, []>()
+      .mockRejectedValueOnce(new Error('Could not reach EmPOWER'))
+      .mockImplementation(() => mock.listMedications());
+    await render(
+      <EmpowerProvider client={{ ...mock, listMedications }}>
+        <VisitsProvider>
+          <MedicationsProvider>
+            <Costs />
+          </MedicationsProvider>
+        </VisitsProvider>
+      </EmpowerProvider>,
+    );
+    await screen.findByText('Could not reach EmPOWER');
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText('Your out-of-pocket costs')).toBeOnTheScreen();
+    expect(screen.queryByText('Could not reach EmPOWER')).not.toBeOnTheScreen();
   });
 });

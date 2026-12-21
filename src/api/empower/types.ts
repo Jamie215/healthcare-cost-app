@@ -24,22 +24,23 @@ export interface EmpowerClient {
   signIn(credentials: SignInCredentials): Promise<Session>;
   signOut(): Promise<void>;
 
+  /*
+   * There is no update or delete for any record: EmPOWER doesn't let participants change or
+   * remove what they saved, so the app offers neither.
+   */
   listVisits(): Promise<VisitList>;
   createVisit(visit: NewVisit): Promise<Visit>;
-  deleteVisit(id: string): Promise<void>;
 
   listMedications(): Promise<MedicationList>;
   createMedication(medication: NewMedication): Promise<Medication>;
-  deleteMedication(id: string): Promise<void>;
 
   /** Finished questionnaires (intake and check-ins), so Home knows which are still due. */
   listQuestionnaires(): Promise<Questionnaire[]>;
   submitQuestionnaire(questionnaire: NewQuestionnaire): Promise<Questionnaire>;
 
   /**
-   * Appointments the participant added. There is no update or delete: EmPOWER doesn't let
-   * participants change what they saved, so what happened to an appointment is saved as an
-   * outcome record instead.
+   * Appointments the participant added. What happened to an appointment is saved as an
+   * outcome record, since the appointment itself can't be changed.
    */
   listAppointments(): Promise<AppointmentList>;
   createAppointment(appointment: NewAppointment): Promise<Appointment>;

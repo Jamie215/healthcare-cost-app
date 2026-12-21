@@ -21,7 +21,9 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "themeColor": "#005586",
+      "description": "Record healthcare visits, medications and their costs for the study."
     },
     "plugins": [
       "expo-router",

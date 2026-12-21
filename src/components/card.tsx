@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -28,6 +28,8 @@ type NotificationCardProps = {
   onPress: () => void;
   /** A second, quieter answer, such as "It didn't happen" beside "Record visit costs". */
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
+  /** Where the card's information comes from, in small text under the buttons. */
+  credit?: ReactNode;
 };
 
 /**
@@ -40,6 +42,7 @@ export function NotificationCard({
   actionLabel,
   onPress,
   secondary,
+  credit,
 }: NotificationCardProps) {
   return (
     <View style={[styles.card, styles.notice]}>
@@ -47,7 +50,23 @@ export function NotificationCard({
         {title}
       </Text>
       <Text style={styles.noticeDescription}>{description}</Text>
-      <View style={styles.noticeActions}>
+      {secondary ? (
+        // Two answers: two buttons of the same size side by side, the main answer filled. Both
+        // are full-size buttons, easier to see and tap than the text link this replaced.
+        <View style={styles.twoActions}>
+          <View style={styles.half}>
+            <Button label={actionLabel} onPress={onPress} />
+          </View>
+          <View style={styles.half}>
+            <Button
+              label={secondary.label}
+              onPress={secondary.onPress}
+              variant="secondary"
+              disabled={secondary.disabled}
+            />
+          </View>
+        </View>
+      ) : (
         <Button
           label={actionLabel}
           onPress={onPress}
@@ -56,19 +75,12 @@ export function NotificationCard({
           icon="chevron"
           iconPosition="end"
         />
-        {secondary ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: secondary.disabled }}
-            disabled={secondary.disabled}
-            hitSlop={8}
-            onPress={secondary.onPress}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-          >
-            <Text style={styles.secondaryText}>{secondary.label}</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      )}
+      {credit ? (
+        <Text variant="muted" style={styles.credit}>
+          {credit}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -84,13 +96,8 @@ const styles = StyleSheet.create({
   notice: { borderRadius: radius.noticeCard },
   noticeTitle: { fontFamily: 'Inter-600', lineHeight: 22, marginBottom: space[12] },
   noticeDescription: { lineHeight: 22, marginBottom: space[20] },
-  noticeActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space[16],
-  },
-  secondary: { minHeight: 44, justifyContent: 'center' },
-  secondaryText: { color: colors.blue500, textDecorationLine: 'underline' },
-  pressed: { opacity: 0.6 },
+  twoActions: { flexDirection: 'row', gap: space[12] },
+  // Equal halves; a long label wraps inside its button rather than squeezing the other.
+  half: { flex: 1 },
+  credit: { fontSize: 14, lineHeight: 20, marginTop: space[16] },
 });

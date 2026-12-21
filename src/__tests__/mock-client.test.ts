@@ -46,11 +46,9 @@ describe('mock EmPOWER client', () => {
       '2026-11-03',
       '2026-10-01',
     ]);
-    await client.deleteVisit(saved.id);
-    expect((await client.listVisits()).visits).toHaveLength(1);
   });
 
-  it('saves, lists and deletes medications', async () => {
+  it('saves and lists medications', async () => {
     const client = createMockEmpowerClient();
     const saved = await client.createMedication({
       name: 'Aspirin',
@@ -63,8 +61,6 @@ describe('mock EmPOWER client', () => {
       source: 'typed',
     });
     expect((await client.listMedications()).medications).toEqual([saved]);
-    await client.deleteMedication(saved.id);
-    expect((await client.listMedications()).medications).toEqual([]);
   });
 
   it('saves and lists questionnaires', async () => {

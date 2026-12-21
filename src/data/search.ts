@@ -41,6 +41,31 @@ export function searchHospitals(query: string, limit = 6): Hospital[] {
     .map((h) => h.hospital);
 }
 
+/** A name without a leading "the", so "The Ottawa Hospital" matches "Ottawa Hospital". */
+const withoutThe = (normalized: string) => normalized.replace(/^the /, '');
+
+/**
+ * The hospital list's name for a place OpenStreetMap names, so the same hospital isn't saved
+ * under two spellings (the study's analysis groups visits by hospital). Returns the list's name
+ * when the place is clearly one of its hospitals, and otherwise OpenStreetMap's name unchanged.
+ *
+ * Careful by design, since a wrong hospital is worse than a second spelling:
+ * - the same name, ignoring case, accents, punctuation and a leading "the", or
+ * - a name of two or more words found, as whole words, in exactly one hospital's name
+ *   ("University Hospital" is "University Hospital – London Health Sciences Centre").
+ * Not the other way round: "Royal Victoria Hospital" in Barrie contains "Victoria Hospital",
+ * a different hospital in London. Aliases aren't used: they are search words, not names.
+ */
+export function matchHospital(placeName: string): string {
+  const name = withoutThe(normalize(placeName));
+  if (!name) return placeName;
+  const exact = HOSPITAL_INDEX.find((h) => withoutThe(h.name) === name);
+  if (exact) return exact.hospital.name;
+  if (name.split(' ').length < 2) return placeName;
+  const within = HOSPITAL_INDEX.filter((h) => ` ${h.name} `.includes(` ${name} `));
+  return within.length === 1 ? within[0]!.hospital.name : placeName;
+}
+
 /** Filters medication suggestions by brand or generic name. Empty query returns all. */
 export function searchMedications(query: string): string[] {
   const q = normalize(query);

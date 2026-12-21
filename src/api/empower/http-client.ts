@@ -160,9 +160,6 @@ export function createHttpEmpowerClient(
           'before saving it again.',
       );
     },
-    async deleteVisit(id: string) {
-      await send(`/visits/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    },
     async listMedications(): Promise<MedicationList> {
       const reply = await send('/medications');
       const { records, unreadable } = checkList(medicationSchema, reply, 'medication');
@@ -179,9 +176,6 @@ export function createHttpEmpowerClient(
         "Your medication was sent, but EmPOWER's reply wasn't understood. Check your " +
           'medications before saving it again.',
       );
-    },
-    async deleteMedication(id: string) {
-      await send(`/medications/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
     async listQuestionnaires(): Promise<Questionnaire[]> {
       const reply = await send('/questionnaires');

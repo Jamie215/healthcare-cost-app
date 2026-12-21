@@ -20,6 +20,8 @@ type AppointmentsState = {
   error: string | null;
   addAppointment: (appointment: NewAppointment) => Promise<Appointment>;
   recordOutcome: (outcome: NewAppointmentOutcome) => Promise<AppointmentOutcome>;
+  /** Downloads whichever list failed to load (appointments or outcomes) again. */
+  reload: () => void;
 };
 
 const AppointmentsContext = createContext<AppointmentsState | null>(null);
@@ -42,6 +44,14 @@ export function AppointmentsProvider({ children }: { children: ReactNode }) {
   const outcomes = useRecordList(loadOutcomes, 'Could not load your appointments');
   const addAppointmentRecord = appointments.add;
   const addOutcomeRecord = outcomes.add;
+  const appointmentsError = appointments.error;
+  const outcomesError = outcomes.error;
+  const reloadAppointments = appointments.reload;
+  const reloadOutcomes = outcomes.reload;
+  const reload = useCallback(() => {
+    if (appointmentsError) reloadAppointments();
+    if (outcomesError) reloadOutcomes();
+  }, [appointmentsError, outcomesError, reloadAppointments, reloadOutcomes]);
 
   const addAppointment = useCallback(
     async (appointment: NewAppointment) => {
@@ -70,6 +80,7 @@ export function AppointmentsProvider({ children }: { children: ReactNode }) {
         error: appointments.error ?? outcomes.error,
         addAppointment,
         recordOutcome,
+        reload,
       }}
     >
       {children}

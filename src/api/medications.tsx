@@ -12,6 +12,8 @@ type MedicationsState = {
   loading: boolean;
   error: string | null;
   addMedication: (medication: NewMedication) => Promise<Medication>;
+  /** Downloads the list again, after it failed to load. */
+  reload: () => void;
 };
 
 const MedicationsContext = createContext<MedicationsState | null>(null);
@@ -24,7 +26,7 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
     return { records: medications, unreadable };
   }, [client]);
   // Newest first: a new medication goes to the top of the list.
-  const { records, unreadable, loading, error, add } = useRecordList(
+  const { records, unreadable, loading, error, add, reload } = useRecordList(
     load,
     'Could not load your medications',
   );
@@ -40,7 +42,7 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
 
   return (
     <MedicationsContext.Provider
-      value={{ medications: records, unreadable, loading, error, addMedication }}
+      value={{ medications: records, unreadable, loading, error, addMedication, reload }}
     >
       {children}
     </MedicationsContext.Provider>
