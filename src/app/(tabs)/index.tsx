@@ -31,7 +31,7 @@ import {
 } from '@/domain/costs';
 import { matchHospital } from '@/data/search';
 import { greeting, monthRangeLabel } from '@/domain/dates';
-import type { ClosestPlace } from '@/domain/places';
+import { placeAddress, type ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
 import { localToday } from '@/domain/visit';
 import { colors, fontSize, space } from '@/theme/tokens';
@@ -52,6 +52,10 @@ function logVisitAt(place: ClosestPlace) {
     router.push({ pathname: '/visit', params });
   }
 }
+
+/** The place's name, and its address when OpenStreetMap has one: "Maple Street Pharmacy, 120 Maple Street, Northgate". */
+const placeWhere = (place: ClosestPlace) =>
+  [place.name, placeAddress(place.tags)].filter(Boolean).join(', ');
 
 const samePlace = (a: string | undefined, b: string) =>
   a !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -172,7 +176,7 @@ export default function Home() {
           {placeCard ? (
             <NotificationCard
               title="Possible healthcare visit"
-              description={`You seem to be at ${placeCard.name}. If you have a visit or buy something here today, record it and its costs.`}
+              description={`You seem to be at ${placeWhere(placeCard)}. If you have a visit or buy something here today, record it and its costs.`}
               actionLabel="Log visit"
               onPress={() => logVisitAt(placeCard)}
               secondary={{

@@ -201,9 +201,13 @@ How it works:
 4. The app picks the closest health place within 100 m (`NEARBY_RADIUS_METRES` in
    `src/config/study.ts`, a **placeholder**). Pharmacies and clinics often sit side by side, so
    the radius is small, and a position less accurate than the radius matches nothing.
-5. Home shows "Possible healthcare visit: You seem to be at …", with **Log visit** and **Not a
-   visit** (hidden for that place until the app is closed). If today's appointment is at the
-   same place, only the appointment's card shows.
+5. Home shows "Possible healthcare visit: You seem to be at …", with the place's address when
+   OpenStreetMap has one ("Maple Street Pharmacy, 120 Maple Street, Northgate"; `placeAddress`
+   in `src/domain/places.ts`), then **Log visit** and **Not a visit** (hidden for that place
+   until the app is closed). If today's appointment is at the same place, only the
+   appointment's card shows. The address and the two buttons side by side follow the
+   prototype's "Detected visits" card; its map isn't shown yet (see
+   [Still to build](#still-to-build)).
 
 Log visit opens the visit form for the place's type, dated today, with the place filled in as
 the hospital's name on hospital visits. When OpenStreetMap's name is clearly one of the 51
@@ -503,6 +507,12 @@ Carried over from the prototype so far:
     didn't happen**, until the participant answers.
   - Under **At a glance**, Home shows the next appointment and links to the Appointments tab.
 
+  Every Home card that asks for one of two answers (these, the possible visit, and the location
+  offer) shows them as two buttons of the same size side by side, the main answer filled, as
+  on the prototype's "Detected visits" card. Earlier the second answer was an underlined link;
+  a full button is easier to see and to tap. A label too long for its half wraps onto two
+  lines inside its button.
+
   In the browser, an appointment's screen also offers **Add to calendar**. It saves a calendar
   file (`.ics`, the standard format phone calendars open), so the phone's own calendar reminds
   the participant: an hour before, or at 9 AM for an appointment with no time. No server is
@@ -538,6 +548,12 @@ Planned next steps (from the code review of December 2026, not started yet):
     no server to run and simpler consent wording, but the list can be up to a month out of date
     and only covers the area downloaded. The choice changes the consent wording and the
     [Location check](#location-check) sections.
+  - **A map on the possible-visit card**, as on the prototype's "Detected visits" card. Map
+    pictures are made of tiles downloaded for the area shown, so fetching them from a map
+    provider would tell it roughly where the participant is, and their internet address. That
+    would undo the privacy design, so the map must come from the study: either a small map
+    picture sent by the places server with each place, or map tiles for Ontario hosted by the
+    study. Which one depends on how the location check finds places (above).
   - **Large hospitals.** The app matches a place within 100 m of its centre point, but a hospital
     campus can be several hundred metres across, and indoors a phone's position is often less
     accurate than 100 m. So hospitals, the most expensive visits, are the places least likely

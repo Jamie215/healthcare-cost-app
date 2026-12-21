@@ -3,6 +3,7 @@ import {
   closestPlace,
   distanceMetres,
   isHealthPlace,
+  placeAddress,
   placeVisit,
   type NearbyPlace,
 } from '@/domain/places';
@@ -110,5 +111,24 @@ describe("matching OpenStreetMap's hospital names to the hospital list", () => {
     '',
   ])('keeps "%s" as OpenStreetMap names it', (osmName) => {
     expect(matchHospital(osmName)).toBe(osmName);
+  });
+});
+
+describe('the address shown for a place', () => {
+  it.each([
+    [
+      { 'addr:housenumber': '120', 'addr:street': 'Maple Street', 'addr:city': 'Northgate' },
+      '120 Maple Street, Northgate',
+    ],
+    [{ 'addr:street': 'Maple Street', 'addr:city': 'Northgate' }, 'Maple Street, Northgate'],
+    [{ 'addr:housenumber': '120', 'addr:street': 'Maple Street' }, '120 Maple Street'],
+  ])('%j → %s', (tags, address) => {
+    expect(placeAddress({ amenity: 'pharmacy', ...tags })).toBe(address);
+  });
+
+  it('shows none without a street, since a number or town alone says little', () => {
+    expect(placeAddress({ amenity: 'pharmacy' })).toBeNull();
+    expect(placeAddress({ 'addr:housenumber': '120', 'addr:city': 'Northgate' })).toBeNull();
+    expect(placeAddress({ 'addr:street': '  ' })).toBeNull();
   });
 });

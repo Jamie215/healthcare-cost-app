@@ -108,6 +108,19 @@ export function placeVisit(tags: PlaceTags): PlaceVisit | null {
   return {};
 }
 
+/**
+ * A short address from a place's OpenStreetMap address labels, such as "800 Commissioners Rd
+ * E, London", to help the participant recognise the place. Null when OpenStreetMap has no
+ * street for it, which is common for smaller clinics.
+ */
+export function placeAddress(tags: PlaceTags): string | null {
+  const street = tags['addr:street']?.trim();
+  if (!street) return null;
+  const number = tags['addr:housenumber']?.trim();
+  const city = tags['addr:city']?.trim();
+  return [number ? `${number} ${street}` : street, city].filter(Boolean).join(', ');
+}
+
 const EARTH_RADIUS_METRES = 6_371_000;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 

@@ -373,6 +373,31 @@ describe('Home: location check', () => {
     });
   });
 
+  it("shows the place's address when OpenStreetMap has one", async () => {
+    setLocation('granted');
+    const withAddress: PlacesClient = {
+      findNearby: async () => [
+        {
+          name: 'Maple Street Pharmacy',
+          lat: 45.00018,
+          lng: -80,
+          tags: {
+            amenity: 'pharmacy',
+            'addr:housenumber': '120',
+            'addr:street': 'Maple Street',
+            'addr:city': 'Northgate',
+          },
+        },
+      ],
+    };
+    await renderHome(createMockEmpowerClient(), withAddress);
+    expect(
+      await screen.findByText(
+        /You seem to be at Maple Street Pharmacy, 120 Maple Street, Northgate\./,
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it("fills in a hospital under the hospital list's name", async () => {
     setLocation('granted');
     const atHospital: PlacesClient = {
