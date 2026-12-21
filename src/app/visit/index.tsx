@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 41,
     fontFamily: 'Inter-500',
-    fontSize: 14,
+    fontSize: 16,
     color: colors.text,
   },
 });

@@ -243,13 +243,13 @@ export function FormTimeOff<T extends FieldValues>({
 const styles = StyleSheet.create({
   footer: { width: '100%', gap: space[12] },
   progress: { gap: space[8] },
-  stepText: { fontSize: 12, lineHeight: 16, color: colors.blue500 },
+  stepText: { fontSize: 14, lineHeight: 20, color: colors.blue500 },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.iconCircle, overflow: 'hidden' },
   bar: { height: '100%', borderRadius: 4, backgroundColor: colors.blue500 },
   headingBlock: { gap: space[12] },
-  heading: { fontFamily: 'Inter-600', fontSize: 18, lineHeight: 24 },
-  intro: { fontSize: 12, lineHeight: 16 },
+  heading: { fontFamily: 'Inter-600', fontSize: 20, lineHeight: 26 },
+  intro: { fontSize: 14, lineHeight: 20 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   timeBox: { width: 74 },
-  unit: { fontSize: 12, marginRight: space[16] },
+  unit: { fontSize: 14, marginRight: space[16] },
 });

@@ -336,5 +336,5 @@ const styles = StyleSheet.create({
   unit: { width: 96 },
   dash: { lineHeight: 43 },
   days: { gap: space[4] },
-  section: { fontFamily: 'Inter-600', fontSize: 16, lineHeight: 20, marginTop: space[8] },
+  section: { fontFamily: 'Inter-600', fontSize: 18, lineHeight: 24, marginTop: space[8] },
 });

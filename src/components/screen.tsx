@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 44 },
   headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center', fontSize: 16 },
+  headerTitle: { flex: 1, textAlign: 'center', fontSize: 17 },
   // As in the prototype, buttons sit on the page colour at the bottom of the screen.
   footer: {
     paddingHorizontal: SIDE_MARGIN,

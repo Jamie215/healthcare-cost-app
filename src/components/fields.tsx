@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   inRow: { gap: space[4] },
   heading: { gap: space[8] },
   required: { color: colors.error },
-  description: { fontSize: 12, lineHeight: 16 },
+  description: { fontSize: 14, lineHeight: 20 },
   input: {
     minHeight: 43,
     flexDirection: 'row',
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 41,
     fontFamily: 'Inter-400',
-    fontSize: 14,
+    fontSize: 16,
     color: colors.text,
   },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },

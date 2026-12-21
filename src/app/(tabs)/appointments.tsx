@@ -29,7 +29,6 @@ export default function Appointments() {
         <Button
           label="Add appointment"
           icon="add"
-          size="compact"
           onPress={() => router.push('/appointment/new')}
         />
       </View>
@@ -65,7 +64,7 @@ export default function Appointments() {
 
 const styles = StyleSheet.create({
   list: { gap: space[12], marginTop: space[16] },
-  heading: { fontFamily: 'Inter-600', lineHeight: 20 },
+  heading: { fontFamily: 'Inter-600', lineHeight: 22 },
   empty: { alignItems: 'center', gap: space[16], paddingVertical: space[16] },
   emptyText: { textAlign: 'center' },
 });

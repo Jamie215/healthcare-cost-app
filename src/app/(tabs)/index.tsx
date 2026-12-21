@@ -31,7 +31,7 @@ import { greeting, monthRangeLabel } from '@/domain/dates';
 import type { ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
 import { localToday } from '@/domain/visit';
-import { colors, space } from '@/theme/tokens';
+import { colors, fontSize, space } from '@/theme/tokens';
 
 /** Opens the visit form for the place the participant seems to be at, dated today. */
 function logVisitAt(place: ClosestPlace) {
@@ -127,6 +127,10 @@ export default function Home() {
         {participant ? `, ${participant.displayName}` : ''}
       </Text>
 
+      {/* Straight after the greeting: recording a cost is the app's main job, so it stays
+          on screen without scrolling, however many reminders there are. */}
+      <AddCostButton />
+
       {dueSoon.length > 0 ||
       placeCard ||
       location.check.state === 'askPermission' ||
@@ -200,7 +204,7 @@ export default function Home() {
         <Card accessibilityLabel="Out-of-pocket costs this month" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
             {/* Always two lines, so the title reads the same on every phone. */}
-            <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
+            <Text variant="cardTitle" style={styles.glanceTitle} accessibilityRole="header">
               {'Out-of-pocket costs\nthis month'}
             </Text>
             <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
@@ -238,7 +242,7 @@ export default function Home() {
 
         <Card accessibilityLabel="Your next appointment" style={styles.glanceCard}>
           <View style={styles.glanceHeader}>
-            <Text style={[styles.sectionTitle, styles.glanceTitle]} accessibilityRole="header">
+            <Text variant="cardTitle" style={styles.glanceTitle} accessibilityRole="header">
               Next appointment
             </Text>
             <SummaryLink
@@ -256,8 +260,6 @@ export default function Home() {
           )}
         </Card>
       </View>
-
-      <AddCostButton />
     </Screen>
   );
 }
@@ -290,8 +292,9 @@ const styles = StyleSheet.create({
   cards: { gap: space[16] },
   section: { gap: space[12] },
   sectionHeader: { gap: space[8] },
-  sectionTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
-  small: { fontSize: 12, lineHeight: 16 },
+  // "To do" and "At a glance": a step above the card titles beneath them.
+  sectionTitle: { fontFamily: 'Inter-600', fontSize: fontSize.section, lineHeight: 24 },
+  small: { fontSize: 14, lineHeight: 20 },
   glanceCard: { gap: space[12], padding: space[16] },
   glanceHeader: {
     flexDirection: 'row',

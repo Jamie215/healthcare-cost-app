@@ -18,7 +18,7 @@ type Props = {
   variant?: 'primary' | 'secondary';
   /**
    * Regular buttons fill the width of a form footer. Compact ones fit their label, as on the
-   * prototype's Home cards ("Start questionnaire >", "+ Add a cost").
+   * prototype's Home cards ("Start questionnaire >").
    */
   size?: 'regular' | 'compact';
   /** An icon before the label (like "+") or after it (like ">"). */
