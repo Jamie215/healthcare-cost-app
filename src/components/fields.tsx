@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 41,
     fontFamily: 'Inter-400',
-    fontSize: 14,
+    fontSize: 16,
     color: colors.text,
   },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
