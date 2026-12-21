@@ -522,6 +522,45 @@ where):
   place at a time, when it is open (see [Location check](#location-check)); the "appointment
   today" reminder is built (see Appointments above).
 
+Planned next steps (from the code review of December 2026, not started yet):
+
+- **Waiting on EmPOWER**
+  - A sign-in screen, and sending signed-out participants to it. It can be built now against
+    the mock (with an option for the mock to start signed out), keeping the sign-in screen
+    small, because it changes completely if EmPOWER signs people in on its own page (OAuth or
+    OpenID Connect) rather than with a username and password. Keeping the participant signed in
+    after a refresh waits until the sign-in method is known.
+- **Needs a study-team decision**
+  - **How the location check finds places.** Either the live places server described above, or
+    (recommended) a list of Ontario's health places downloaded from OpenStreetMap about once a
+    month and matched on the phone, so the position never leaves it. A list on the phone means
+    no server to run and simpler consent wording, but the list can be up to a month out of date
+    and only covers the area downloaded. The choice changes the consent wording and the
+    [Location check](#location-check) sections.
+  - **Large hospitals.** The app matches a place within 100 m of its centre point, but a hospital
+    campus can be several hundred metres across, and indoors a phone's position is often less
+    accurate than 100 m. So hospitals, the most expensive visits, are the places least likely
+    to be noticed. The fix is to use each building's outline (is the phone inside it, or near
+    its edge?), which comes from whichever source is chosen above.
+  - If the live server is chosen: it should only answer signed-in participants (the app sends
+    the participant's EmPOWER token), so it can't be used by anyone as a free way to query
+    OpenStreetMap.
+  - Keeping unfinished questionnaire answers on the phone until they're sent, so a refresh
+    doesn't lose them. This is a privacy choice, because the answers would sit on the device.
+  - The app's icon (for the home screen and the stores) is still Expo's placeholder.
+  - New medications show the heading "Costs for this refill", as in the prototype; it may be
+    meant to read "Costs for this medication".
+- **Before study use**
+  - Check how well OpenStreetMap covers the study's area: how many of the hospitals,
+    pharmacies, physiotherapy and walk-in clinics near the study sites are on the map, named and
+    labelled as health places. Hospitals and pharmacies are usually well mapped; smaller clinics
+    often aren't.
+  - Gather the open study decisions (below, and the **placeholder** and **draft** values marked
+    throughout this README, such as the 90-day check-in schedule, the 100 m radius and the
+    earliest date) into one list for the study team.
+  - Try "Add to Home Screen" on a real iPhone and Android phone (see
+    [Installing the web app](#installing-the-web-app)).
+
 Ruled out:
 
 - Editing and deleting a saved entry. EmPOWER doesn't allow participants to change or remove
