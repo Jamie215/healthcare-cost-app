@@ -489,8 +489,8 @@ where):
 Ruled out:
 
 - Editing and deleting a saved entry. EmPOWER doesn't allow participants to change or remove
-  what they have saved, so the details screen stays read only. (The EmPOWER client still has
-  delete methods; screens don't use them.)
+  what they have saved, so the details screen stays read only, and the EmPOWER client has no
+  update or delete methods.
 
 Before study use (from the handoff document):
 
