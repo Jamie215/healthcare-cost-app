@@ -183,6 +183,11 @@ in `src/domain/places.ts`, a **draft** for the study team):
 | psychotherapist, naturopathy, herbalism                                | Other, that type                                     |
 | any other health place (a lab, a dentist)                              | The participant picks the type from the full list    |
 
+Place names come from OpenStreetMap, whose licence (the Open Database License, ODbL) asks for
+a visible credit wherever its data is shown. The "Possible healthcare visit" card and the
+Account tab's Location check both say "Place names © OpenStreetMap contributors" (`OSM_CREDIT`
+in `src/domain/places.ts`, a **draft** wording).
+
 The position is never saved by the app: it is sent once to look up places, then forgotten. Only
 the place's name reaches the visit form, and only if the participant logs a visit. The iOS and
 Android apps don't have the browser's location feature, so they don't offer the check.

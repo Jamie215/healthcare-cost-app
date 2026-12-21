@@ -29,7 +29,7 @@ import {
   totalAmountParts,
 } from '@/domain/costs';
 import { greeting, monthRangeLabel } from '@/domain/dates';
-import type { ClosestPlace } from '@/domain/places';
+import { OSM_CREDIT, type ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
 import { localToday } from '@/domain/visit';
 import { colors, fontSize, space } from '@/theme/tokens';
@@ -174,6 +174,7 @@ export default function Home() {
                 label: 'Not a visit',
                 onPress: () => setNotAVisit((names) => [...names, placeCard.name]),
               }}
+              credit={OSM_CREDIT}
             />
           ) : null}
           {/* Without the list, Home can't tell which questionnaires are due, so it asks for

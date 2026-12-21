@@ -351,6 +351,8 @@ describe('Home: location check', () => {
     setLocation('granted');
     await renderHome(createMockEmpowerClient(), places);
     expect(await screen.findByText(/You seem to be at Maple Street Pharmacy/)).toBeOnTheScreen();
+    // The place's name comes from OpenStreetMap, whose licence asks for a credit.
+    expect(screen.getByText('Place names © OpenStreetMap contributors')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Log visit' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',

@@ -11,6 +11,7 @@ import { Card } from '@/components/card';
 import { Checkbox, Choice } from '@/components/fields';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { OSM_CREDIT } from '@/domain/places';
 import { CHECKIN_INTERVAL_DAYS } from '@/domain/questionnaire';
 import { space } from '@/theme/tokens';
 
@@ -120,6 +121,9 @@ function LocationCard() {
         other health place, and offer to record the visit. To find the place, your location is sent
         to the study&apos;s server, which looks up nearby health places. Your location isn&apos;t
         saved, and it is only read while the app is open.
+      </Text>
+      <Text variant="muted">
+        The server finds places in OpenStreetMap, the free, community-made world map. {OSM_CREDIT}.
       </Text>
       <Checkbox
         label="Check where I am when I open the app"

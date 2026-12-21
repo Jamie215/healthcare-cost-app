@@ -142,6 +142,7 @@ describe('Account: location check', () => {
     await renderTabs(createMockEmpowerClient());
     expect(await screen.findByText('Location check')).toBeOnTheScreen();
     expect(screen.getByText(/your location is sent to the study's server/)).toBeOnTheScreen();
+    expect(screen.getByText(/Place names © OpenStreetMap contributors/)).toBeOnTheScreen();
     const box = screen.getByRole('checkbox', { name: 'Check where I am when I open the app' });
     expect(box).not.toBeChecked();
 

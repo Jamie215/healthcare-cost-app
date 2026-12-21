@@ -28,6 +28,8 @@ type NotificationCardProps = {
   onPress: () => void;
   /** A second, quieter answer, such as "It didn't happen" beside "Record visit costs". */
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
+  /** Where the card's information comes from, in small text under the buttons. */
+  credit?: string;
 };
 
 /**
@@ -40,6 +42,7 @@ export function NotificationCard({
   actionLabel,
   onPress,
   secondary,
+  credit,
 }: NotificationCardProps) {
   return (
     <View style={[styles.card, styles.notice]}>
@@ -69,6 +72,11 @@ export function NotificationCard({
           </Pressable>
         ) : null}
       </View>
+      {credit ? (
+        <Text variant="muted" style={styles.credit}>
+          {credit}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -93,4 +101,5 @@ const styles = StyleSheet.create({
   secondary: { minHeight: 44, justifyContent: 'center' },
   secondaryText: { color: colors.blue500, textDecorationLine: 'underline' },
   pressed: { opacity: 0.6 },
+  credit: { fontSize: 14, lineHeight: 20, marginTop: space[16] },
 });

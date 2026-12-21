@@ -11,6 +11,12 @@ import type { VisitCategory, VisitTypeName } from '@/data/visit-types';
  * which type of visit each one suggests.
  */
 
+/**
+ * The credit OpenStreetMap's licence (the Open Database License, ODbL) asks for wherever its
+ * data is shown: the place names come from it. DRAFT wording for the study team.
+ */
+export const OSM_CREDIT = 'Place names © OpenStreetMap contributors';
+
 /** OpenStreetMap labels, as key=value pairs. */
 export const placeTagsSchema = z.record(z.string(), z.string());
 
