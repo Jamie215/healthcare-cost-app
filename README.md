@@ -75,6 +75,7 @@ src/
   config/         Study settings, such as the event of interest (knee replacement)
   theme/          Design tokens from the prototype
 e2e/              End-to-end tests (Playwright) on the web build
+public/           Web only: the page template, web app manifest and home-screen icons
 prototype/        Reference only: the original design mockup, not part of the app (see below)
 ```
 
@@ -101,6 +102,26 @@ Use it to:
 - Check where data came from: `hospital-sources.md` and `hospital-maps-verification.md`
   document the hospital list.
 - See the four design options for the "required answer" message (`message-variants.html`).
+
+## Installing the web app
+
+Participants can add the web app to their phone's home screen, so it opens like an app, full
+screen with its own icon. iPhone web push reminders, planned for later, only work for web apps
+added this way.
+
+- `public/manifest.webmanifest` is the **web app manifest**: a small file that tells the browser
+  the app's name, icon, colours and that it opens full screen (`"display": "standalone"`).
+- `public/index.html` is Expo's page template with the manifest linked, plus an icon and title
+  for iPhone (Safari reads its own tags rather than the manifest). Expo uses this file instead of
+  its built-in template when building; keep it in step with Expo's when upgrading the SDK.
+- `public/icons/` holds the icons, made from `assets/images/icon.png`. That icon is **still
+  Expo's placeholder**; when the study has its own, make the icons again at the sizes in the
+  manifest (192 and 512 pixels, and 180 for `apple-touch-icon.png`).
+
+How participants add it: on iPhone, Safari's Share button, then **Add to Home Screen**; on
+Android, Chrome's menu, then **Add to Home screen** or **Install app**. The end-to-end tests
+check that the manifest is linked and valid and that its icons load. Adding it on a real phone
+hasn't been tested yet.
 
 ## Backend: EmPOWER
 
