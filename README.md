@@ -230,16 +230,19 @@ Carried over from the prototype so far:
   Sizes live in `src/theme/tokens.ts`.
 - Home is a **dashboard**, which differs from the prototype's Home. From the top:
   - the greeting
+  - **Add a cost**, a full-width button
   - **To do**: the reminder cards (appointments, a possible visit, questionnaires)
   - **At a glance**: "Out-of-pocket costs this month" (on two lines) linking to the Costs tab, and the next
     appointment (drawn plainly inside its card, not as a box within a box) linking to the
     Appointments tab
-  - **Add a cost**
 
   The prototype's Recent Costs list moved to the Costs tab, which lists every entry. Why: each
   tab is a complete section (its list, and a way to add to it), and Home had become crowded
   once appointments were added. Home keeps "Add a cost" as a shortcut, because recording a cost
-  is the app's main job. The month's total adds up only entries dated this month; the prototype
+  is the app's main job. It sits straight under the greeting, full width and labelled, so it's
+  always visible without scrolling and easy to tap. A "+" icon in the top corner was considered
+  and turned down: an icon without words is harder for older adults to recognise, and the top
+  corner is the hardest place to reach with a thumb. The month's total adds up only entries dated this month; the prototype
   added up every entry.
 
 - The **Costs tab** has "Add a cost", then a card with this month's and all recorded
@@ -419,7 +422,7 @@ Carried over from the prototype so far:
   `src/data/visit-types.ts`), where (the hospital list is
   suggested, but any place can be typed), the date (today or later, up to a year ahead) and the
   time if they know it. The **Appointments** tab, a fourth tab the prototype doesn't have, lists
-  the upcoming ones and has "Add appointment" (the same compact button as "Add a cost"; the
+  the upcoming ones and has "Add appointment" (a compact button; the
   explanation of reminders shows only while the list is empty). Referral appointments from earlier visits ("Date
   of appointment" after a referral) are included automatically. Appointments have their own tab
   because each tab is a complete section (its list, and a way to add to it), and Home was

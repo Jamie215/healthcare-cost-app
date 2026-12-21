@@ -8,12 +8,14 @@ import { Button } from './button';
 /**
  * "Add a cost", as on the prototype's Home: asks Healthcare visit or Medication in a sheet from
  * the bottom of the screen. Shared by Home and the Costs tab, so both offer the same choices.
+ * Full width, unlike the prototype's compact button: a large, labelled button is easier to
+ * find and tap, which matters for older participants.
  */
 export function AddCostButton() {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <View>
-      <Button label="Add a cost" icon="add" size="compact" onPress={() => setMenuOpen(true)} />
+      <Button label="Add a cost" icon="add" onPress={() => setMenuOpen(true)} />
       <ActionSheet
         visible={menuOpen}
         title="Add a cost"

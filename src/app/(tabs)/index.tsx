@@ -127,6 +127,10 @@ export default function Home() {
         {participant ? `, ${participant.displayName}` : ''}
       </Text>
 
+      {/* Straight after the greeting: recording a cost is the app's main job, so it stays
+          on screen without scrolling, however many reminders there are. */}
+      <AddCostButton />
+
       {dueSoon.length > 0 ||
       placeCard ||
       location.check.state === 'askPermission' ||
@@ -256,8 +260,6 @@ export default function Home() {
           )}
         </Card>
       </View>
-
-      <AddCostButton />
     </Screen>
   );
 }

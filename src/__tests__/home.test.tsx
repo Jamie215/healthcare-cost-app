@@ -95,6 +95,17 @@ describe('Home', () => {
     expect(router.push).toHaveBeenCalledWith('/medications');
   });
 
+  it('puts Add a cost straight under the greeting, above the reminders', async () => {
+    await renderHome(createMockEmpowerClient());
+    await screen.findByRole('header', { name: 'To do' });
+    // The order things appear in the rendered tree is the order on screen.
+    const tree = JSON.stringify(screen.toJSON());
+    const greeting = tree.search(/Good (morning|afternoon|evening)/);
+    expect(greeting).toBeGreaterThan(-1);
+    expect(tree.indexOf('Add a cost')).toBeGreaterThan(greeting);
+    expect(tree.indexOf('Add a cost')).toBeLessThan(tree.indexOf('To do'));
+  });
+
   it('closes the Add a cost sheet without choosing', async () => {
     await renderHome(createMockEmpowerClient());
     await fireEvent.press(await screen.findByRole('button', { name: 'Add a cost' }));
