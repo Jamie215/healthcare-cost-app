@@ -14,6 +14,11 @@ import type { Questionnaire } from '@/domain/questionnaire';
 import { localToday, type Visit } from '@/domain/visit';
 
 jest.mock('expo-router', () => ({
+  // Links render as text with the link's address, so tests can check where they go.
+  Link: ({ children, ...props }: { children: React.ReactNode }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text {...props}>{children}</Text>;
+  },
   router: { push: jest.fn(), back: jest.fn() },
   useIsFocused: () => true,
 }));
@@ -352,7 +357,10 @@ describe('Home: location check', () => {
     await renderHome(createMockEmpowerClient(), places);
     expect(await screen.findByText(/You seem to be at Maple Street Pharmacy/)).toBeOnTheScreen();
     // The place's name comes from OpenStreetMap, whose licence asks for a credit.
-    expect(screen.getByText('Place names © OpenStreetMap contributors')).toBeOnTheScreen();
+    const credit = screen.getByRole('link', { name: '© OpenStreetMap' });
+    expect(credit).toHaveProp('href', 'https://www.openstreetmap.org/copyright');
+    // A new tab on the web, so the app stays open.
+    expect(credit).toHaveProp('target', '_blank');
     await fireEvent.press(screen.getByRole('button', { name: 'Log visit' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/visit/[category]',

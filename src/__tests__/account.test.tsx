@@ -13,6 +13,11 @@ import Home from '@/app/(tabs)/index';
 import type { Questionnaire } from '@/domain/questionnaire';
 
 jest.mock('expo-router', () => ({
+  // Links render as text with the link's address, so tests can check where they go.
+  Link: ({ children, ...props }: { children: React.ReactNode }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text {...props}>{children}</Text>;
+  },
   router: { push: jest.fn(), back: jest.fn() },
   useIsFocused: () => true,
 }));
@@ -142,7 +147,10 @@ describe('Account: location check', () => {
     await renderTabs(createMockEmpowerClient());
     expect(await screen.findByText('Location check')).toBeOnTheScreen();
     expect(screen.getByText(/your location is sent to the study's server/)).toBeOnTheScreen();
-    expect(screen.getByText(/Place names © OpenStreetMap contributors/)).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: '© OpenStreetMap' })).toHaveProp(
+      'href',
+      'https://www.openstreetmap.org/copyright',
+    );
     const box = screen.getByRole('checkbox', { name: 'Check where I am when I open the app' });
     expect(box).not.toBeChecked();
 

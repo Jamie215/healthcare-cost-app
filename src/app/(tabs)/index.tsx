@@ -14,6 +14,7 @@ import { Card, NotificationCard } from '@/components/card';
 import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
 import { LoadError } from '@/components/load-error';
+import { OsmCredit } from '@/components/osm-credit';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import {
@@ -30,7 +31,7 @@ import {
 } from '@/domain/costs';
 import { matchHospital } from '@/data/search';
 import { greeting, monthRangeLabel } from '@/domain/dates';
-import { OSM_CREDIT, type ClosestPlace } from '@/domain/places';
+import type { ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
 import { localToday } from '@/domain/visit';
 import { colors, fontSize, space } from '@/theme/tokens';
@@ -178,7 +179,7 @@ export default function Home() {
                 label: 'Not a visit',
                 onPress: () => setNotAVisit((names) => [...names, placeCard.name]),
               }}
-              credit={OSM_CREDIT}
+              credit={<OsmCredit />}
             />
           ) : null}
           {/* Without the list, Home can't tell which questionnaires are due, so it asks for

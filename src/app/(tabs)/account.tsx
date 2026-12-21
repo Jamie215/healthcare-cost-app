@@ -9,9 +9,9 @@ import { useQuestionnaires } from '@/api/questionnaires';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Checkbox, Choice } from '@/components/fields';
+import { OsmCredit } from '@/components/osm-credit';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { OSM_CREDIT } from '@/domain/places';
 import { CHECKIN_INTERVAL_DAYS } from '@/domain/questionnaire';
 import { space } from '@/theme/tokens';
 
@@ -123,7 +123,7 @@ function LocationCard() {
         saved, and it is only read while the app is open.
       </Text>
       <Text variant="muted">
-        The server finds places in OpenStreetMap, the free, community-made world map. {OSM_CREDIT}.
+        The server finds places in OpenStreetMap, the free, community-made world map. <OsmCredit />
       </Text>
       <Checkbox
         label="Check where I am when I open the app"

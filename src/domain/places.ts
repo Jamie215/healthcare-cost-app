@@ -13,9 +13,11 @@ import type { VisitCategory, VisitTypeName } from '@/data/visit-types';
 
 /**
  * The credit OpenStreetMap's licence (the Open Database License, ODbL) asks for wherever its
- * data is shown: the place names come from it. DRAFT wording for the study team.
+ * data is shown, since the place names come from it: "© OpenStreetMap", linked to its
+ * copyright page (`OsmCredit` in src/components shows both).
  */
-export const OSM_CREDIT = 'Place names © OpenStreetMap contributors';
+export const OSM_CREDIT = '© OpenStreetMap';
+export const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 /** OpenStreetMap labels, as key=value pairs. */
 export const placeTagsSchema = z.record(z.string(), z.string());

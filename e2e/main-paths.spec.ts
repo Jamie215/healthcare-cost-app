@@ -126,9 +126,10 @@ test('suggests a visit at a pretend health place, with the OpenStreetMap credit'
   await page.getByRole('tab', { name: 'Home' }).click();
 
   await expect(page.getByText(/You seem to be at Maple Street Pharmacy/)).toBeVisible();
-  await expect(
-    page.getByText('Place names © OpenStreetMap contributors', { exact: true }),
-  ).toBeVisible();
+  // The credit OpenStreetMap's licence asks for, linked to its copyright page in a new tab.
+  const credit = page.getByRole('link', { name: '© OpenStreetMap' });
+  await expect(credit).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+  await expect(credit).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: 'Log visit' }).click();
 
   // The pharmacy form, already dated today.

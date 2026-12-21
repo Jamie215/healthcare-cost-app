@@ -29,7 +29,7 @@ type NotificationCardProps = {
   /** A second, quieter answer, such as "It didn't happen" beside "Record visit costs". */
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
   /** Where the card's information comes from, in small text under the buttons. */
-  credit?: string;
+  credit?: ReactNode;
 };
 
 /**
