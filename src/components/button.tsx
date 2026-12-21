@@ -61,7 +61,7 @@ export function Button({
       ]}
     >
       {iconPosition === 'start' ? iconElement : null}
-      <Text variant="button" style={{ color }}>
+      <Text variant="button" style={[styles.label, { color }]}>
         {label}
       </Text>
       {iconPosition === 'end' ? iconElement : null}
@@ -79,7 +79,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.blue500,
   },
-  regular: { minHeight: 44, paddingHorizontal: space[16] },
+  // Vertical padding gives a label that wraps onto two lines room above and below.
+  regular: { minHeight: 44, paddingVertical: space[8], paddingHorizontal: space[16] },
   compact: {
     alignSelf: 'flex-start',
     minHeight: 40,
@@ -88,6 +89,8 @@ const styles = StyleSheet.create({
   },
   // The prototype leaves a wider gap before a trailing chevron.
   endIconGap: { gap: space[24] },
+  // A label too long for its button wraps, centred, rather than spilling out of it.
+  label: { flexShrink: 1, textAlign: 'center' },
   primary: { backgroundColor: colors.blue500 },
   secondary: { backgroundColor: colors.surface },
   pressed: { opacity: 0.85 },
