@@ -170,7 +170,12 @@ How it works:
    same place, only the appointment's card shows.
 
 Log visit opens the visit form for the place's type, dated today, with the place filled in as
-the hospital's name on hospital visits. The labels map to visit types as follows (`placeVisit`
+the hospital's name on hospital visits. When OpenStreetMap's name is clearly one of the 51
+listed hospitals, the list's spelling is used instead (`matchHospital` in `src/data/search.ts`),
+so the same hospital isn't saved under two names. It matches only the same name (ignoring case,
+accents, punctuation and a leading "the"), or two or more words found in exactly one listed
+name. Anything less certain keeps OpenStreetMap's name, since a wrong hospital is worse than a
+second spelling. The labels map to visit types as follows (`placeVisit`
 in `src/domain/places.ts`, a **draft** for the study team):
 
 | OpenStreetMap label                                                    | Visit                                                |

@@ -28,6 +28,7 @@ import {
   thisMonthUnknownCount,
   totalAmountParts,
 } from '@/domain/costs';
+import { matchHospital } from '@/data/search';
 import { greeting, monthRangeLabel } from '@/domain/dates';
 import { OSM_CREDIT, type ClosestPlace } from '@/domain/places';
 import { isDue } from '@/domain/questionnaire';
@@ -36,7 +37,10 @@ import { colors, fontSize, space } from '@/theme/tokens';
 
 /** Opens the visit form for the place the participant seems to be at, dated today. */
 function logVisitAt(place: ClosestPlace) {
-  const params = { date: localToday(), place: place.name };
+  // A hospital takes the hospital list's spelling when it is on the list, so the same
+  // hospital isn't saved under OpenStreetMap's name one time and the list's the next.
+  const name = place.category === 'hospital' ? matchHospital(place.name) : place.name;
+  const params = { date: localToday(), place: name };
   if (place.category) {
     router.push({
       pathname: '/visit/[category]',

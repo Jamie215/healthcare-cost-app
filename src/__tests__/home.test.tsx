@@ -365,6 +365,31 @@ describe('Home: location check', () => {
     });
   });
 
+  it("fills in a hospital under the hospital list's name", async () => {
+    setLocation('granted');
+    const atHospital: PlacesClient = {
+      findNearby: async () => [
+        {
+          name: 'Hospital for Sick Children',
+          lat: 45.00018,
+          lng: -80,
+          tags: { amenity: 'hospital' },
+        },
+      ],
+    };
+    await renderHome(createMockEmpowerClient(), atHospital);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Log visit' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/visit/[category]',
+      params: {
+        category: 'hospital',
+        type: '',
+        date: localToday(),
+        place: 'The Hospital for Sick Children',
+      },
+    });
+  });
+
   it('hides the suggestion after "Not a visit"', async () => {
     setLocation('granted');
     await renderHome(createMockEmpowerClient(), places);
