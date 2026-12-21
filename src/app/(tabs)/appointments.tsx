@@ -29,7 +29,6 @@ export default function Appointments() {
         <Button
           label="Add appointment"
           icon="add"
-          size="compact"
           onPress={() => router.push('/appointment/new')}
         />
       </View>
