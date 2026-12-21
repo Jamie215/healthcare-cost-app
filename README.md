@@ -29,9 +29,23 @@ npm start         # Expo dev server; scan the QR code with Expo Go, or press i /
 | `npm run typecheck` | TypeScript, strict mode                         |
 | `npm test`          | Jest + React Native Testing Library             |
 | `npm run build:web` | Static web build in `dist/`                     |
+| `npm run e2e`       | End-to-end tests on the web build (see below)   |
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, type check, tests and the web build on
-every pull request, and uploads the web build as an artifact for review.
+CI (`.github/workflows/ci.yml`) runs lint, format check, type check, tests, the web build and
+the end-to-end tests on every pull request, and uploads the web build as an artifact for review.
+
+**End-to-end tests** (`e2e/`, with [Playwright](https://playwright.dev)) open the web build in a
+phone-sized browser and use it as a participant would: recording a visit, adding a medication,
+finishing the intake and the location check's suggestion. They catch what the unit tests can't,
+such as screens not connecting. They test the build, so build first:
+
+```bash
+npm run build:web
+npx playwright install chromium   # once, to download the browser
+npm run e2e
+```
+
+Add `--trace on` after `npm run e2e --` to record what happened in a failing test.
 
 To add a package, use `npx expo install <package>` so its version matches the Expo SDK.
 
@@ -60,6 +74,7 @@ src/
   data/           Visit types, Ontario hospitals, medications, questionnaire options
   config/         Study settings, such as the event of interest (knee replacement)
   theme/          Design tokens from the prototype
+e2e/              End-to-end tests (Playwright) on the web build
 prototype/        Reference only: the original design mockup, not part of the app (see below)
 ```
 
