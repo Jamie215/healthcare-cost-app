@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
   change: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 44 },
   changeText: { color: colors.blue500 },
   pressed: { opacity: 0.6 },
-  section: { fontFamily: 'Inter-600', fontSize: 16, lineHeight: 20 },
+  section: { fontFamily: 'Inter-600', fontSize: 18, lineHeight: 24 },
   expenseRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   expenseType: { flex: 2 },
   expenseCost: { flex: 1, minWidth: 95, gap: space[8] },

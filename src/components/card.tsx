@@ -82,8 +82,8 @@ const styles = StyleSheet.create({
     padding: space[24],
   },
   notice: { borderRadius: radius.noticeCard },
-  noticeTitle: { fontFamily: 'Inter-600', lineHeight: 20, marginBottom: space[12] },
-  noticeDescription: { lineHeight: 17, marginBottom: space[20] },
+  noticeTitle: { fontFamily: 'Inter-600', lineHeight: 22, marginBottom: space[12] },
+  noticeDescription: { lineHeight: 22, marginBottom: space[20] },
   noticeActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

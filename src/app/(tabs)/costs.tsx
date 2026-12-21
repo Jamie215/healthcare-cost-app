@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   card: { gap: space[12] },
   totals: { flexDirection: 'row', gap: space[16] },
   total: { flex: 1, gap: space[4] },
-  small: { fontSize: 12, lineHeight: 16 },
+  small: { fontSize: 14, lineHeight: 20 },
   amount: { fontFamily: 'Inter-700', fontSize: 24, lineHeight: 32, color: colors.blue300 },
   month: { gap: space[8] },
   monthHeader: {
@@ -138,6 +138,6 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     marginTop: space[8],
   },
-  monthTitle: { fontFamily: 'Inter-600', lineHeight: 20 },
+  monthTitle: { fontFamily: 'Inter-600', lineHeight: 22 },
   rows: { gap: space[8] },
 });

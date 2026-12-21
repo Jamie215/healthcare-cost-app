@@ -102,5 +102,5 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: 2 },
   label: { fontFamily: 'Inter-600' },
-  description: { fontSize: 12, lineHeight: 16 },
+  description: { fontSize: 14, lineHeight: 20 },
 });

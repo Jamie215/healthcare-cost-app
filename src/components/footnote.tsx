@@ -22,5 +22,5 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: space[12],
   },
-  text: { fontSize: 12, lineHeight: 16, color: colors.text },
+  text: { fontSize: 14, lineHeight: 20, color: colors.text },
 });

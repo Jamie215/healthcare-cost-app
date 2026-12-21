@@ -103,5 +103,5 @@ const styles = StyleSheet.create({
   },
   item: { padding: space[12], borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
   pressed: { backgroundColor: colors.selectedTab },
-  note: { marginTop: space[4], fontSize: 12, lineHeight: 16 },
+  note: { marginTop: space[4], fontSize: 14, lineHeight: 20 },
 });

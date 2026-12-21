@@ -223,6 +223,11 @@ Carried over from the prototype so far:
 - 51 Ontario hospitals with name/city/alias search, and the 25 medication suggestions
 - Questionnaire option lists (employment, income, caregiving, assistance, living status)
 - Colour, spacing and radius tokens, the Inter font, and the icons (copied from the artwork)
+- Text is **larger than the prototype's**: body text and text boxes are 16 points (the prototype
+  used 14), supporting text 14 (was 12), and section headings 18. Why: 16 is the usual minimum
+  for reading on a phone, many participants are older adults, and on iPhone browsers a text box
+  under 16 makes the page zoom in when tapped and stay zoomed, cutting off the screen's edges.
+  Sizes live in `src/theme/tokens.ts`.
 - Home is a **dashboard**, which differs from the prototype's Home. From the top:
   - the greeting
   - **To do**: the reminder cards (appointments, a possible visit, questionnaires)

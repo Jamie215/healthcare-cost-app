@@ -101,5 +101,5 @@ const styles = StyleSheet.create({
   actions: { gap: space[12] },
   or: { textAlign: 'center' },
   list: { gap: space[12] },
-  listHeading: { fontFamily: 'Inter-600', lineHeight: 20 },
+  listHeading: { fontFamily: 'Inter-600', lineHeight: 22 },
 });

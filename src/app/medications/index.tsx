@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   actions: { gap: space[12] },
   or: { textAlign: 'center' },
   list: { gap: space[12], marginTop: space[16] },
-  heading: { fontFamily: 'Inter-600', lineHeight: 20 },
+  heading: { fontFamily: 'Inter-600', lineHeight: 22 },
   empty: { alignItems: 'center', gap: space[16], paddingVertical: space[16] },
   emptyText: { textAlign: 'center' },
 });

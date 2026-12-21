@@ -174,5 +174,5 @@ const styles = StyleSheet.create({
   action: { alignItems: 'flex-start' },
   part: { gap: space[8], marginTop: space[8] },
   // A part within a card: smaller and lighter than the card's title.
-  partTitle: { fontFamily: 'Inter-500', fontSize: 13, lineHeight: 18 },
+  partTitle: { fontFamily: 'Inter-500', fontSize: 15, lineHeight: 20 },
 });
