@@ -153,6 +153,35 @@ describe('Home', () => {
     await renderHome(client);
     await screen.findByText(/You haven't added any costs yet/);
     expect(screen.queryByRole('button', { name: 'Start questionnaire' })).not.toBeOnTheScreen();
+    expect(screen.getByText(/Couldn't check which questionnaires are due/)).toBeOnTheScreen();
+  });
+
+  it('loads the costs again after Try again', async () => {
+    const mock = createMockEmpowerClient();
+    const listVisits = jest
+      .fn<ReturnType<EmpowerClient['listVisits']>, []>()
+      .mockRejectedValueOnce(new Error('Could not reach EmPOWER'))
+      .mockImplementation(() => mock.listVisits());
+    await renderHome({ ...mock, listVisits });
+    await screen.findByText('Could not reach EmPOWER');
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/You haven't added any costs yet/)).toBeOnTheScreen();
+    expect(screen.queryByText('Could not reach EmPOWER')).not.toBeOnTheScreen();
+    expect(listVisits).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when appointments could not be loaded, instead of "No upcoming appointments"', async () => {
+    const mock = createMockEmpowerClient();
+    const listAppointments = jest
+      .fn<ReturnType<EmpowerClient['listAppointments']>, []>()
+      .mockRejectedValueOnce(new Error('Could not reach EmPOWER'))
+      .mockImplementation(() => mock.listAppointments());
+    await renderHome({ ...mock, listAppointments });
+    const card = await screen.findByLabelText('Your next appointment');
+    await waitFor(() => expect(card).toHaveTextContent(/Could not reach EmPOWER/));
+    expect(card).not.toHaveTextContent(/No upcoming appointments/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(card).toHaveTextContent(/No upcoming appointments/));
   });
 });
 

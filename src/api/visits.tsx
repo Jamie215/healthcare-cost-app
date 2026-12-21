@@ -12,6 +12,8 @@ type VisitsState = {
   loading: boolean;
   error: string | null;
   addVisit: (visit: NewVisit) => Promise<Visit>;
+  /** Downloads the list again, after it failed to load. */
+  reload: () => void;
 };
 
 const VisitsContext = createContext<VisitsState | null>(null);
@@ -26,7 +28,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
     const { visits, unreadable } = await client.listVisits();
     return { records: visits, unreadable };
   }, [client]);
-  const { records, unreadable, loading, error, add } = useRecordList(
+  const { records, unreadable, loading, error, add, reload } = useRecordList(
     load,
     'Could not load your visits',
     newestFirst,
@@ -42,7 +44,9 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <VisitsContext.Provider value={{ visits: records, unreadable, loading, error, addVisit }}>
+    <VisitsContext.Provider
+      value={{ visits: records, unreadable, loading, error, addVisit, reload }}
+    >
       {children}
     </VisitsContext.Provider>
   );

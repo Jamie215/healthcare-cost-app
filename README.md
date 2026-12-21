@@ -250,6 +250,11 @@ Carried over from the prototype so far:
   insurance aren't included), then every entry under a heading for its month with that month's
   total ("December 2026 · $45.20"). With no costs yet it shows only a short message, not a
   $0.00 card.
+- When a list can't be loaded (for example on a weak connection), the screen says so and offers
+  **Try again**, which downloads only the lists that failed. This is on Home (costs, the next
+  appointment and questionnaires), the Costs tab and the Appointments tab. If appointments
+  didn't load, Home says so rather than "No upcoming appointments"; if questionnaires didn't
+  load, To do says it couldn't check which are due, rather than showing nothing.
 - Each entry on the Costs tab opens its details when pressed. This is an
   addition: the prototype only listed entries. The screen's title is the entry's name (the
   hospital, the type of visit, or the medication and its dose), and the first line under it

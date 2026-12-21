@@ -6,6 +6,7 @@ import { useVisits } from '@/api/visits';
 import { AppointmentRow } from '@/components/appointment-row';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
+import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { appointmentItems, upcomingAppointments } from '@/domain/appointment';
@@ -16,7 +17,7 @@ import { colors, space } from '@/theme/tokens';
  * day of each one. Referral appointments from earlier visits are listed too.
  */
 export default function Appointments() {
-  const { appointments, outcomes, unreadable, loading, error } = useAppointments();
+  const { appointments, outcomes, unreadable, loading, error, reload } = useAppointments();
   const { visits } = useVisits();
   const upcoming = upcomingAppointments(appointmentItems(appointments, visits), outcomes);
 
@@ -38,7 +39,7 @@ export default function Appointments() {
           Upcoming
         </Text>
         {loading ? <ActivityIndicator color={colors.blue500} /> : null}
-        {error ? <Text variant="error">{error}</Text> : null}
+        {error ? <LoadError message={error} onRetry={reload} retrying={loading} /> : null}
         {unreadable > 0 ? (
           <Text variant="muted">
             {unreadable === 1 ? '1 saved appointment' : `${unreadable} saved appointments`}{' '}

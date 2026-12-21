@@ -6,6 +6,7 @@ import { AddCostButton } from '@/components/add-cost-button';
 import { Card } from '@/components/card';
 import { CostRow } from '@/components/cost-row';
 import { Footnote } from '@/components/footnote';
+import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import {
@@ -39,6 +40,11 @@ export default function Costs() {
   const allTime = totalAmountParts(summary.totalExpenseCents, summary.unknownCount);
   const loading = visits.loading || medications.loading;
   const error = visits.error ?? medications.error;
+  // Download again only the lists that failed.
+  const retry = () => {
+    if (visits.error) visits.reload();
+    if (medications.error) medications.reload();
+  };
   const unreadable = visits.unreadable + medications.unreadable;
 
   return (
@@ -49,7 +55,7 @@ export default function Costs() {
       <AddCostButton />
 
       {loading ? <ActivityIndicator color={colors.blue500} /> : null}
-      {error ? <Text variant="error">{error}</Text> : null}
+      {error ? <LoadError message={error} onRetry={retry} retrying={loading} /> : null}
       {unreadable > 0 ? (
         <Text variant="muted">
           {unreadable === 1

@@ -13,6 +13,7 @@ import { AppointmentRow, logVisitFor } from '@/components/appointment-row';
 import { Card, NotificationCard } from '@/components/card';
 import { Footnote } from '@/components/footnote';
 import { Icon } from '@/components/icon';
+import { LoadError } from '@/components/load-error';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import {
@@ -82,6 +83,11 @@ export default function Home() {
   const unreadable = visits.unreadable + medications.unreadable;
   const loading = visits.loading || medications.loading;
   const error = visits.error ?? medications.error;
+  // Download again only the lists that failed.
+  const retry = () => {
+    if (visits.error) visits.reload();
+    if (medications.error) medications.reload();
+  };
   const now = new Date();
   const monthTotal = totalAmountParts(
     thisMonthCents(entries, now),
@@ -134,6 +140,7 @@ export default function Home() {
       {dueSoon.length > 0 ||
       placeCard ||
       location.check.state === 'askPermission' ||
+      questionnaires.error ||
       due.length > 0 ? (
         <View style={styles.cards}>
           <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -167,6 +174,15 @@ export default function Home() {
                 label: 'Not a visit',
                 onPress: () => setNotAVisit((names) => [...names, placeCard.name]),
               }}
+            />
+          ) : null}
+          {/* Without the list, Home can't tell which questionnaires are due, so it asks for
+              none; say why, so a due questionnaire isn't silently missed. */}
+          {questionnaires.error ? (
+            <LoadError
+              message={`Couldn't check which questionnaires are due. ${questionnaires.error}`}
+              onRetry={questionnaires.reload}
+              retrying={questionnaires.loading}
             />
           ) : null}
           {due.map((q) => {
@@ -210,7 +226,7 @@ export default function Home() {
             <SummaryLink label="View costs" spoken="View all your costs" to="/costs" />
           </View>
           {loading ? <ActivityIndicator color={colors.blue500} /> : null}
-          {error ? <Text variant="error">{error}</Text> : null}
+          {error ? <LoadError message={error} onRetry={retry} retrying={loading} /> : null}
           {!loading && !error && entries.length === 0 ? (
             <Text variant="muted" style={styles.small}>
               You haven&apos;t added any costs yet. Add a healthcare visit or medication to see it
@@ -251,7 +267,14 @@ export default function Home() {
               to="/appointments"
             />
           </View>
-          {nextAppointment ? (
+          {/* If appointments didn't load, say so, rather than "No upcoming appointments". */}
+          {appointments.error ? (
+            <LoadError
+              message={appointments.error}
+              onRetry={appointments.reload}
+              retrying={appointments.loading}
+            />
+          ) : nextAppointment ? (
             <AppointmentRow item={nextAppointment} plain />
           ) : (
             <Text variant="muted" style={styles.small}>
